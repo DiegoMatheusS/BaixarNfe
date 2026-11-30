@@ -2,7 +2,6 @@ import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fis
 
 const API_URL = "/api/consultar-chave";
 const ACCEPTED_UPLOAD_EXTENSIONS = [".xml", ".txt", ".doc", ".docx"];
-const MAX_UPLOAD_FILES = 20;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_BATCH_SIZE_BYTES = 50 * 1024 * 1024;
 
@@ -398,11 +397,9 @@ async function processBatchFiles(files) {
   showMode("xml");
 
   const batchSize = files.reduce((total, file) => total + Number(file.size || 0), 0);
-  if (files.length > MAX_UPLOAD_FILES || batchSize > MAX_BATCH_SIZE_BYTES) {
+  if (batchSize > MAX_BATCH_SIZE_BYTES) {
     progress.textContent = "Lote não processado";
-    message.textContent = files.length > MAX_UPLOAD_FILES
-      ? "Selecione no máximo 20 arquivos por vez."
-      : "O lote ultrapassa o limite total de 50 MB.";
+    message.textContent = "O lote ultrapassa o limite total de 50 MB.";
     if (largeWarning) largeWarning.hidden = true;
     clearButton.disabled = false;
     return;
