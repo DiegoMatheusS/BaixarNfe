@@ -878,6 +878,44 @@ function landscapeSvgText(x, y, size, value, options = {}) {
   return `<text x="${x}" y="${y}" font-family="Arial, Helvetica, sans-serif" font-size="${size}" font-weight="${bold ? 700 : 400}" text-anchor="${anchor}" fill="#000"${fit}>${esc(value)}</text>`;
 }
 
+/* Texto corrido do canhoto: a linha só quebra quando chega ao fim do
+   espaço. O SVG não quebra texto sozinho, então as palavras são medidas. */
+function landscapeReceiptMessage(data) {
+  const size = 2.15;
+  const maxWidth = 154.5;
+  const context = document.createElement("canvas").getContext("2d");
+  const measure = (value, bold) => {
+    if (!context) return value.length * size * (bold ? 0.68 : 0.64);
+    context.font = `${bold ? 700 : 400} 100px Arial, Helvetica, sans-serif`;
+    return (context.measureText(value).width * size) / 100;
+  };
+  const words = (value, bold) => String(value).split(/\s+/).filter(Boolean).map((word) => ({ word, bold }));
+  const message = [
+    ...words(`RECEBEMOS DE ${data.emitter.name} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO.`, false),
+    ...words(`EMISSÃO: ${formatDate(data.issueDate)} VALOR TOTAL: R$ ${formatNumber(data.totals.invoice)}`, true),
+  ];
+
+  const lines = [[]];
+  let width = 0;
+  message.forEach((item) => {
+    const wordWidth = measure(item.word, item.bold);
+    const space = lines.at(-1).length ? measure(" ", item.bold) : 0;
+    if (space && width + space + wordWidth > maxWidth) {
+      lines.push([item]);
+      width = wordWidth;
+    } else {
+      lines.at(-1).push(item);
+      width += space + wordWidth;
+    }
+  });
+
+  return lines.map((line, index) => {
+    const content = line.map((item, position) =>
+      `<tspan font-weight="${item.bold ? 700 : 400}">${position ? " " : ""}${esc(item.word)}</tspan>`).join("");
+    return `<text x="1.4" y="${2.8 + index * 2.6}" font-family="Arial, Helvetica, sans-serif" font-size="${size}" fill="#000">${content}</text>`;
+  }).join("");
+}
+
 /* Canhoto do DANFE paisagem em SVG (unidades em mm). O desenho é feito
    "deitado" (193 x 18) e girado inteiro, então tela, impressão e PDF saem iguais. */
 function landscapeReceipt(data, firstPage) {
@@ -893,9 +931,7 @@ function landscapeReceipt(data, firstPage) {
   }
   return `<aside class="official-landscape-receipt">${svg(`
     <path d="M0 8.8H157 M157 0V18 M38 8.8V18" ${line}/>
-    ${landscapeSvgText(1.4, 2.8, 2.05, `RECEBEMOS DE ${data.emitter.name} OS PRODUTOS E/OU SERVIÇOS`, { maxWidth: 154 })}
-    ${landscapeSvgText(1.4, 5.3, 2.05, "CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO.", { maxWidth: 154 })}
-    ${landscapeSvgText(1.4, 7.9, 2.25, `EMISSÃO: ${formatDate(data.issueDate)}     VALOR TOTAL: R$ ${formatNumber(data.totals.invoice)}`, { bold: true, maxWidth: 154 })}
+    ${landscapeReceiptMessage(data)}
     ${landscapeSvgText(1.4, 11.3, 1.8, "DATA DE RECEBIMENTO", { bold: true })}
     ${landscapeSvgText(39.4, 11.3, 1.8, "IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR", { bold: true })}
     ${landscapeSvgText(175, 5.8, 3.2, "NOTA FISCAL", { bold: true, anchor: "middle" })}
