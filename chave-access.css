@@ -289,7 +289,7 @@
 #batch-print-container .fiscal-sheet.fiscal-landscape{
   display: grid;
   gap: 1mm;
-  grid-template-columns: 13mm 1fr;
+  grid-template-columns: 18mm 1fr;
   height: 193mm;
   min-height: 193mm;
   width: 280mm;
@@ -305,64 +305,18 @@
 
 .official-landscape-receipt{
   border: 0.22mm solid #000;
-  display: grid;
-  grid-template-rows: 30mm 1fr;
   height: 193mm;
   overflow: hidden;
   position: relative;
 }
 
-.official-landscape-nfe,
-.official-landscape-page-id{
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  text-align: center;
-}
-
-.official-landscape-nfe{
-  border-bottom: 0.22mm solid #000;
-}
-
-.official-landscape-nfe strong,
-.official-landscape-page-id strong{
-  font-size: 7.2pt;
-}
-
-.official-landscape-nfe b,
-.official-landscape-page-id b{
-  font-size: 6.1pt;
-  margin-top: 0.8mm;
-}
-
-.official-landscape-receipt-text{
-  /* DANFE tipo 2: mantém a frase como uma linha horizontal e gira o bloco
-     inteiro para a lateral. Evita letras "em pé" e cortes no PDF em lote. */
-  align-items: center;
-  box-sizing: border-box;
-  display: flex;
-  font-size: 5pt;
-  height: 11mm;
-  justify-content: center;
-  left: -73.5mm;
-  line-height: 1.06;
-  margin: 0;
-  overflow: hidden;
-  padding: 0.8mm 1.2mm;
+.official-landscape-receipt > svg{
+  display: block;
+  height: 100%;
+  left: 0;
   position: absolute;
-  top: 106.5mm;
-  transform: rotate(-90deg);
-  transform-origin: center center;
-  white-space: normal;
-  width: 160mm;
-  writing-mode: horizontal-tb;
-}
-
-.official-landscape-page-id{
-  display: flex;
-  grid-template-rows: none;
-  padding: 1mm;
+  top: 0;
+  width: 100%;
 }
 
 .fiscal-sheet *{
@@ -2722,13 +2676,6 @@ body.batch-print-mode > :not(#batch-print-container){
   font-size: 6.1pt !important;
 }
 
-/* DANFE horizontal: completa as linhas verticais exclusivamente do
-   cabeçalho NF-e no alto do canhoto destacável, sem contornar a folha.
-   A borda externa do canhoto permanece a definida no layout original. */
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-nfe{
-  box-shadow: inset 0.22mm 0 0 #000, inset -0.22mm 0 0 #000;
-}
-
 /* O renderizador legado usado na prévia também recebe o layout correto.
    Linha 1: Razão Social, Frete, Placa, CNPJ.
    Linha 2: ANTT, Endereço, Município, UF única, Inscrição Estadual. */
@@ -2824,9 +2771,9 @@ body.batch-print-mode > :not(#batch-print-container){
 /* O corte aparece fora da caixa fechada, na folga que antecede o DANFE. */
 .danfe-print .fiscal-sheet.fiscal-landscape{
   position: relative;
-  /* 13 mm de canhoto + 3,2 mm entre ele e o corpo. */
+  /* 18 mm de canhoto + 3,2 mm entre ele e o corpo. */
   gap: 3.2mm !important;
-  grid-template-columns: 13mm minmax(0, 1fr) !important;
+  grid-template-columns: 18mm minmax(0, 1fr) !important;
 }
 .danfe-print .fiscal-sheet.fiscal-landscape::before{
   content: "";
@@ -2835,51 +2782,10 @@ body.batch-print-mode > :not(#batch-print-container){
   bottom: 0;
   /* Primeiro fecha a caixa do canhoto; depois vem a linha de corte.
      Restam 2 mm livres até o corpo da DANFE. */
-  left: 14.2mm;
+  left: 19.2mm;
   border-left: 0.25mm dashed #000;
   pointer-events: none;
   z-index: 2;
-}
-
-/* O conjunto "NOTA FISCAL / Nº / SÉRIE" precisava ser centralizado em
-   posição absoluta ANTES de girar. Como era um item flex com largura de
-   26 mm dentro de um canhoto de 13 mm, a rotação deslocava o Nº e a
-   Série para fora da faixa, onde o overflow:hidden os ocultava. */
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-nfe,
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-page-id{
-  position: relative;
-}
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-nfe-rotated{
-  align-items: center;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.25mm;
-  position: absolute;
-  width: 28mm;
-  height: 11mm;
-  left: calc(50% - 14mm);
-  top: calc(50% - 5.5mm);
-  transform: rotate(-90deg);
-  transform-origin: center center;
-  white-space: nowrap;
-  overflow: visible;
-  padding: 0;
-}
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-nfe-rotated > strong{
-  font-size: 6.6pt;
-  line-height: 1.05;
-}
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-nfe-rotated > b{
-  font-size: 5.6pt;
-  line-height: 1.05;
-  margin-top: 0 !important;
-}
-
-/* Aproxima o texto vertical da lateral esquerda do canhoto sem cortá-lo. */
-.danfe-print .fiscal-sheet.fiscal-landscape .official-landscape-receipt-text{
-  left: -75.1mm !important;
 }
 
 /* Maior legibilidade para a ação de carregar outro arquivo na tela do XML. */
@@ -2906,4 +2812,325 @@ body.batch-print-mode > :not(#batch-print-container){
 /* O produto mantém altura determinada pelo conteúdo, inclusive na impressão. */
 .danfe-print .official-products tbody > tr:not(.official-products-fill){
   height: auto;
+}
+
+/* DANFE horizontal: fontes cerca de 8% maiores. O vertical não muda. */
+.fiscal-sheet.fiscal-landscape{
+  font-size: 8.42ptNone;
+}
+.fiscal-landscape .official-homologation{
+  font-size: 13.07ptNone;
+}
+.fiscal-landscape .official-contingency strong{
+  font-size: 9.07ptNone;
+}
+.fiscal-landscape .official-contingency span{
+  font-size: 7.13ptNone;
+}
+.fiscal-landscape .official-receipt p{
+  font-size: 7.99ptNone;
+}
+.fiscal-landscape .official-receipt > div > div span{
+  font-size: 6.59ptNone;
+}
+.fiscal-landscape .official-receipt aside strong{
+  font-size: 14.26ptNone;
+}
+.fiscal-landscape .official-receipt aside b{
+  font-size: 9.07ptNone;
+}
+.fiscal-landscape .official-cut{
+  font-size: 6.05ptNone;
+}
+.fiscal-landscape .official-emitter-label{
+  font-size: 5.72ptNone;
+}
+.fiscal-landscape .official-emitter > strong{
+  font-size: 11.02ptNone;
+}
+.fiscal-landscape .official-emitter > b{
+  font-size: 8.53ptNone;
+}
+.fiscal-landscape .official-emitter p{
+  font-size: 7.56ptNone;
+}
+.fiscal-landscape .official-emitter small{
+  font-size: 6.91ptNone;
+}
+.fiscal-landscape .official-identity > strong{
+  font-size: 17.71ptNone;
+}
+.fiscal-landscape .official-identity > span{
+  font-size: 6.26ptNone;
+}
+.fiscal-landscape .official-identity-direction > div b{
+  font-size: 5.94ptNone;
+}
+.fiscal-landscape .official-identity-direction > strong{
+  font-size: 11.88ptNone;
+}
+.fiscal-landscape .official-identity h1{
+  font-size: 10.37ptNone;
+}
+.fiscal-landscape .official-identity h2{
+  font-size: 7.67ptNone;
+}
+.fiscal-landscape .official-identity small{
+  font-size: 6.16ptNone;
+}
+.fiscal-landscape .official-access > span{
+  font-size: 6.26ptNone;
+}
+.fiscal-landscape .official-access > strong{
+  font-size: 7.67ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-access > strong{
+  font-size: 7.24ptNone;
+}
+.fiscal-landscape .official-access > p{
+  font-size: 6.59ptNone;
+}
+.fiscal-landscape .fiscal-barcode-missing{
+  font-size: 7.78ptNone;
+}
+.fiscal-landscape .fiscal-field > span{
+  font-size: 6.05ptNone;
+}
+.fiscal-landscape .fiscal-field > b{
+  font-size: 8.1ptNone;
+}
+.fiscal-landscape .official-section-title{
+  font-size: 7.02ptNone;
+}
+.fiscal-landscape .official-billing span,
+.fiscal-landscape .official-billing b,
+.fiscal-landscape .official-billing strong{
+  font-size: 6.26ptNone;
+}
+.fiscal-landscape.fiscal-landscape .fiscal-field > span{
+  font-size: 5.29ptNone;
+}
+.fiscal-landscape.fiscal-landscape .fiscal-field > b{
+  font-size: 7.02ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-products th,
+.fiscal-landscape.fiscal-landscape .official-products td{
+  font-size: 5.29ptNone;
+}
+.fiscal-landscape .official-products th,
+.fiscal-landscape .official-products td{
+  font-size: 6.16ptNone;
+}
+.fiscal-landscape .official-products th{
+  font-size: 5.51ptNone;
+}
+.fiscal-landscape .official-products td:nth-child(2){
+  font-size: 6.8ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-products td:nth-child(2){
+  font-size: 6.05ptNone;
+}
+.fiscal-landscape .official-document-footer{
+  font-size: 5.94ptNone;
+}
+.fiscal-landscape .official-products th,
+.fiscal-landscape .official-products td{
+  font-size: 6.7pt !important;
+}
+.fiscal-landscape .official-products th{
+  font-size: 6.26pt !important;
+}
+.fiscal-landscape .official-products td:nth-child(2){
+  font-size: 7.67pt !important;
+}
+.fiscal-landscape.fiscal-landscape .official-products th,
+.fiscal-landscape.fiscal-landscape .official-products td{
+  font-size: 6.37pt !important;
+}
+.fiscal-landscape.fiscal-landscape .official-products th{
+  font-size: 5.94pt !important;
+}
+.fiscal-landscape.fiscal-landscape .official-products td:nth-child(2){
+  font-size: 7.34pt !important;
+}
+@media print{
+.fiscal-landscape .official-emitter > strong{
+  font-size: 10.58pt !important;
+}
+}
+.danfe-print.fiscal-landscape-print .fiscal-field > span{
+  font-size: 5.72pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-field > b{
+  font-size: 7.67pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-section-title{
+  font-size: 6.7pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-emitter-label{
+  font-size: 5.4pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-emitter > strong{
+  font-size: 10.26pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-emitter > b{
+  font-size: 8.1pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-emitter p{
+  font-size: 7.24pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-emitter small{
+  font-size: 6.59pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-field-ie > span{
+  font-size: 5.08pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-field-ie > b{
+  font-size: 6.7pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-field > span,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-field > span{
+  font-size: 5.08pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-field > b,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-field > b{
+  font-size: 6.7pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-field-ie > span,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-field-ie > span{
+  font-size: 4.75pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-field-ie > b,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-field-ie > b{
+  font-size: 6.26pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-field-ie.span-1 > span{
+  font-size: 4pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-field-ie.span-1 > b{
+  font-size: 6.05pt !important;
+}
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-field-ie.span-1 > span{
+  font-size: 3.67pt !important;
+}
+.fiscal-landscape .official-receipt p{
+  font-size: 7.45ptNone;
+}
+.danfe-print.fiscal-landscape-print .official-receipt p{
+  font-size: 7.24pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-receipt > div > div span{
+  font-size: 6.37pt !important;
+}
+.fiscal-landscape .official-emitter-data > strong{
+  font-size: 10.04ptNone;
+}
+.fiscal-landscape .official-emitter-data > b{
+  font-size: 7.67ptNone;
+}
+.fiscal-landscape .official-emitter-data p{
+  font-size: 6.86ptNone;
+}
+.fiscal-landscape .official-emitter-data small{
+  font-size: 6.37ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-emitter-data > strong{
+  font-size: 9.07ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-emitter-data > b{
+  font-size: 7.02ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-emitter-data p{
+  font-size: 6.26ptNone;
+}
+.fiscal-landscape.fiscal-landscape .official-emitter-data small{
+  font-size: 5.83ptNone;
+}
+.danfe-print.fiscal-landscape-print .official-section-title{
+  font-size: 4pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-products th,
+.danfe-print.fiscal-landscape-print .official-products td{
+  font-size: 6.26pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-products th{
+  font-size: 5.78pt !important;
+}
+.danfe-print.fiscal-landscape-print .official-products td:nth-child(2){
+  font-size: 6.97pt !important;
+}
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .official-products th,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .official-products td,
+.danfe-print.fiscal-landscape-print .fiscal-landscape .official-products th,
+.danfe-print.fiscal-landscape-print .fiscal-landscape .official-products td{
+  font-size: 5.89pt !important;
+}
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .official-products th,
+.danfe-print.fiscal-landscape-print .fiscal-landscape .official-products th{
+  font-size: 5.45pt !important;
+}
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .official-products td:nth-child(2),
+.danfe-print.fiscal-landscape-print .fiscal-landscape .official-products td:nth-child(2){
+  font-size: 6.53pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-transport-grid .fiscal-field-ie > span{
+  font-size: 6.05pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-transport-grid .fiscal-field-ie > b{
+  font-size: 7.24pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-transport-grid .fiscal-field-ie > span{
+  font-size: 5.51pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-transport-grid .fiscal-field-ie > b{
+  font-size: 6.59pt !important;
+}
+.danfe-print.fiscal-landscape-print .danfe-transport > .danfe-field:nth-child(9) > span{
+  font-size: 5.83pt !important;
+}
+.danfe-print.fiscal-landscape-print .danfe-transport > .danfe-field:nth-child(9) > b{
+  font-size: 7.78pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-transport-grid > .fiscal-field:nth-child(9) > span,
+.danfe-print.fiscal-landscape-print .danfe-transport > .danfe-field:nth-child(9) > span{
+  font-size: 6.37pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-transport-grid > .fiscal-field:nth-child(9) > b,
+.danfe-print.fiscal-landscape-print .danfe-transport > .danfe-field:nth-child(9) > b{
+  font-size: 9.4pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-transport-grid > .fiscal-field:nth-child(9) > span,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-transport-grid > .fiscal-field:nth-child(9) > span{
+  font-size: 5.94pt !important;
+}
+.danfe-print.fiscal-landscape-print .fiscal-landscape .fiscal-transport-grid > .fiscal-field:nth-child(9) > b,
+.danfe-print.fiscal-landscape-print.fiscal-landscape-print .fiscal-transport-grid > .fiscal-field:nth-child(9) > b{
+  font-size: 8.64pt !important;
+}
+
+/* DANFE horizontal: tudo em Arial. */
+.fiscal-sheet.fiscal-landscape,
+.fiscal-sheet.fiscal-landscape *{
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
+/* DANFE horizontal, em negrito: dados cadastrais (emitente, destinatário
+   e transportadora), data de emissão e valores. */
+.fiscal-sheet.fiscal-landscape .official-emitter-data > strong,
+.fiscal-sheet.fiscal-landscape .official-emitter-data > b,
+.fiscal-sheet.fiscal-landscape .official-emitter-data p,
+.fiscal-sheet.fiscal-landscape .official-emitter-data small,
+.fiscal-sheet.fiscal-landscape .fiscal-grid > .fiscal-field > b,
+.fiscal-sheet.fiscal-landscape .official-tax-grid .fiscal-field > b,
+.fiscal-sheet.fiscal-landscape .official-service-tax-grid .fiscal-field > b,
+.fiscal-sheet.fiscal-landscape .official-reform-tax-grid .fiscal-field > b,
+.fiscal-sheet.fiscal-landscape .official-billing b,
+.fiscal-sheet.fiscal-landscape .official-billing strong,
+.fiscal-sheet.fiscal-landscape .official-products td:nth-child(8),
+.fiscal-sheet.fiscal-landscape .official-products td:nth-child(9){
+  font-weight: 700 !important;
+}
+
+.fiscal-sheet.fiscal-landscape .official-additional .fiscal-field > b{
+  font-weight: 400 !important;
 }

@@ -1,4 +1,4 @@
-import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=71";
+import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=72";
 
 const API_URL = "/api/consultar-chave";
 const ACCEPTED_UPLOAD_EXTENSIONS = [".xml", ".txt", ".doc", ".docx"];
@@ -699,7 +699,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
     throw new Error("Não foi possível abrir a área de impressão.");
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=154", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=155", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   const browserClass = /Firefox\//i.test(userAgent)
     ? "browser-firefox"
@@ -787,7 +787,7 @@ function ensurePdfCaptureFrame() {
     return Promise.reject(new Error("Não foi possível preparar a página do PDF."));
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=154", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=155", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   frameDocument.open();
   frameDocument.write(`<!doctype html>
@@ -808,56 +808,6 @@ function ensurePdfCaptureFrame() {
   return pdfCaptureFrameReady;
 }
 
-
-function replaceLandscapeReceiptTextWithCanvas(frameDocument) {
-  const receiptText = frameDocument.querySelector(
-    ".fiscal-sheet.fiscal-landscape .official-landscape-receipt-text",
-  );
-  if (!receiptText) return;
-
-  const message = String(receiptText.textContent || "").replace(/\s+/g, " ").trim();
-  if (!message) return;
-
-  // O html2canvas/Chrome pode perder ou recortar texto rotacionado com CSS.
-  // Desenhamos a frase lateral em um canvas real, já rotacionada, para que
-  // ela seja incorporada ao PDF exatamente como aparece no DANFE tipo 2.
-  const cssWidth = 49;   // ~13 mm a 96 dpi
-  const cssHeight = 680; // ~180 mm a 96 dpi (abaixo do bloco NOTA FISCAL)
-  const pixelRatio = 3;
-  const canvas = frameDocument.createElement("canvas");
-  canvas.className = "official-landscape-receipt-canvas";
-  canvas.width = Math.round(cssWidth * pixelRatio);
-  canvas.height = Math.round(cssHeight * pixelRatio);
-  canvas.style.cssText = "display:block;width:100%;height:100%;margin:0;padding:0;background:#fff";
-
-  const context = canvas.getContext("2d");
-  if (!context) return;
-
-  context.scale(pixelRatio, pixelRatio);
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, cssWidth, cssHeight);
-  context.fillStyle = "#000";
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-
-  // Depois da rotação, a largura útil da frase passa a ser a altura da faixa.
-  const maxLineWidth = cssHeight - 14;
-  let fontPx = 5.6; // ~4,2 pt
-  while (fontPx > 4.2) {
-    context.font = `${fontPx}px Arial, Helvetica, sans-serif`;
-    if (context.measureText(message).width <= maxLineWidth) break;
-    fontPx -= 0.2;
-  }
-
-  context.save();
-  context.translate(0, cssHeight);
-  context.rotate(-Math.PI / 2);
-  context.font = `${fontPx}px Arial, Helvetica, sans-serif`;
-  context.fillText(message, cssHeight / 2, (cssWidth / 2) - 4, maxLineWidth);
-  context.restore();
-
-  receiptText.replaceWith(canvas);
-}
 
 async function captureFiscalSheetCanvas(sheet, scale = 1.7) {
   if (!sheet) throw new Error("Página fiscal inválida para o PDF.");
@@ -907,7 +857,7 @@ async function captureFiscalSheetCanvas(sheet, scale = 1.7) {
         min-width: 297mm !important;
         height: 210mm !important;
         min-height: 210mm !important;
-        grid-template-columns: 13mm 1fr !important;
+        grid-template-columns: 18mm 1fr !important;
         gap: 3.2mm !important;
       }
       .official-landscape-main,
@@ -915,39 +865,10 @@ async function captureFiscalSheetCanvas(sheet, scale = 1.7) {
         height: 210mm !important;
         min-height: 210mm !important;
       }
-      /* DANFE tipo 2: o html2canvas recorta writing-mode vertical em alguns
-         navegadores. Para o PDF em lote, usamos texto horizontal e giramos
-         o bloco inteiro 90 graus dentro da faixa lateral. */
-      .fiscal-sheet.fiscal-landscape .official-landscape-receipt {
-        position: relative !important;
-        overflow: hidden !important;
-      }
-      .fiscal-sheet.fiscal-landscape .official-landscape-receipt-text {
-        box-sizing: border-box !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        position: absolute !important;
-        width: 176mm !important;
-        height: 11mm !important;
-        left: -82.5mm !important;
-        top: 114.5mm !important;
-        padding: 0.8mm 1.2mm !important;
-        margin: 0 !important;
-        overflow: hidden !important;
-        white-space: normal !important;
-        writing-mode: horizontal-tb !important;
-        text-orientation: mixed !important;
-        transform: rotate(-90deg) !important;
-        transform-origin: center center !important;
-        font-size: 4.2pt !important;
-        line-height: 1.12 !important;
-      }
     `;
   }
 
   frameDocument.body.innerHTML = sheet.outerHTML;
-  if (landscape) replaceLandscapeReceiptTextWithCanvas(frameDocument);
   await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
 
   const safeSheet = frameDocument.querySelector(".danfe-sheet, .cte-sheet, .fiscal-sheet") || frameDocument.body.firstElementChild;
