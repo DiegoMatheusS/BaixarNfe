@@ -709,7 +709,7 @@ function nfeHeader(data, rendered, page, totalPages) {
         ${barcodeMarkup(rendered, ".danfe-access svg")}
         <span>CHAVE DE ACESSO</span>
         <strong>${esc(keyGroups(data.accessKey))}</strong>
-        <p>Consulta de autenticidade no portal nacional da NF-e</p>
+        <p>Consulta de autenticidade no portal nacional da NF-e<br><b>www.nfe.fazenda.gov.br/portal</b> ou no site da Sefaz Autorizadora</p>
       </div>
     </div>
     <div class="fiscal-grid columns-12">
@@ -871,14 +871,36 @@ function contingency(data) {
   return `<div class="official-contingency"><strong>DANFE EMITIDO EM CONTINGÊNCIA</strong><span>Tipo de emissão: ${esc(data.issueType)}${data.contingencyDate ? ` · ${esc(formatDateTime(data.contingencyDate))}` : ""}${data.contingencyReason ? ` · ${esc(data.contingencyReason)}` : ""}</span></div>`;
 }
 
+function landscapeSvgText(x, y, size, value, options = {}) {
+  const { bold = false, anchor = "start", maxWidth = 0 } = options;
+  const estimated = String(value).length * size * (bold ? 0.68 : 0.64);
+  const fit = maxWidth && estimated > maxWidth ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : "";
+  return `<text x="${x}" y="${y}" font-family="Arial, Helvetica, sans-serif" font-size="${size}" font-weight="${bold ? 700 : 400}" text-anchor="${anchor}" fill="#000"${fit}>${esc(value)}</text>`;
+}
+
+/* Canhoto do DANFE paisagem em SVG (unidades em mm). O desenho é feito
+   "deitado" (193 x 18) e girado inteiro, então tela, impressão e PDF saem iguais. */
 function landscapeReceipt(data, firstPage) {
+  const number = `Nº ${formatNfeNumber(data.number)}`;
+  const series = `SÉRIE ${data.series}`;
+  const line = 'stroke="#000" stroke-width="0.22" fill="none"';
+  const svg = (content) => `<svg viewBox="0 0 18 193" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0 193) rotate(-90)">${content}</g></svg>`;
   if (!firstPage) {
-    return `<aside class="official-landscape-receipt official-landscape-page-id"><div class="official-landscape-nfe-rotated"><strong>NF-e</strong><b>Nº. ${esc(formatNfeNumber(data.number))}</b><b>SÉRIE ${esc(data.series)}</b></div></aside>`;
+    return `<aside class="official-landscape-receipt">${svg(`
+      ${landscapeSvgText(96.5, 6, 3.2, "NOTA FISCAL", { bold: true, anchor: "middle" })}
+      ${landscapeSvgText(96.5, 10.5, 3, number, { bold: true, anchor: "middle" })}
+      ${landscapeSvgText(96.5, 14.5, 2.7, series, { bold: true, anchor: "middle" })}`)}</aside>`;
   }
-  return `<aside class="official-landscape-receipt">
-    <div class="official-landscape-nfe"><div class="official-landscape-nfe-rotated"><strong>NOTA FISCAL</strong><b>Nº. ${esc(formatNfeNumber(data.number))}</b><b>SÉRIE ${esc(data.series)}</b></div></div>
-    <div class="official-landscape-receipt-text">RECEBEMOS DE ${esc(data.emitter.name)} OS PRODUTOS E/OU SERVIÇOS CONSTANTES DA NOTA FISCAL ELETRÔNICA. DATA DE RECEBIMENTO · IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR</div>
-  </aside>`;
+  return `<aside class="official-landscape-receipt">${svg(`
+    <path d="M0 8.8H157 M157 0V18 M38 8.8V18" ${line}/>
+    ${landscapeSvgText(1.4, 2.8, 2.05, `RECEBEMOS DE ${data.emitter.name} OS PRODUTOS E/OU SERVIÇOS`, { maxWidth: 154 })}
+    ${landscapeSvgText(1.4, 5.3, 2.05, "CONSTANTES DA NOTA FISCAL ELETRÔNICA INDICADA AO LADO.", { maxWidth: 154 })}
+    ${landscapeSvgText(1.4, 7.9, 2.25, `EMISSÃO: ${formatDate(data.issueDate)}     VALOR TOTAL: R$ ${formatNumber(data.totals.invoice)}`, { bold: true, maxWidth: 154 })}
+    ${landscapeSvgText(1.4, 11.3, 1.8, "DATA DE RECEBIMENTO", { bold: true })}
+    ${landscapeSvgText(39.4, 11.3, 1.8, "IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR", { bold: true })}
+    ${landscapeSvgText(175, 5.8, 3.2, "NOTA FISCAL", { bold: true, anchor: "middle" })}
+    ${landscapeSvgText(175, 10.6, 3, number, { bold: true, anchor: "middle" })}
+    ${landscapeSvgText(175, 14.8, 2.7, series, { bold: true, anchor: "middle" })}`)}</aside>`;
 }
 
 function buildDanfe(data, rendered) {
