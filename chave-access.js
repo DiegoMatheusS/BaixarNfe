@@ -7,6 +7,7 @@ const MAX_BATCH_SIZE_BYTES = 50 * 1024 * 1024;
 
 let pdfUrl = "";
 let xmlUrl = "";
+let keyOfficialDocument = null;
 let batchActive = false;
 let internalSingleDispatch = false;
 let batchDocuments = [];
@@ -53,6 +54,7 @@ function releaseDownloads() {
   if (xmlUrl) URL.revokeObjectURL(xmlUrl);
   pdfUrl = "";
   xmlUrl = "";
+  keyOfficialDocument = null;
 }
 
 function base64ToBlob(value, mimeType) {
@@ -257,6 +259,22 @@ function syncPrintStartOrientation(container, documentNode) {
   const portrait = Boolean(documentNode) && !landscape;
   container.classList.toggle("print-start-landscape", landscape);
   container.classList.toggle("print-start-portrait", portrait);
+}
+
+/* Consulta por chave: monta o documento com o MESMO layout do envio de XML
+   (buildOfficialDocument), em vez de usar o PDF do provedor externo. */
+async function buildKeyOfficialDocument(xmlText, key) {
+  const file = new File([xmlText], `${key}.xml`, { type: "application/xml" });
+  const descriptor = await describeXmlFile(file);
+  const rendered = await renderFileWithExistingTool(descriptor);
+  const officialDocument = buildOfficialDocument(descriptor.fiscalDocument, rendered);
+  const container = ensureSinglePrintContainer();
+  syncPrintStartOrientation(container, officialDocument);
+  container.replaceChildren(officialDocument);
+  fitCteTextToBounds(officialDocument);
+  /* Devolve a aba "Enviar XML" ao estado inicial; o documento já foi copiado. */
+  document.querySelector(".tool-panel .change-xml-button")?.click();
+  return officialDocument;
 }
 
 async function prepareSingleOfficialDocument(file) {
@@ -503,6 +521,14 @@ function waitForIsolatedPrintFrame(frame) {
   });
 }
 
+function printBrowserClass(userAgent = navigator.userAgent || "") {
+  return /Firefox\//i.test(userAgent)
+    ? "browser-firefox"
+    : /(?:Chrome|Chromium|Edg)\//i.test(userAgent)
+      ? "browser-chrome"
+      : "browser-other";
+}
+
 function isolatedPrintCss({ legacyCte = false } = {}) {
   const pageRules = `
       /* O CT-e em navegador antigo usa a página padrão com A4 fixo. */
@@ -701,11 +727,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
 
   const stylesheetUrl = new URL("/chave-access.css?v=155", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
-  const browserClass = /Firefox\//i.test(userAgent)
-    ? "browser-firefox"
-    : /(?:Chrome|Chromium|Edg)\//i.test(userAgent)
-      ? "browser-chrome"
-      : "browser-other";
+  const browserClass = printBrowserClass(userAgent);
 
   frameDocument.open();
   frameDocument.write(`<!doctype html>
@@ -809,77 +831,66 @@ function ensurePdfCaptureFrame() {
 }
 
 
-async function captureFiscalSheetCanvas(sheet, scale = 1.7) {
+const PRINT_PAGE_MARGIN_MM = 8;
+const PX_TO_MM = 25.4 / 96;
+
+/* Renderiza a folha com exatamente o mesmo CSS e a mesma geometria da
+   impressão isolada ("Imprimir DANFE"), para que o PDF baixado, o PDF do lote
+   e a consulta por chave saiam idênticos ao que o navegador imprime. */
+async function captureFiscalSheetCanvas(sheet, scale = 2.5) {
   if (!sheet) throw new Error("Página fiscal inválida para o PDF.");
 
-  const orientation = sheetOrientation(sheet);
-  const landscape = orientation === "landscape";
+  const landscape = sheetOrientation(sheet) === "landscape";
   const frame = await ensurePdfCaptureFrame();
   const frameDocument = frame.contentDocument;
   if (!frameDocument) throw new Error("Não foi possível preparar a página do PDF.");
 
-  frame.style.width = landscape ? "297mm" : "210mm";
-  frame.style.height = landscape ? "210mm" : "297mm";
+  frame.style.width = landscape ? "320mm" : "230mm";
+  frame.style.height = "320mm";
+  frameDocument.body.className = `fiscal-isolated-print ${printBrowserClass()}`;
 
   const layoutStyle = frameDocument.querySelector("#pdf-capture-layout");
   if (layoutStyle) {
     layoutStyle.textContent = `
-      html, body {
-        background: #fff !important;
-        color: #000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        min-height: 0 !important;
-      }
-      body {
-        width: ${landscape ? "297mm" : "210mm"} !important;
-        height: ${landscape ? "210mm" : "297mm"} !important;
-        overflow: hidden !important;
-      }
-      .fiscal-sheet {
-        display: ${landscape ? "grid" : "flex"} !important;
-        margin: 0 !important;
-        position: static !important;
-      }
-      .fiscal-sheet.fiscal-portrait {
-        width: 210mm !important;
-        min-width: 210mm !important;
-        height: 297mm !important;
-        min-height: 297mm !important;
-      }
-      .cte-sheet {
-        width: 190mm !important;
-        min-width: 190mm !important;
-        min-height: 277mm !important;
-      }
-      .fiscal-sheet.fiscal-landscape {
-        width: 297mm !important;
-        min-width: 297mm !important;
-        height: 210mm !important;
-        min-height: 210mm !important;
-        grid-template-columns: 18mm 1fr !important;
-        gap: 3.2mm !important;
-      }
-      .official-landscape-main,
-      .official-landscape-receipt {
-        height: 210mm !important;
-        min-height: 210mm !important;
-      }
+      ${isolatedPrintCss()}
+      html, body { overflow: visible !important; }
     `;
   }
 
-  frameDocument.body.innerHTML = sheet.outerHTML;
+  /* Mantém o contêiner original (.fiscal-standard-print / .cte-print), pois
+     as regras de impressão dependem dele para largura e centralização. */
+  const parent = sheet.parentElement;
+  const keepWrapper = Boolean(parent?.matches?.(".fiscal-standard-print, .cte-print"));
+  if (keepWrapper) {
+    const wrapper = frameDocument.createElement("section");
+    wrapper.className = parent.className;
+    wrapper.innerHTML = sheet.outerHTML;
+    frameDocument.body.replaceChildren(wrapper);
+  } else {
+    frameDocument.body.innerHTML = sheet.outerHTML;
+  }
   await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
 
   const safeSheet = frameDocument.querySelector(".danfe-sheet, .cte-sheet, .fiscal-sheet") || frameDocument.body.firstElementChild;
   if (!safeSheet) throw new Error("Não foi possível localizar a página fiscal para o PDF.");
 
-  return await window.html2canvas(safeSheet, {
+  const rect = safeSheet.getBoundingClientRect();
+  const canvas = await window.html2canvas(safeSheet, {
     backgroundColor: "#ffffff",
     logging: false,
     scale,
     useCORS: true,
   });
+
+  /* Posição e tamanho da folha na página A4, em mm, iguais aos da impressão
+     (margem @page de 8 mm + deslocamento do contêiner no Chrome/Edge). */
+  canvas.fiscalPlacement = {
+    x: PRINT_PAGE_MARGIN_MM + rect.left * PX_TO_MM,
+    y: PRINT_PAGE_MARGIN_MM + rect.top * PX_TO_MM,
+    width: rect.width * PX_TO_MM,
+    height: rect.height * PX_TO_MM,
+  };
+  return canvas;
 }
 
 function appendCanvasPage(pdf, canvas, hasPage, orientation) {
@@ -887,26 +898,29 @@ function appendCanvasPage(pdf, canvas, hasPage, orientation) {
   const pageWidthMm = landscape ? 297 : 210;
   const pageHeightMm = landscape ? 210 : 297;
 
-  // Firefox volta ao padrão que já funcionava bem para NF-e: 8 mm e sem
-  // moldura externa. Chrome/Edge mantêm margem maior para evitar corte visual.
-  const isFirefox = /Firefox\//i.test(navigator.userAgent);
-  const marginMm = isFirefox ? 8 : 12;
-  const imageWidthMm = pageWidthMm - (marginMm * 2);
-  const imageHeightMm = pageHeightMm - (marginMm * 2);
+  let { x, y, width, height } = canvas.fiscalPlacement || {};
+  if (!(width > 0 && height > 0)) {
+    x = y = PRINT_PAGE_MARGIN_MM;
+    width = pageWidthMm - (PRINT_PAGE_MARGIN_MM * 2);
+    height = pageHeightMm - (PRINT_PAGE_MARGIN_MM * 2);
+  }
+  /* Nunca deixa a imagem passar da área da página, preservando a proporção. */
+  const fit = Math.min(1, (pageWidthMm - x) / width, (pageHeightMm - y) / height);
+  width *= fit;
+  height *= fit;
 
   if (hasPage.value) pdf.addPage("a4", orientation);
   hasPage.value = true;
   pdf.addImage(
     canvas.toDataURL("image/jpeg", 0.94),
     "JPEG",
-    marginMm,
-    marginMm,
-    imageWidthMm,
-    imageHeightMm,
+    x,
+    y,
+    width,
+    height,
     undefined,
     "FAST",
   );
-
 }
 
 async function downloadBatchPdf(panel, compatibilityMode = false) {
@@ -931,7 +945,7 @@ async function downloadBatchPdf(panel, compatibilityMode = false) {
       message.textContent = "O PDF está sendo montado localmente. Mantenha esta página aberta.";
       const sheets = [...batchDocuments[index].node.querySelectorAll(".danfe-sheet, .cte-sheet")];
       for (const sheet of sheets.length ? sheets : [batchDocuments[index].node]) {
-        const canvas = await captureFiscalSheetCanvas(sheet, 1.7);
+        const canvas = await captureFiscalSheetCanvas(sheet, 2.5);
         appendCanvasPage(pdf, canvas, hasPage, sheetOrientation(sheet));
         canvas.width = 1;
         canvas.height = 1;
@@ -974,7 +988,7 @@ async function createCompatiblePrintPdf(documentNodes, onProgress = () => {}) {
   for (let index = 0; index < nodes.length; index += 1) {
     const sheets = [...nodes[index].querySelectorAll(".danfe-sheet, .cte-sheet")];
     for (const sheet of sheets.length ? sheets : [nodes[index]]) {
-      const canvas = await captureFiscalSheetCanvas(sheet, 1.7);
+      const canvas = await captureFiscalSheetCanvas(sheet, 2.5);
       try {
         appendCanvasPage(pdf, canvas, hasPage, sheetOrientation(sheet));
       } finally {
@@ -1127,7 +1141,7 @@ async function downloadSinglePdfForLegacy(button) {
     const hasPage = { value: false };
 
     for (const sheet of sheets) {
-      const canvas = await captureFiscalSheetCanvas(sheet, 1.7);
+      const canvas = await captureFiscalSheetCanvas(sheet, 2.5);
       appendCanvasPage(pdf, canvas, hasPage, sheetOrientation(sheet));
       canvas.width = 1;
       canvas.height = 1;
@@ -1666,11 +1680,11 @@ function bindKeyPanel(panel) {
       const xmlBase64 = data.xml_base64;
       const xmlText = typeof data.xml === "string" ? data.xml : "";
 
-      if (!pdfBase64 || (!xmlBase64 && !xmlText)) {
+      if (!xmlBase64 && !xmlText) {
         throw new Error("A consulta não retornou o DANFE e o XML completos.");
       }
 
-      pdfUrl = URL.createObjectURL(base64ToBlob(pdfBase64, "application/pdf"));
+      if (pdfBase64) pdfUrl = URL.createObjectURL(base64ToBlob(pdfBase64, "application/pdf"));
       const xmlBlob = xmlBase64
         ? base64ToBlob(xmlBase64, "application/xml")
         : new Blob([xmlText], { type: "application/xml;charset=utf-8" });
@@ -1681,6 +1695,18 @@ function bindKeyPanel(panel) {
         updateLocalStatistics([parsedFiscal]);
       } catch {
         clearLocalStatistics();
+      }
+
+      try {
+        singleDocumentGeneration += 1;
+        keyOfficialDocument = await buildKeyOfficialDocument(await xmlBlob.text(), data.chave || chave);
+      } catch {
+        /* Sem o layout oficial, o PDF do provedor continua como alternativa. */
+        keyOfficialDocument = null;
+      }
+
+      if (!keyOfficialDocument && !pdfUrl) {
+        throw new Error("A consulta não retornou o DANFE e o XML completos.");
       }
 
       downloadXml.href = xmlUrl;
@@ -1705,11 +1731,24 @@ function bindKeyPanel(panel) {
   });
 
   openPdf.addEventListener("click", () => {
+    const officialDocument = keyOfficialDocument;
+    if (officialDocument) {
+      /* Mesmo caminho do "Imprimir DANFE" do envio de XML. */
+      void printFiscalDocumentsIsolated([officialDocument], { waitForAfterPrint: true }).catch(() => {
+        void createCompatiblePrintPdf([officialDocument])
+          .then((pdf) => pdf.save(`${officialDocument.dataset.accessKey || "documento-fiscal"}.pdf`))
+          .catch(() => {
+            if (pdfUrl) window.open(pdfUrl, "_blank", "noopener,noreferrer");
+          });
+      });
+      return;
+    }
     if (pdfUrl) window.open(pdfUrl, "_blank", "noopener,noreferrer");
   });
 
   changeKey.addEventListener("click", () => {
     releaseDownloads();
+    document.querySelector("#single-official-print-container")?.replaceChildren();
     clearLocalStatistics();
     result.hidden = true;
     form.hidden = false;
