@@ -334,6 +334,23 @@
     }
   }
 
+  /** Nome do fornecedor (emitente) ou do tomador, lido do XML da NFS-e. */
+  function extrairNomesDoXml(buf) {
+    try {
+      const txt = new TextDecoder().decode(buf);
+      const bloco = (tag) => { const m = txt.match(new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`)); return m ? m[0] : ''; };
+      const nome = (b) => { const m = b.match(/<xNome>\s*([^<]+?)\s*<\/xNome>/); return m ? m[1] : ''; };
+      return { emitente: nome(bloco('emit')) || nome(bloco('prest')), tomador: nome(bloco('toma')) };
+    } catch (_) {
+      return { emitente: '', tomador: '' };
+    }
+  }
+
+  /** Nome de arquivo legível: mantém espaços e acentos, tira só o que o Windows não aceita. */
+  function nomeArquivo(s, max = 80) {
+    return limparTexto(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').slice(0, max).trim() || 'sem nome';
+  }
+
   function dataParaNome(dataBR) {
     const m = (dataBR || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
     return m ? `${m[3]}-${m[2]}-${m[1]}` : 'sem_data';
@@ -360,7 +377,7 @@
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
    * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, tipoNotas = 'recebidas' }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -438,12 +455,10 @@
           }
         }
 
-        const base = [
-          n.dataEmissao ? dataParaNome(n.dataEmissao) : (n.competencia ? n.competencia.replace(/(\d{2})\/(\d{4})/, '$2-$1') : 'sem_data'),
-          n.numero ? `NFSe${n.numero}` : null,
-          nomeSeguro(n.nome || n.cnpj, 40),
-          n.chave.slice(-12),
-        ].filter(Boolean).join('_');
+        // Nome do arquivo: "Fornecedor - NFSe 123" (nas emitidas, o nome do tomador)
+        const nomes = xmlBuf ? extrairNomesDoXml(xmlBuf) : { emitente: '', tomador: '' };
+        const pessoa = (tipoNotas === 'emitidas' ? nomes.tomador : nomes.emitente) || n.nome || n.cnpj || 'Sem nome';
+        const base = `${nomeArquivo(pessoa, 80)} - NFSe ${n.numero || n.chave.slice(-9)}`;
 
         if (xmlBuf) zip.file((separarPastas ? 'XML/' : '') + nomeUnico(base, 'xml'), xmlBuf);
         if (pdfBuf) zip.file((separarPastas ? 'PDF/' : '') + nomeUnico(base, 'pdf'), pdfBuf);

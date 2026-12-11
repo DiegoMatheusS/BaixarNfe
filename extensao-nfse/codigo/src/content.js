@@ -497,6 +497,7 @@
         separarPastas: estado.prefs.pastas && estado.prefs.xml && estado.prefs.pdf,
         signal: estado.controller.signal,
         aguardarVerificacao,
+        tipoNotas: estado.prefs.tipo,
         baixarXmlApi: (chave) => new Promise((resolve) => {
           try {
             chrome.runtime.sendMessage({ tipo: 'xml-api', chave }, (r) => {
