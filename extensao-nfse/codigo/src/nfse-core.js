@@ -17,6 +17,14 @@
     }
   }
 
+  class VerificacaoError extends Error {
+    constructor(url) {
+      super('O portal pediu uma verificação (hCaptcha).');
+      this.name = 'VerificacaoError';
+      this.url = url;
+    }
+  }
+
   class CanceladoError extends Error {
     constructor() {
       super('Operação cancelada.');
@@ -88,6 +96,10 @@
       .slice(0, max) || 'sem_nome';
   }
 
+  function ehPaginaDeVerificacao(html) {
+    return /hcaptcha|h-captcha|captcha/i.test(html || '');
+  }
+
   function ehPaginaDeLogin(response, html) {
     if (response.redirected && /\/EmissorNacional\/Login/i.test(response.url)) return true;
     if (/\/EmissorNacional\/Login/i.test(response.url)) return true;
@@ -135,6 +147,9 @@
       const m = href.match(/\/(?:Download\/(?:NFSe|DANFSe)|Visualizar\/Index)\/([0-9A-Za-z]+)/);
       if (!m) return;
       const chave = m[1];
+      const abs = (a) => (a ? new URL(a.getAttribute('href'), BASE + '/EmissorNacional/Notas/').href : '');
+      const xmlUrl = abs(tr.querySelector('a[href*="/Download/NFSe/"]'));
+      const pdfUrl = abs(tr.querySelector('a[href*="/Download/DANFSe/"]'));
 
       const tdPessoa = tr.querySelector('td:nth-child(2)');
       const cnpjEl = tdPessoa ? tdPessoa.querySelector('.cnpj') : null;
@@ -151,6 +166,8 @@
 
       notas.push({
         chave,
+        xmlUrl,
+        pdfUrl,
         dataEmissao: txt('td.td-data'),
         cnpj,
         nome,
@@ -204,6 +221,9 @@
         const html = await r.text();
         if (ehPaginaDeLogin(r, html)) throw new SessaoExpiradaError();
         if (!r.ok) throw new Error(`Falha ao listar notas (HTTP ${r.status}).`);
+        if (ehPaginaDeVerificacao(html) && !/td-data/.test(html)) {
+          throw new Error('O portal pediu uma verificação (hCaptcha) na listagem. Atualize a página do Emissor, resolva a verificação se aparecer e tente de novo.');
+        }
 
         const { notas, paginas } = parseListagem(html);
         let novas = 0;
@@ -247,10 +267,11 @@
   async function baixarArquivo(url, tipoEsperado, signal) {
     const r = await fetchComRetentativa(url, {}, { signal });
     const ct = (r.headers.get('content-type') || '').toLowerCase();
-    if (ehPaginaDeLogin(r, ct.includes('text/html') ? await r.clone().text() : '')) {
-      throw new SessaoExpiradaError();
-    }
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const html = ct.includes('text/html') ? await r.clone().text() : '';
+    if (ehPaginaDeVerificacao(html)) throw new VerificacaoError(url);
+    if (ehPaginaDeLogin(r, html)) throw new SessaoExpiradaError();
+    if (!r.ok) throw new Error(`o portal respondeu HTTP ${r.status}`);
+    if (html) throw new Error('o portal devolveu uma página em vez do arquivo');
     const buf = await r.arrayBuffer();
     const bytes = new Uint8Array(buf.slice(0, 8));
     if (tipoEsperado === 'pdf') {
@@ -301,7 +322,7 @@
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
    * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 3, delayMs = 250, separarPastas = true, signal, onProgress }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -317,8 +338,24 @@
     }
 
     const fila = notas.slice();
+    let interrompido = false;
+
+    // Baixa um arquivo; se o portal pedir hCaptcha, pausa até a pessoa resolver
+    // a verificação no próprio portal e tenta de novo. Nunca resolve o captcha sozinho.
+    async function baixarComVerificacao(url, tipo, nota) {
+      for (;;) {
+        try {
+          return await baixarArquivo(url, tipo, signal);
+        } catch (e) {
+          if (!(e instanceof VerificacaoError) || !aguardarVerificacao) throw e;
+          const acao = await aguardarVerificacao({ url, nota, feitas, total: notas.length });
+          if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
+        }
+      }
+    }
+
     async function worker() {
-      while (fila.length) {
+      while (fila.length && !interrompido) {
         checarCancelado(signal);
         const n = fila.shift();
         n.erros = [];
@@ -328,10 +365,11 @@
 
         if (xml) {
           try {
-            xmlBuf = await baixarArquivo(urlXml(n.chave), 'xml', signal);
+            xmlBuf = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n);
             n.numero = extrairNumeroDoXml(xmlBuf);
             n.xmlOk = true;
           } catch (e) {
+            if (interrompido) { n.erros = undefined; break; }
             if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
             n.erros.push(`XML: ${e.message}`);
           }
@@ -339,9 +377,10 @@
         let pdfBuf = null;
         if (pdf) {
           try {
-            pdfBuf = await baixarArquivo(urlPdf(n.chave), 'pdf', signal);
+            pdfBuf = await baixarComVerificacao(n.pdfUrl || urlPdf(n.chave), 'pdf', n);
             n.pdfOk = true;
           } catch (e) {
+            if (interrompido) { n.erros = undefined; break; }
             if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
             n.erros.push(`PDF: ${e.message}`);
           }
@@ -368,16 +407,24 @@
     for (let i = 0; i < Math.max(1, concorrencia); i++) workers.push(worker());
     await Promise.all(workers);
 
-    zip.file('resumo.csv', montarCsv(notas));
+    const processadas = notas.filter((n) => n.erros);
+    zip.file('resumo.csv', montarCsv(processadas));
 
     onProgress && onProgress({ fase: 'compactando', feitas, total: notas.length, falhas });
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (meta) => {
       onProgress && onProgress({ fase: 'compactando', percentual: meta.percent, feitas, total: notas.length, falhas });
     });
-    return { blob, falhas };
+    return { blob, falhas, baixadas: feitas, interrompido, motivos: resumirMotivos(processadas) };
+  }
+
+  function resumirMotivos(notas) {
+    const cont = new Map();
+    notas.forEach((n) => (n.erros || []).forEach((e) => cont.set(e, (cont.get(e) || 0) + 1)));
+    return [...cont.entries()].sort((a, b) => b[1] - a[1]);
   }
 
   root.NFSeCore = {
+    VerificacaoError,
     BASE,
     SessaoExpiradaError,
     CanceladoError,

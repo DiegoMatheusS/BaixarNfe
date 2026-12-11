@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "NFS-e em Lote — Emissor Nacional",
   "short_name": "NFS-e em Lote",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Baixa em lote (ZIP) os XMLs e PDFs das NFS-e recebidas ou emitidas no Emissor Nacional, por período.",
   "icons": {
     "16": "icons/icon16.png",

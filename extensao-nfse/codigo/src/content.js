@@ -55,12 +55,25 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  const FORMATOS = [
+    ['ambos', 'XML + PDF', 'Os dois arquivos de cada nota'],
+    ['xml', 'Só XML', 'Para o sistema contábil'],
+    ['pdf', 'Só PDF', 'Para ver e imprimir'],
+  ];
+  function formatoAtual() {
+    const p = estado.prefs;
+    if (p.xml && !p.pdf) return 'xml';
+    if (p.pdf && !p.xml) return 'pdf';
+    return 'ambos';
+  }
+
   // ---------- Preferências ----------
   function carregarPrefs() {
     return new Promise((resolve) => {
       try {
         chrome.storage.local.get(['nfsePrefs'], (r) => {
           estado.prefs = { ...PREFS_PADRAO, ...(r && r.nfsePrefs) };
+          if (!estado.prefs.xml && !estado.prefs.pdf) { estado.prefs.xml = true; estado.prefs.pdf = true; }
           resolve();
         });
       } catch (_) {
@@ -85,6 +98,9 @@
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+    xml: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2M14 13l2 2-2 2"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>',
+    both: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V6z"/><path d="M3 7v13a2 2 0 0 0 2 2h10"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>',
   };
 
@@ -156,6 +172,7 @@
       lista: renderLista,
       baixando: renderProgresso,
       concluido: renderConcluido,
+      verificacao: renderVerificacao,
       erro: renderErro,
     }[estado.etapa];
     r();
@@ -194,12 +211,6 @@
         </div>
         <p class="hint">Períodos maiores que 30 dias são consultados em partes automaticamente.</p>
       </section>
-      <section>
-        <label class="lbl">Arquivos no ZIP</label>
-        <label class="check"><input type="checkbox" id="ck-xml" ${p.xml ? 'checked' : ''}><span class="box">${ICON.check}</span><div><b>XML</b><small>Arquivo oficial da nota, para importar no sistema contábil</small></div></label>
-        <label class="check"><input type="checkbox" id="ck-pdf" ${p.pdf ? 'checked' : ''}><span class="box">${ICON.check}</span><div><b>PDF (DANFSe)</b><small>Documento para visualizar e imprimir</small></div></label>
-        <label class="check"><input type="checkbox" id="ck-pastas" ${p.pastas ? 'checked' : ''}><span class="box">${ICON.check}</span><div><b>Separar em pastas</b><small>Coloca XML e PDF em pastas diferentes dentro do ZIP</small></div></label>
-      </section>
       ${estado.mensagem ? `<div class="alert">${ICON.alert}<span>${esc(estado.mensagem)}</span></div>` : ''}
       <footer><button class="btn primary" id="buscar">${ICON.search}Buscar notas</button></footer>`;
 
@@ -218,9 +229,6 @@
       estado.inicio = ini.value; estado.fim = fim.value; p.preset = 'custom'; salvarPrefs();
       body.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.preset === 'custom'));
     }));
-    $('#ck-xml').addEventListener('change', (e) => { p.xml = e.target.checked; salvarPrefs(); });
-    $('#ck-pdf').addEventListener('change', (e) => { p.pdf = e.target.checked; salvarPrefs(); });
-    $('#ck-pastas').addEventListener('change', (e) => { p.pastas = e.target.checked; salvarPrefs(); });
     $('#buscar').addEventListener('click', buscar);
   }
 
@@ -289,6 +297,13 @@
           </tbody>
         </table>
       </div>
+      <section class="formatos">
+        <label class="lbl">O que você quer baixar?</label>
+        <div class="fmt-grid">
+          ${FORMATOS.map(([v, t, d]) => `<button class="fmt ${formatoAtual() === v ? 'on' : ''}" data-fmt="${v}"><span class="fmt-ico">${v === 'pdf' ? ICON.pdf : v === 'xml' ? ICON.xml : ICON.both}</span><b>${t}</b><small>${d}</small></button>`).join('')}
+        </div>
+        <label class="check mini" ${formatoAtual() === 'ambos' ? '' : 'hidden'}><input type="checkbox" id="ck-pastas" ${estado.prefs.pastas ? 'checked' : ''}><span class="box">${ICON.check}</span><div><b>Separar XML e PDF em pastas</b></div></label>
+      </section>
       <footer class="two">
         <button class="btn ghost" id="voltar">${ICON.back}Voltar</button>
         <button class="btn primary" id="baixar">${ICON.download}<span id="lbl-baixar"></span></button>
@@ -296,7 +311,8 @@
 
     const atualizarBotao = () => {
       const n = notas.filter((x) => x._sel !== false).length;
-      $('#lbl-baixar').textContent = `Baixar ZIP (${n})`;
+      const f = formatoAtual();
+      $('#lbl-baixar').textContent = `${f === 'xml' ? 'Baixar XMLs' : f === 'pdf' ? 'Baixar PDFs' : 'Baixar XML + PDF'} (${n})`;
       $('#baixar').disabled = n === 0;
       $('#sel-todas').checked = n === notas.length;
       $('#sel-todas').indeterminate = n > 0 && n < notas.length;
@@ -310,6 +326,16 @@
       atualizarBotao();
     });
     $('#voltar').addEventListener('click', () => { estado.etapa = 'config'; render(); });
+    body.querySelectorAll('.fmt').forEach((b) => b.addEventListener('click', () => {
+      const v = b.dataset.fmt;
+      estado.prefs.xml = v !== 'pdf';
+      estado.prefs.pdf = v !== 'xml';
+      salvarPrefs();
+      body.querySelectorAll('.fmt').forEach((x) => x.classList.toggle('on', x === b));
+      body.querySelector('.check.mini').hidden = v !== 'ambos';
+      atualizarBotao();
+    }));
+    $('#ck-pastas').addEventListener('change', (e) => { estado.prefs.pastas = e.target.checked; salvarPrefs(); });
     $('#baixar').addEventListener('click', baixar);
     atualizarBotao();
   }
@@ -320,9 +346,9 @@
       ${stepper(3)}
       <div class="empty">
         <div class="empty-icon ok">${ICON.check}</div>
-        <h3>Pronto! ZIP baixado</h3>
-        <p><b>${r.total - r.falhas}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
-        ${r.falhas ? `<div class="alert">${ICON.alert}<span>${r.falhas} nota(s) tiveram algum arquivo com falha. Veja a coluna "Erros" no <b>resumo.csv</b> dentro do ZIP.</span></div>` : ''}
+        <h3>${r.interrompido ? 'ZIP salvo com o que já foi baixado' : 'Pronto! ZIP baixado'}</h3>
+        <p><b>${r.baixadas - r.falhas}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
+        ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha.</b> Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
       <footer class="two">
         <button class="btn ghost" id="novo">Nova busca</button>
@@ -330,6 +356,46 @@
       </footer>`;
     $('#novo').addEventListener('click', () => { estado.etapa = 'config'; estado.mensagem = ''; render(); });
     $('#denovo').addEventListener('click', () => salvarBlob(r.blob, r.arquivo));
+  }
+
+  function renderVerificacao() {
+    const v = estado.verificacao || {};
+    body.innerHTML = `
+      ${stepper(2)}
+      <div class="empty">
+        <div class="empty-icon warn">${ICON.alert}</div>
+        <h3>O portal pediu uma verificação</h3>
+        <p>O Emissor Nacional mostrou um <b>hCaptcha</b>. O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+      </div>
+      <ol class="passos">
+        <li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
+        <li>Resolva o desafio "Sou humano" que aparecer.</li>
+        <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>
+      </ol>
+      <footer class="col">
+        <button class="btn ghost" id="abrir-verif">Abrir verificação</button>
+        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
+        <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
+      </footer>`;
+    $('#abrir-verif').addEventListener('click', () => window.open(v.url, '_blank'));
+    $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
+    $('#parar').addEventListener('click', () => responderVerificacao('parar'));
+  }
+
+  function aguardarVerificacao(info) {
+    return new Promise((resolve) => {
+      estado.verificacao = { ...info, resolve };
+      estado.etapa = 'verificacao';
+      render();
+    });
+  }
+
+  function responderVerificacao(acao) {
+    const v = estado.verificacao;
+    estado.verificacao = null;
+    estado.etapa = 'baixando';
+    render();
+    if (v && v.resolve) v.resolve(acao);
   }
 
   function renderErro() {
@@ -355,7 +421,6 @@
     const ini = Core.parseISODate(estado.inicio);
     const fim = Core.parseISODate(estado.fim);
     if (ini > fim) { estado.mensagem = 'A data inicial é depois da data final.'; return renderConfig(); }
-    if (!estado.prefs.xml && !estado.prefs.pdf) { estado.mensagem = 'Escolha pelo menos um tipo de arquivo (XML ou PDF).'; return renderConfig(); }
 
     estado.controller = new AbortController();
     estado.etapa = 'listando';
@@ -389,12 +454,13 @@
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
     render();
     try {
-      const { blob, falhas } = await Core.gerarZip({
+      const { blob, falhas, baixadas, interrompido, motivos } = await Core.gerarZip({
         notas: selecionadas,
         xml: estado.prefs.xml,
         pdf: estado.prefs.pdf,
-        separarPastas: estado.prefs.pastas,
+        separarPastas: estado.prefs.pastas && estado.prefs.xml && estado.prefs.pdf,
         signal: estado.controller.signal,
+        aguardarVerificacao,
         onProgress: (p) => {
           if (p.fase === 'baixando') {
             atualizarProgresso((p.feitas / p.total) * 95, `${p.feitas} de ${p.total} notas${p.falhas ? ` · ${p.falhas} com falha` : ''}`);
@@ -403,9 +469,10 @@
           }
         },
       });
-      const arquivo = `NFSe_${estado.prefs.tipo}_${estado.inicio}_a_${estado.fim}.zip`;
+      const fmt = formatoAtual();
+      const arquivo = `NFSe_${estado.prefs.tipo}_${fmt === 'ambos' ? 'xml-pdf' : fmt}_${estado.inicio}_a_${estado.fim}.zip`;
       salvarBlob(blob, arquivo);
-      estado.resultado = { blob, arquivo, falhas, total: selecionadas.length };
+      estado.resultado = { blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido, motivos };
       estado.etapa = 'concluido';
     } catch (e) {
       tratarErro(e);
