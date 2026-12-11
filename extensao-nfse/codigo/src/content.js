@@ -372,9 +372,9 @@
       </div>
       <ol class="passos">
         ${cert
-          ? `<li>Clique em <b>Escolher certificado</b>. Abre uma nova aba.</li>
-        <li>Quando o Chrome perguntar, selecione o <b>certificado da empresa</b> e clique em OK. Pode fechar a aba depois.</li>
-        <li>Volte aqui e clique em <b>Continuar download</b>.</li>`
+          ? `<li>Clique em <b>Escolher certificado</b>.</li>
+        <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
+        <li>O download continua sozinho, nesta mesma aba.</li>`
           : `<li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
         <li>Resolva o desafio "Sou humano" que aparecer.</li>
         <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>`}
@@ -385,7 +385,13 @@
         <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
-    $('#abrir-verif').addEventListener('click', () => window.open(v.url, '_blank'));
+    $('#abrir-verif').addEventListener('click', async () => {
+      if (!cert) return window.open(v.url, '_blank');
+      const b = $('#abrir-verif');
+      b.disabled = true; b.textContent = 'Aguardando o certificado…';
+      await pedirCertificado(true);
+      responderVerificacao('continuar');
+    });
     $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
@@ -422,6 +428,18 @@
     return d ? `${d}/${m}/${y}` : '';
   }
 
+  // Pede o certificado digital na própria aba: uma requisição para a SEFIN faz o
+  // Chrome mostrar a janela de escolha do certificado aqui mesmo, sem abrir outra aba.
+  // A resposta é ignorada (no-cors); o que importa é o Chrome guardar a escolha.
+  let certificadoPedido = null;
+  function pedirCertificado(forcar) {
+    if (certificadoPedido && !forcar) return certificadoPedido;
+    certificadoPedido = fetch('https://sefin.nfse.gov.br/SefinNacional/nfse/', {
+      mode: 'no-cors', credentials: 'include', cache: 'no-store',
+    }).then(() => true, () => false);
+    return certificadoPedido;
+  }
+
   // ---------- Ações ----------
   async function buscar() {
     estado.mensagem = '';
@@ -430,6 +448,7 @@
     const fim = Core.parseISODate(estado.fim);
     if (ini > fim) { estado.mensagem = 'A data inicial é depois da data final.'; return renderConfig(); }
 
+    pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'listando';
     estado.progresso = { valor: 0, texto: 'Consultando o Emissor Nacional…' };
@@ -457,6 +476,7 @@
 
   async function baixar() {
     const selecionadas = estado.notas.filter((n) => n._sel !== false);
+    if (estado.prefs.xml) await pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'baixando';
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
