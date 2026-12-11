@@ -1,0 +1,27 @@
+NFS-e em Lote — Emissor Nacional
+================================
+
+Baixa de uma vez, num único ZIP, os XMLs e PDFs das NFS-e recebidas ou
+emitidas no Emissor Nacional (https://www.nfse.gov.br/EmissorNacional).
+
+COMO INSTALAR (Chrome, Edge ou Brave)
+1. Deixe esta pasta num lugar fixo do computador (ex.: Documentos). Não apague depois.
+2. Abra chrome://extensions (no Edge: edge://extensions).
+3. Ligue "Modo do desenvolvedor" (canto superior direito).
+4. Clique em "Carregar sem compactação" e escolha esta pasta (a que tem o manifest.json).
+
+COMO USAR
+1. Entre no Emissor Nacional com seu certificado digital.
+2. Clique no botão verde "Baixar em lote" no canto inferior direito da tela.
+3. Escolha Recebidas ou Emitidas, o período e os arquivos (XML/PDF).
+4. Clique em "Buscar notas", confira a lista e clique em "Baixar ZIP".
+
+O ZIP traz as pastas XML/ e PDF/ e um resumo.csv (abre no Excel) com os dados
+de cada nota e, se algo falhar, o motivo na coluna "Erros".
+
+PRIVACIDADE
+A extensão funciona só dentro do site nfse.gov.br, usa a sessão que você já
+abriu e monta o ZIP no seu computador. Nada é enviado para terceiros.
+
+Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal
+Nacional da NFS-e.

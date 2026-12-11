@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensão para baixar NFS-e em lote (XML e PDF) | ProcurandoNFe</title>
+<meta name="description" content="Extensão gratuita para Chrome que baixa em lote, num único ZIP, os XMLs e PDFs das NFS-e recebidas e emitidas no Emissor Nacional.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://procurandodanfe.com.br/extensao-nfse/">
+<link rel="icon" href="/favicon.svg">
+<meta property="og:title" content="NFS-e em Lote: baixe todas as notas do Emissor Nacional num ZIP">
+<meta property="og:description" content="Extensão gratuita para Chrome que baixa XML e PDF das NFS-e recebidas e emitidas no Emissor Nacional, por período.">
+<meta property="og:image" content="https://procurandodanfe.com.br/extensao-nfse/img/painel-conferir.png">
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236">
+<link rel="stylesheet" href="/conteudo.css?v=241">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>:root{color-scheme:light;
+  --bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0f172a,#e2e8f0);--muted:light-dark(#475569,#94a3b8);
+  --line:light-dark(#e2e8f0,#1e293b);--soft:light-dark(#f0fdfa,#0f1f24);--card:light-dark(#f8fafc,#111a2b);
+  --navy:#0f172a;--teal:#0f766e;--teal2:#14b8a6;--sky:#99f6e4}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+.ext, .ext *{box-sizing:border-box;min-width:0}
+.ext{background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.ext a{color:inherit}
+.ext img{max-width:100%;display:block}
+.ext .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.ext h1,.ext h2,.ext h3{font-family:inherit;line-height:1.08;margin:0;letter-spacing:-.02em}
+.ext h2{font-size:clamp(30px,4vw,44px);font-weight:600}
+.ext h3{font-size:20px;font-weight:600}
+.ext p{margin:0}
+.ext nav.pnav{position:relative;z-index:1;background:var(--navy);color:#fff;border-bottom:1px solid #1e293b}
+.ext nav.pnav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.ext .pbrand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;font-size:18px}
+.ext .pbrand img{width:34px;height:34px;border-radius:9px}
+.ext nav.pnav .links{display:flex;gap:22px;margin-left:auto;font-size:15px}
+.ext nav.pnav .links a{text-decoration:none;color:#cbd5e1}
+.ext nav.pnav .links a:hover{color:#fff}
+@media(max-width:760px){.ext nav.pnav .links{display:none}
+}
+.ext .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:12px 22px;border-radius:12px;font-weight:600;text-decoration:none;font-size:16px;border:1px solid transparent}
+.ext .btn svg{width:20px;height:20px}
+.ext .btn.primary{background:var(--teal2);color:#04201d}
+.ext .btn.primary:hover{background:#2dd4bf}
+.ext .btn.outline{border-color:#334155;color:#fff}
+.ext .btn.outline:hover{background:#1e293b}
+.ext .btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.ext nav.pnav .btn{min-height:40px;padding:8px 16px;font-size:15px}
+.ext .xhero{background:var(--navy);color:#fff;padding:64px 0 0;overflow:hidden}
+.ext .xhero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:end}
+.ext .xhero h1{font-size:clamp(38px,5.4vw,60px);font-weight:300}
+.ext .xhero h1 b{font-weight:700}
+.ext .xhero .lead{color:#cbd5e1;font-size:19px;margin:22px 0 30px;max-width:34em}
+.ext .xhero .ctas{display:flex;flex-wrap:wrap;gap:12px}
+.ext .xhero .note{margin-top:18px;color:#94a3b8;font-size:14px}
+.ext .xhero .copy{padding-bottom:72px}
+.ext .shot{position:relative;justify-self:center;width:min(440px,100%)}
+.ext .shot img{border-radius:18px 18px 0 0;box-shadow:0 -10px 60px rgba(20,184,166,.25),0 0 0 1px #1e293b}
+.ext .badge{position:absolute;left:-36px;top:300px;background:#fff;color:var(--navy);border-radius:14px;padding:12px 16px;box-shadow:0 16px 40px rgba(0,0,0,.3);font-size:14px;line-height:1.3}
+.ext .badge strong{display:block;font-size:22px;color:var(--teal)}
+@media(max-width:860px){.ext .xhero .wrap{grid-template-columns:minmax(0,1fr)}
+.ext .xhero .copy{padding-bottom:8px}
+.ext .badge{left:8px}
+}
+.ext .problem{background:var(--teal);color:#fff;padding:28px 0}
+.ext .problem .wrap{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:center;justify-content:space-between}
+.ext .problem p{font-size:19px;max-width:44em}
+.ext .problem strong{font-weight:700}
+.ext section.block{padding:88px 0}
+.ext .head{max-width:720px;margin-bottom:44px}
+.ext .head p{color:var(--muted);margin-top:14px;font-size:18px}
+.ext .xsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ext .step{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.ext .step .txt{padding:22px 22px 18px}
+.ext .step .n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:15px;margin-bottom:12px}
+.ext .step p{color:var(--muted);margin-top:8px;font-size:16px}
+.ext .step .img{margin-top:auto;padding:0 22px;background:linear-gradient(transparent 30%,var(--soft) 30%)}
+.ext .step .img img{border-radius:12px 12px 0 0;box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(15,23,42,.12);height:320px;object-fit:cover;object-position:top;width:100%}
+@media(max-width:900px){.ext .xsteps{grid-template-columns:minmax(0,1fr)}
+}
+.ext .features{background:var(--soft)}
+.ext .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px}
+.ext .feat svg{width:28px;height:28px;color:var(--teal);margin-bottom:12px}
+.ext .feat p{color:var(--muted);margin-top:6px;font-size:16px}
+@media(max-width:900px){.ext .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){.ext .grid{grid-template-columns:minmax(0,1fr)}
+}
+.ext .install{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:56px;align-items:start}
+.ext .install ol{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:14px}
+.ext .install li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ext .install li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--navy);color:var(--sky);font-weight:700;font-size:18px}
+.ext .install li>div>b{display:block;font-size:17px}
+.ext .install li span{color:var(--muted);font-size:16px}
+.ext code{background:light-dark(#e2e8f0,#1e293b);padding:2px 7px;border-radius:6px;font-size:.92em;overflow-wrap:anywhere}
+.ext .install .side{position:sticky;top:110px}
+.ext .install .side .btn{margin-top:26px}
+@media(max-width:900px){.ext .install{grid-template-columns:minmax(0,1fr);gap:32px}
+.ext .install .side{position:static}
+}
+.ext .secure{background:var(--navy);color:#fff}
+.ext .secure .head p{color:#94a3b8}
+.ext .secure .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ext .secure .cols div{border-top:2px solid var(--teal2);padding-top:18px}
+.ext .secure .cols p{color:#cbd5e1;margin-top:8px;font-size:16px}
+@media(max-width:900px){.ext .secure .cols{grid-template-columns:minmax(0,1fr)}
+}
+.ext .faq{max-width:820px}
+.ext details{border-bottom:1px solid var(--line);padding:18px 0}
+.ext summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:16px;min-height:44px;align-items:center}
+.ext summary::-webkit-details-marker{display:none}
+.ext summary::after{content:"+";font-size:26px;color:var(--teal);font-weight:400}
+.ext details[open] summary::after{content:"–"}
+.ext details p{color:var(--muted);margin-top:8px}
+.ext summary:focus-visible{outline:3px solid var(--teal2);outline-offset:4px;border-radius:6px}
+.ext .final{background:var(--teal);color:#fff;text-align:center;padding:72px 0}
+.ext .final p{font-size:19px;color:#ccfbf1;margin:14px auto 28px;max-width:36em}
+.ext .final .btn.primary{background:#fff;color:var(--teal)}
+.ext .final .btn.primary:hover{background:#f0fdfa}
+.ext footer.pfoot{background:var(--navy);color:#94a3b8;padding:32px 0;font-size:14px}
+.ext footer.pfoot .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+
+</style>
+</head>
+<body>
+<main class="content-page tools-page">
+<header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+</header>
+<div class="ext">
+<nav class="pnav">
+  <div class="wrap">
+    <a class="pbrand" href="#inicio"><img src="img/logo.png" alt="">NFS-e em Lote</a>
+    <div class="links">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#instalar">Instalar</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="#perguntas">Perguntas</a>
+    </div>
+    <a class="btn primary" href="nfse-em-lote.zip" download>Baixar grátis</a>
+  </div>
+</nav>
+
+<div class="xhero" id="inicio">
+  <div class="wrap">
+    <div class="copy">
+      <h1>Todas as suas <b>NFS-e</b> do mês em <b>um único ZIP</b>.</h1>
+      <p class="lead">Extensão para Chrome que baixa de uma vez os XMLs e PDFs das notas recebidas e emitidas no Emissor Nacional. Você escolhe o período, confere a lista e recebe tudo organizado em pastas.</p>
+      <div class="ctas">
+        <a class="btn primary" href="nfse-em-lote.zip" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Baixar extensão para Chrome
+        </a>
+        <a class="btn outline" href="#instalar">Ver como instalar</a>
+      </div>
+      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.0.0</p>
+    </div>
+    <div class="shot">
+      <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
+      <div class="badge"><strong>1 clique</strong>em vez de abrir nota por nota</div>
+    </div>
+  </div>
+</div>
+
+<div class="problem">
+  <div class="wrap">
+    <p>O Emissor Nacional só deixa baixar <strong>uma nota por vez</strong>. Com dezenas de notas no mês, isso vira horas de cliques. A extensão faz isso por você.</p>
+  </div>
+</div>
+
+<section class="block" id="como-funciona">
+  <div class="wrap">
+    <div class="head">
+      <h2>Três passos, direto no Emissor Nacional</h2>
+      <p>Depois de entrar com seu certificado digital, aparece um botão verde <b>Baixar em lote</b> no canto da tela.</p>
+    </div>
+    <div class="xsteps" id="steps"></div>
+  </div>
+</section>
+
+<section class="block features">
+  <div class="wrap">
+    <div class="head"><h2>Feito para a rotina de quem fecha o mês</h2></div>
+    <div class="grid" id="feats"></div>
+  </div>
+</section>
+
+<section class="block" id="instalar">
+  <div class="wrap install">
+    <div class="side">
+      <h2>Instale em 2 minutos</h2>
+      <p style="color:var(--muted);margin-top:14px;font-size:18px">A extensão é instalada no modo desenvolvedor do Chrome, sem precisar de loja. Funciona igual no Microsoft Edge e no Brave.</p>
+      <a class="btn primary" href="nfse-em-lote.zip" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Baixar nfse-em-lote.zip
+      </a>
+    </div>
+    <ol id="install"></ol>
+  </div>
+</section>
+
+<section class="block secure" id="seguranca">
+  <div class="wrap">
+    <div class="head">
+      <h2>Seu certificado nunca sai do seu computador</h2>
+      <p>A extensão não pede senha, não lê o certificado e não envia nada para servidores de terceiros.</p>
+    </div>
+    <div class="cols" id="secure"></div>
+  </div>
+</section>
+
+<section class="block" id="perguntas">
+  <div class="wrap">
+    <div class="head"><h2>Perguntas frequentes</h2></div>
+    <div class="faq" id="faq"></div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Pare de baixar nota por nota.</h2>
+    <p>Instale a extensão, escolha o período e receba todas as NFS-e num único arquivo.</p>
+    <a class="btn primary" href="nfse-em-lote.zip" download>Baixar extensão grátis</a>
+  </div>
+</section>
+
+<footer class="pfoot">
+  <div class="wrap">
+    <span>NFS-e em Lote · v1.0.0</span>
+    <span>Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal Nacional da NFS-e.</span>
+  </div>
+</footer>
+</div>
+<footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer>
+</main>
+
+<script>
+{
+  const ic = {
+    cal: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/>',
+    zip: '<path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+    swap: '<path d="M7 16V4M3 8l4-4 4 4"/><path d="M17 8v12M21 16l-4 4-4-4"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
+
+  const steps = [
+    ['Escolha o período', 'Mês atual, mês anterior, últimos 3 meses ou datas personalizadas. Recebidas ou emitidas.', 'img/painel-periodo.png', 'Tela de escolha do período e dos tipos de arquivo'],
+    ['Confira a lista', 'Veja quantas notas foram encontradas e o valor total. Desmarque as que não quiser.', 'img/painel-conferir.png', 'Lista de notas encontradas com valores'],
+    ['Baixe o ZIP', 'XML e PDF de cada nota, separados em pastas, com um resumo em planilha.', 'img/painel-pronto.png', 'Confirmação de download concluído'],
+  ];
+  document.getElementById('steps').innerHTML = steps.map(([t, d, img, alt], i) =>
+    `<article class="step"><div class="txt"><span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p></div><div class="img"><img src="${img}" alt="${alt}" loading="lazy"></div></article>`).join('');
+
+  const feats = [
+    ['cal', 'Qualquer período', 'Períodos maiores que 30 dias são divididos automaticamente, respeitando o limite de busca do portal.'],
+    ['zip', 'XML e PDF juntos', 'Escolha só XML, só PDF ou os dois. Tudo num único arquivo .zip pronto para enviar ao contador.'],
+    ['folder', 'Nomes organizados', 'Arquivos nomeados por data, número da nota e prestador, como 2026-10-05_NFSe123_Empresa.xml.'],
+    ['table', 'Resumo em planilha', 'Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.'],
+    ['swap', 'Recebidas e emitidas', 'Funciona nas duas listas do Emissor Nacional, para tomadores e prestadores de serviço.'],
+    ['shield', 'Seguro e transparente', 'Se algum arquivo falhar, a extensão avisa e registra o motivo no resumo, sem interromper o resto.'],
+  ];
+  document.getElementById('feats').innerHTML = feats.map(([k, t, d]) =>
+    `<div class="feat">${svg(k)}<h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  const install = [
+    ['Baixe e extraia o arquivo', 'Clique em <b>Baixar</b> e extraia o <code>nfse-em-lote.zip</code> numa pasta fixa do computador (por exemplo, Documentos). Não apague essa pasta depois.'],
+    ['Abra a página de extensões', 'No Chrome, digite <code>chrome://extensions</code> na barra de endereço. No Edge, use <code>edge://extensions</code>.'],
+    ['Ative o Modo do desenvolvedor', 'Ligue a chave <b>Modo do desenvolvedor</b>, no canto superior direito da página.'],
+    ['Carregue a extensão', 'Clique em <b>Carregar sem compactação</b> e selecione a pasta que você extraiu (a que contém o arquivo <code>manifest.json</code>).'],
+    ['Use no Emissor Nacional', 'Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.'],
+  ];
+  document.getElementById('install').innerHTML = install.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+
+  const secure = [
+    ['Usa a sua sessão', 'A extensão trabalha dentro da página do Emissor Nacional que você já abriu com o certificado, como se você clicasse em cada nota.'],
+    ['Nada sai do navegador', 'Os arquivos são baixados direto do portal oficial e o ZIP é montado no seu próprio computador.'],
+    ['Código que você pode conferir', 'Sem servidores, sem cadastro, sem rastreamento. Todo o código vem dentro do ZIP e pode ser lido por qualquer pessoa.'],
+  ];
+  document.getElementById('secure').innerHTML = secure.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  const faq = [
+    ['Preciso de certificado digital?', 'Você precisa conseguir entrar no Emissor Nacional, seja com certificado digital ou com gov.br. A extensão usa a sessão já aberta e não pede o certificado.'],
+    ['Funciona em outros navegadores?', 'Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari.'],
+    ['Quantas notas consigo baixar de uma vez?', 'Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.'],
+    ['O Chrome mostra um aviso sobre extensões em modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Basta fechar o aviso.'],
+    ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
+    ['Alguma nota veio sem PDF ou XML. Por quê?', 'Às vezes o portal não gera um arquivo para uma nota específica. A extensão continua com as demais e mostra o motivo na coluna "Erros" do resumo.csv.'],
+  ];
+  document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+</script>
+</body>
+</html>
