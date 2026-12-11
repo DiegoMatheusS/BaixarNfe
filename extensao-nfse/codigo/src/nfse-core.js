@@ -388,7 +388,14 @@
             const r = await baixarXmlApi(nota.chave);
             if (r && r.ok) return new TextEncoder().encode(r.xml).buffer;
             if (r && r.semCertificado) throw new CertificadoError(r.url || `https://sefin.nfse.gov.br/SefinNacional/nfse/${nota.chave}`, r.erro);
-            throw new Error((r && r.erro) || 'falha na API');
+            // Algumas notas (ex.: emitidas por sistemas municipais próprios) não estão na SEFIN.
+            // Para essas, tenta o portal, que pode pedir o captcha (a pessoa resolve).
+            try {
+              return await baixarArquivo(url, tipo, signal);
+            } catch (e2) {
+              if (e2 instanceof VerificacaoError || e2 instanceof SessaoExpiradaError || e2 instanceof CanceladoError) throw e2;
+              throw new Error(`${(r && r.erro) || 'falha na API'} | portal: ${e2.message}`);
+            }
           }
           return await baixarArquivo(url, tipo, signal);
         } catch (e) {

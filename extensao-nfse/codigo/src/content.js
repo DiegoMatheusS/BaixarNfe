@@ -351,10 +351,10 @@
         ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha.</b> Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
       <footer class="two">
-        <button class="btn ghost" id="novo">Nova busca</button>
+        <button class="btn ghost" id="novo">${ICON.back}Voltar ao início</button>
         <button class="btn primary" id="denovo">${ICON.download}Baixar de novo</button>
       </footer>`;
-    $('#novo').addEventListener('click', () => { estado.etapa = 'config'; estado.mensagem = ''; render(); });
+    $('#novo').addEventListener('click', voltarAoInicio);
     $('#denovo').addEventListener('click', () => salvarBlob(r.blob, r.arquivo));
   }
 
@@ -368,13 +368,13 @@
         <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
         <p>${cert
           ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
-          : 'O Emissor Nacional mostrou um <b>hCaptcha</b> para o PDF.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+          : 'Esta nota precisa ser baixada pelo portal, e o Emissor Nacional mostrou um <b>hCaptcha</b>.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
       </div>
       <ol class="passos">
         ${cert
-          ? `<li>Clique em <b>Escolher certificado</b>. Abre uma nova aba.</li>
-        <li>Quando o Chrome perguntar, selecione o <b>certificado da empresa</b> e clique em OK. Pode fechar a aba depois.</li>
-        <li>Volte aqui e clique em <b>Continuar download</b>.</li>`
+          ? `<li>Clique em <b>Escolher certificado</b>.</li>
+        <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
+        <li>O download continua sozinho, nesta mesma aba.</li>`
           : `<li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
         <li>Resolva o desafio "Sou humano" que aparecer.</li>
         <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>`}
@@ -385,7 +385,13 @@
         <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
-    $('#abrir-verif').addEventListener('click', () => window.open(v.url, '_blank'));
+    $('#abrir-verif').addEventListener('click', async () => {
+      if (!cert) return window.open(v.url, '_blank');
+      const b = $('#abrir-verif');
+      b.disabled = true; b.textContent = 'Aguardando o certificado…';
+      await pedirCertificado(true);
+      responderVerificacao('continuar');
+    });
     $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
@@ -406,6 +412,14 @@
     if (v && v.resolve) v.resolve(acao);
   }
 
+  function voltarAoInicio() {
+    estado.etapa = 'config';
+    estado.mensagem = '';
+    estado.notas = [];
+    estado.resultado = null;
+    render();
+  }
+
   function renderErro() {
     body.innerHTML = `
       <div class="empty">
@@ -413,13 +427,25 @@
         <h3>Não foi possível concluir</h3>
         <p>${esc(estado.mensagem)}</p>
       </div>
-      <footer><button class="btn primary" id="voltar">Tentar novamente</button></footer>`;
-    $('#voltar').addEventListener('click', () => { estado.etapa = 'config'; estado.mensagem = ''; render(); });
+      <footer><button class="btn primary" id="voltar">${ICON.back}Voltar ao início</button></footer>`;
+    $('#voltar').addEventListener('click', voltarAoInicio);
   }
 
   function fmtBR(isoStr) {
     const [y, m, d] = (isoStr || '').split('-');
     return d ? `${d}/${m}/${y}` : '';
+  }
+
+  // Pede o certificado digital na própria aba: uma requisição para a SEFIN faz o
+  // Chrome mostrar a janela de escolha do certificado aqui mesmo, sem abrir outra aba.
+  // A resposta é ignorada (no-cors); o que importa é o Chrome guardar a escolha.
+  let certificadoPedido = null;
+  function pedirCertificado(forcar) {
+    if (certificadoPedido && !forcar) return certificadoPedido;
+    certificadoPedido = fetch('https://sefin.nfse.gov.br/SefinNacional/nfse/', {
+      mode: 'no-cors', credentials: 'include', cache: 'no-store',
+    }).then(() => true, () => false);
+    return certificadoPedido;
   }
 
   // ---------- Ações ----------
@@ -430,6 +456,7 @@
     const fim = Core.parseISODate(estado.fim);
     if (ini > fim) { estado.mensagem = 'A data inicial é depois da data final.'; return renderConfig(); }
 
+    pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'listando';
     estado.progresso = { valor: 0, texto: 'Consultando o Emissor Nacional…' };
@@ -457,6 +484,7 @@
 
   async function baixar() {
     const selecionadas = estado.notas.filter((n) => n._sel !== false);
+    if (estado.prefs.xml) await pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'baixando';
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
