@@ -18,7 +18,7 @@ Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a t
 
 | Caminho | O que é |
 | --- | --- |
-| `manifest.json` | Manifesto MV3 (permissões: `storage` e acesso a `www.nfse.gov.br`) |
+| `manifest.json` | Manifesto MV3 (permissões: `storage`, `downloads` para renomear os arquivos baixados no portal, e acesso a `nfse.gov.br`) |
 | `src/nfse-core.js` | Listagem, paginação, download com retentativas, validação XML/PDF, ZIP e CSV |
 | `src/content.js` | Botão flutuante e painel (Shadow DOM) dentro do Emissor Nacional |
 | `src/panel-css.js` | Estilos do painel |

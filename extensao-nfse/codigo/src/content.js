@@ -348,6 +348,7 @@
         <div class="empty-icon ok">${ICON.check}</div>
         <h3>${r.interrompido ? 'ZIP salvo com o que já foi baixado' : 'Pronto! ZIP baixado'}</h3>
         <p><b>${r.baixadas - r.falhas}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
+        ${r.noPortal ? `<p class="hint">${r.noPortal} arquivo(s) foram baixados direto pelo portal e estão na pasta de Downloads, fora do ZIP.</p>` : ''}
         ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha.</b> Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
       <footer class="two">
@@ -368,21 +369,27 @@
         <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
         <p>${cert
           ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
-          : 'Esta nota precisa ser baixada pelo portal, e o Emissor Nacional mostrou um <b>hCaptcha</b>.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+          : `O Emissor Nacional pede um <b>hCaptcha</b> para baixar ${v.url && /DANFSe/i.test(v.url) ? 'o PDF' : 'o arquivo'} desta nota. A extensão não resolve o captcha por você.`} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+        ${!cert && v.nota ? `<p class="hint"><b>${esc(v.nota.nome || v.nota.cnpj || '')}</b>${v.nota.valor != null ? ` · ${esc(Number(v.nota.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}` : ''}${v.nota.data ? ` · ${esc(v.nota.data)}` : ''}</p>` : ''}
       </div>
       <ol class="passos">
         ${cert
           ? `<li>Clique em <b>Escolher certificado</b>.</li>
         <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
         <li>O download continua sozinho, nesta mesma aba.</li>`
-          : `<li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
-        <li>Resolva o desafio "Sou humano" que aparecer.</li>
-        <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>`}
+          : `<li>Clique em <b>Abrir no portal</b>. A nota abre numa nova aba.</li>
+        <li>Resolva o "Sou humano". O portal baixa o arquivo direto no seu computador.</li>
+        <li>Volte para esta aba e clique em <b>Já baixei, próxima nota</b>.</li>`}
       </ol>
       ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
-        <button class="btn ghost" id="abrir-verif">${cert ? 'Escolher certificado' : 'Abrir verificação'}</button>
-        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
+        ${cert
+          ? `<button class="btn ghost" id="abrir-verif">Escolher certificado</button>
+        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>`
+          : `<button class="btn ghost" id="abrir-verif">Abrir no portal</button>
+        <button class="btn primary" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
+        <button class="btn link" id="continuar">Tentar de novo dentro do ZIP</button>
+        <button class="btn link" id="pular">Pular esta nota</button>`}
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
     $('#abrir-verif').addEventListener('click', async () => {
@@ -393,6 +400,10 @@
       responderVerificacao('continuar');
     });
     $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
+    if (!cert) {
+      $('#ja-baixei').addEventListener('click', () => responderVerificacao('portal'));
+      $('#pular').addEventListener('click', () => responderVerificacao('pular'));
+    }
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
 
@@ -470,6 +481,7 @@
         onProgress: (p) => atualizarProgresso(0, `${p.periodo} · página ${p.pagina} · ${p.encontradas} nota(s) encontrada(s)`),
       });
       estado.notas.sort((a, b) => dataNum(a.dataEmissao) - dataNum(b.dataEmissao));
+      registrarNomes(estado.notas);
       estado.etapa = 'lista';
     } catch (e) {
       tratarErro(e);
@@ -490,7 +502,7 @@
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
     render();
     try {
-      const { blob, falhas, baixadas, interrompido, motivos } = await Core.gerarZip({
+      const { blob, falhas, baixadas, interrompido, noPortal, motivos } = await Core.gerarZip({
         notas: selecionadas,
         xml: estado.prefs.xml,
         pdf: estado.prefs.pdf,
@@ -518,7 +530,7 @@
       const fmt = formatoAtual();
       const arquivo = `NFSe_${estado.prefs.tipo}_${fmt === 'ambos' ? 'xml-pdf' : fmt}_${estado.inicio}_a_${estado.fim}.zip`;
       salvarBlob(blob, arquivo);
-      estado.resultado = { blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido, motivos };
+      estado.resultado = { blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido, noPortal, motivos };
       estado.etapa = 'concluido';
     } catch (e) {
       tratarErro(e);
@@ -550,6 +562,18 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+
+  // Guarda "chave -> Fornecedor - NFSe número" para o Chrome renomear os PDFs/XMLs
+  // baixados direto no portal (que viriam com a chave de 50 dígitos no nome).
+  function registrarNomes(notas) {
+    const itens = (notas || []).filter((n) => n && n.chave).map((n) => [n.chave, Core.nomeBaseNota(n.nome || n.cnpj, '', n.chave)]);
+    if (!itens.length) return;
+    try { chrome.runtime.sendMessage({ tipo: 'nomes-download', itens }, () => void chrome.runtime.lastError); } catch (_) { /* extensão recarregada */ }
+  }
+  // A própria listagem aberta no portal também alimenta os nomes.
+  try {
+    if (/\/Notas\/(Recebidas|Emitidas)/i.test(location.pathname)) registrarNomes(Core.parseListagem(document.documentElement.outerHTML).notas);
+  } catch (_) { /* página sem tabela */ }
 
   // Avisa antes de sair da página no meio do processo
   window.addEventListener('beforeunload', (ev) => {
