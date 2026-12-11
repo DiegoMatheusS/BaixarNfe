@@ -368,7 +368,7 @@
         <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
         <p>${cert
           ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
-          : 'O Emissor Nacional mostrou um <b>hCaptcha</b> para o PDF.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+          : 'Esta nota precisa ser baixada pelo portal, e o Emissor Nacional mostrou um <b>hCaptcha</b>.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
       </div>
       <ol class="passos">
         ${cert

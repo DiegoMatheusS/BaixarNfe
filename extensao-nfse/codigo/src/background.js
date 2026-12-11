@@ -51,7 +51,14 @@ async function baixarXmlApi(chave) {
         continue;
       }
       if (!r.ok) {
-        tentativas.push(`${new URL(url).host}: HTTP ${r.status}`);
+        let det = '';
+        try {
+          const j = await r.json();
+          const e = j.erros || j.Erros || j.erro || j.mensagem || j.message;
+          const lista = Array.isArray(e) ? e : e ? [e] : [];
+          det = lista.map((x) => (typeof x === 'string' ? x : x.Descricao || x.descricao || x.Mensagem || x.mensagem || x.Codigo || x.codigo || JSON.stringify(x))).join('; ');
+        } catch (_) { /* sem corpo JSON */ }
+        tentativas.push(`${new URL(url).host}: HTTP ${r.status}${det ? ` (${det.slice(0, 160)})` : ''}`);
         continue;
       }
       return { ok: true, xml: await extrairXml(r), fonte: url };
@@ -60,7 +67,7 @@ async function baixarXmlApi(chave) {
       tentativas.push(`${new URL(url).host}: ${e && e.message === 'Failed to fetch' ? 'certificado não apresentado' : (e && e.message) || e}`);
     }
   }
-  return { ok: false, erro: tentativas.join(' | '), semCertificado: tentativas.every((t) => /certificado/.test(t)) };
+  return { ok: false, erro: tentativas.join(' | '), semCertificado: tentativas.length > 0 && tentativas.every((t) => /certificado não apresentado|sem certificado/.test(t)) };
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
