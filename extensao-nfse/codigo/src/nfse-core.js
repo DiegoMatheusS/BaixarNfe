@@ -1,0 +1,395 @@
+/*
+ * Núcleo da extensão: listagem das notas, download dos arquivos e montagem do ZIP.
+ * Roda dentro da página do Emissor Nacional (mesma origem), então usa a sessão
+ * que o usuário já abriu com o certificado digital.
+ */
+(function (root) {
+  'use strict';
+
+  const BASE = 'https://www.nfse.gov.br';
+  const MAX_DIAS_POR_CONSULTA = 30; // o portal limita o intervalo da busca
+  const MAX_PAGINAS = 200; // trava de segurança contra loop de paginação
+
+  class SessaoExpiradaError extends Error {
+    constructor() {
+      super('Sessão expirada. Entre novamente no Emissor Nacional com o certificado e tente de novo.');
+      this.name = 'SessaoExpiradaError';
+    }
+  }
+
+  class CanceladoError extends Error {
+    constructor() {
+      super('Operação cancelada.');
+      this.name = 'CanceladoError';
+    }
+  }
+
+  // ---------- Datas ----------
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  /** Date -> "dd/mm/aaaa" */
+  function formatarData(d) {
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  /** "aaaa-mm-dd" (input date) -> Date local */
+  function parseISODate(s) {
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  /** Divide [inicio, fim] em janelas de no máximo MAX_DIAS_POR_CONSULTA dias. */
+  function dividirPeriodo(inicio, fim, maxDias = MAX_DIAS_POR_CONSULTA) {
+    const janelas = [];
+    let atual = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate());
+    const end = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate());
+    while (atual <= end) {
+      let fimJanela = new Date(atual);
+      fimJanela.setDate(fimJanela.getDate() + maxDias - 1);
+      if (fimJanela > end) fimJanela = new Date(end);
+      janelas.push({ inicio: new Date(atual), fim: fimJanela });
+      atual = new Date(fimJanela);
+      atual.setDate(atual.getDate() + 1);
+    }
+    return janelas;
+  }
+
+  // ---------- Utilidades ----------
+
+  function sleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(resolve, ms);
+      if (signal) {
+        signal.addEventListener('abort', () => {
+          clearTimeout(t);
+          reject(new CanceladoError());
+        }, { once: true });
+      }
+    });
+  }
+
+  function checarCancelado(signal) {
+    if (signal && signal.aborted) throw new CanceladoError();
+  }
+
+  function limparTexto(s) {
+    return (s || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function nomeSeguro(s, max = 60) {
+    return limparTexto(s)
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^\w.\-]+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, max) || 'sem_nome';
+  }
+
+  function ehPaginaDeLogin(response, html) {
+    if (response.redirected && /\/EmissorNacional\/Login/i.test(response.url)) return true;
+    if (/\/EmissorNacional\/Login/i.test(response.url)) return true;
+    // Algumas vezes o portal devolve 200 com o formulário de login
+    if (html && /id=["']?form-login|Acesso\s+via\s+certificado/i.test(html) && !/td-data/.test(html)) return true;
+    return false;
+  }
+
+  async function fetchComRetentativa(url, opts, { tentativas = 3, signal } = {}) {
+    let ultimoErro;
+    for (let i = 0; i < tentativas; i++) {
+      checarCancelado(signal);
+      try {
+        const r = await fetch(url, { credentials: 'include', signal, ...opts });
+        if (r.status >= 500 || r.status === 429) {
+          throw new Error(`HTTP ${r.status}`);
+        }
+        return r;
+      } catch (e) {
+        if (e.name === 'AbortError' || e instanceof CanceladoError) throw new CanceladoError();
+        ultimoErro = e;
+        await sleep(1000 * Math.pow(2, i), signal);
+      }
+    }
+    throw ultimoErro;
+  }
+
+  // ---------- Listagem ----------
+
+  /**
+   * Extrai as notas de uma página HTML de listagem (Recebidas ou Emitidas).
+   * Retorna { notas: [...], paginas: [urls absolutas de outras páginas] }
+   */
+  function parseListagem(html, DOMParserImpl) {
+    const Parser = DOMParserImpl || root.DOMParser;
+    const doc = new Parser().parseFromString(html, 'text/html');
+    const notas = [];
+
+    doc.querySelectorAll('table tbody tr').forEach((tr) => {
+      const link = tr.querySelector('a[href*="/Notas/Download/NFSe/"]') ||
+                   tr.querySelector('a[href*="/Notas/Download/DANFSe/"]') ||
+                   tr.querySelector('a[href*="/Notas/Visualizar/"]');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      const m = href.match(/\/(?:Download\/(?:NFSe|DANFSe)|Visualizar\/Index)\/([0-9A-Za-z]+)/);
+      if (!m) return;
+      const chave = m[1];
+
+      const tdPessoa = tr.querySelector('td:nth-child(2)');
+      const cnpjEl = tdPessoa ? tdPessoa.querySelector('.cnpj') : null;
+      const cnpj = cnpjEl ? limparTexto(cnpjEl.textContent) : '';
+      let nome = tdPessoa ? limparTexto(tdPessoa.textContent) : '';
+      if (cnpj) nome = limparTexto(nome.replace(cnpj, '').replace(/^[\s\-]+/, ''));
+
+      const txt = (sel) => {
+        const el = tr.querySelector(sel);
+        return el ? limparTexto(el.textContent) : '';
+      };
+      const valorStr = txt('td.td-valor');
+      const valor = valorStr ? parseFloat(valorStr.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) : null;
+
+      notas.push({
+        chave,
+        dataEmissao: txt('td.td-data'),
+        cnpj,
+        nome,
+        competencia: txt('td.td-competencia'),
+        municipio: txt('td.td-center'),
+        valor: Number.isFinite(valor) ? valor : null,
+        situacao: tr.getAttribute('data-situacao') || '',
+      });
+    });
+
+    // Paginação: qualquer link com parâmetro pg=N
+    const paginas = new Set();
+    doc.querySelectorAll('a[href*="pg="]').forEach((a) => {
+      const href = a.getAttribute('href');
+      const m = href && href.match(/[?&]pg=(\d+)/);
+      if (m) paginas.add(Number(m[1]));
+    });
+
+    return { notas, paginas: [...paginas].sort((a, b) => a - b) };
+  }
+
+  function urlListagem(tipo, inicio, fim, pagina) {
+    const caminho = tipo === 'emitidas' ? 'Emitidas' : 'Recebidas';
+    const p = new URLSearchParams({
+      executar: '1',
+      busca: '',
+      datainicio: formatarData(inicio),
+      datafim: formatarData(fim),
+    });
+    if (pagina && pagina > 1) p.set('pg', String(pagina));
+    return `${BASE}/EmissorNacional/Notas/${caminho}?${p.toString()}`;
+  }
+
+  /**
+   * Lista todas as notas do período (divide em janelas de 30 dias e segue paginação).
+   * onProgress({ fase: 'listando', janela, totalJanelas, pagina, encontradas })
+   */
+  async function listarNotas({ tipo, inicio, fim, signal, onProgress, delayMs = 400 }) {
+    const janelas = dividirPeriodo(inicio, fim);
+    const porChave = new Map();
+
+    for (let j = 0; j < janelas.length; j++) {
+      const { inicio: ji, fim: jf } = janelas[j];
+      let pagina = 1;
+      let maiorPaginaVista = 1;
+
+      while (pagina <= MAX_PAGINAS) {
+        checarCancelado(signal);
+        const url = urlListagem(tipo, ji, jf, pagina);
+        const r = await fetchComRetentativa(url, {}, { signal });
+        const html = await r.text();
+        if (ehPaginaDeLogin(r, html)) throw new SessaoExpiradaError();
+        if (!r.ok) throw new Error(`Falha ao listar notas (HTTP ${r.status}).`);
+
+        const { notas, paginas } = parseListagem(html);
+        let novas = 0;
+        for (const n of notas) {
+          if (!porChave.has(n.chave)) {
+            porChave.set(n.chave, n);
+            novas++;
+          }
+        }
+        if (paginas.length) maiorPaginaVista = Math.max(maiorPaginaVista, ...paginas);
+
+        onProgress && onProgress({
+          fase: 'listando',
+          janela: j + 1,
+          totalJanelas: janelas.length,
+          pagina,
+          encontradas: porChave.size,
+          periodo: `${formatarData(ji)} a ${formatarData(jf)}`,
+        });
+
+        // Para quando não há mais páginas ou a página não trouxe nada novo
+        if (pagina >= maiorPaginaVista || novas === 0) break;
+        pagina++;
+        await sleep(delayMs, signal);
+      }
+      if (j < janelas.length - 1) await sleep(delayMs, signal);
+    }
+
+    return [...porChave.values()];
+  }
+
+  // ---------- Download ----------
+
+  function urlXml(chave) {
+    return `${BASE}/EmissorNacional/Notas/Download/NFSe/${chave}`;
+  }
+  function urlPdf(chave) {
+    return `${BASE}/EmissorNacional/Notas/Download/DANFSe/${chave}`;
+  }
+
+  async function baixarArquivo(url, tipoEsperado, signal) {
+    const r = await fetchComRetentativa(url, {}, { signal });
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    if (ehPaginaDeLogin(r, ct.includes('text/html') ? await r.clone().text() : '')) {
+      throw new SessaoExpiradaError();
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const buf = await r.arrayBuffer();
+    const bytes = new Uint8Array(buf.slice(0, 8));
+    if (tipoEsperado === 'pdf') {
+      const ehPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
+      if (!ehPdf) throw new Error('resposta não é um PDF');
+    } else if (tipoEsperado === 'xml') {
+      const inicio = new TextDecoder().decode(bytes).replace(/^﻿/, '').trimStart();
+      if (!inicio.startsWith('<')) throw new Error('resposta não é um XML');
+      if (/^<!doctype html|^<html/i.test(inicio)) throw new Error('resposta é HTML, não XML');
+    }
+    return buf;
+  }
+
+  /** Lê o número da NFS-e do XML (tag nNFSe), se disponível. */
+  function extrairNumeroDoXml(buf) {
+    try {
+      const txt = new TextDecoder().decode(buf);
+      const m = txt.match(/<nNFSe>\s*(\d+)\s*<\/nNFSe>/);
+      return m ? m[1] : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function dataParaNome(dataBR) {
+    const m = (dataBR || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : 'sem_data';
+  }
+
+  function csvEscape(v) {
+    const s = v == null ? '' : String(v);
+    return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function montarCsv(notas) {
+    const cab = ['Data emissão', 'Número', 'CNPJ/CPF', 'Nome', 'Competência', 'Município', 'Valor', 'Situação', 'Chave de acesso', 'XML', 'PDF', 'Erros'];
+    const linhas = notas.map((n) => [
+      n.dataEmissao, n.numero || '', n.cnpj, n.nome, n.competencia, n.municipio,
+      n.valor != null ? n.valor.toFixed(2).replace('.', ',') : '',
+      n.situacao, n.chave, n.xmlOk ? 'ok' : (n.querXml ? 'falhou' : '-'),
+      n.pdfOk ? 'ok' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
+    ].map(csvEscape).join(';'));
+    // BOM para o Excel abrir acentos corretamente
+    return '﻿' + [cab.join(';'), ...linhas].join('\r\n');
+  }
+
+  /**
+   * Baixa XML/PDF das notas e devolve um Blob ZIP.
+   * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
+   */
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 3, delayMs = 250, separarPastas = true, signal, onProgress }) {
+    const JSZipImpl = root.JSZip;
+    const zip = new JSZipImpl();
+    const usados = new Set();
+    let feitas = 0;
+    let falhas = 0;
+
+    function nomeUnico(base, ext) {
+      let nome = `${base}.${ext}`;
+      let i = 2;
+      while (usados.has(nome)) nome = `${base}_${i++}.${ext}`;
+      usados.add(nome);
+      return nome;
+    }
+
+    const fila = notas.slice();
+    async function worker() {
+      while (fila.length) {
+        checarCancelado(signal);
+        const n = fila.shift();
+        n.erros = [];
+        n.querXml = xml;
+        n.querPdf = pdf;
+        let xmlBuf = null;
+
+        if (xml) {
+          try {
+            xmlBuf = await baixarArquivo(urlXml(n.chave), 'xml', signal);
+            n.numero = extrairNumeroDoXml(xmlBuf);
+            n.xmlOk = true;
+          } catch (e) {
+            if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
+            n.erros.push(`XML: ${e.message}`);
+          }
+        }
+        let pdfBuf = null;
+        if (pdf) {
+          try {
+            pdfBuf = await baixarArquivo(urlPdf(n.chave), 'pdf', signal);
+            n.pdfOk = true;
+          } catch (e) {
+            if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
+            n.erros.push(`PDF: ${e.message}`);
+          }
+        }
+
+        const base = [
+          dataParaNome(n.dataEmissao),
+          n.numero ? `NFSe${n.numero}` : null,
+          nomeSeguro(n.nome || n.cnpj, 40),
+          n.chave.slice(-12),
+        ].filter(Boolean).join('_');
+
+        if (xmlBuf) zip.file((separarPastas ? 'XML/' : '') + nomeUnico(base, 'xml'), xmlBuf);
+        if (pdfBuf) zip.file((separarPastas ? 'PDF/' : '') + nomeUnico(base, 'pdf'), pdfBuf);
+        if (n.erros.length) falhas++;
+
+        feitas++;
+        onProgress && onProgress({ fase: 'baixando', feitas, total: notas.length, falhas, atual: n });
+        await sleep(delayMs, signal);
+      }
+    }
+
+    const workers = [];
+    for (let i = 0; i < Math.max(1, concorrencia); i++) workers.push(worker());
+    await Promise.all(workers);
+
+    zip.file('resumo.csv', montarCsv(notas));
+
+    onProgress && onProgress({ fase: 'compactando', feitas, total: notas.length, falhas });
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (meta) => {
+      onProgress && onProgress({ fase: 'compactando', percentual: meta.percent, feitas, total: notas.length, falhas });
+    });
+    return { blob, falhas };
+  }
+
+  root.NFSeCore = {
+    BASE,
+    SessaoExpiradaError,
+    CanceladoError,
+    formatarData,
+    parseISODate,
+    dividirPeriodo,
+    parseListagem,
+    urlListagem,
+    listarNotas,
+    gerarZip,
+    montarCsv,
+    nomeSeguro,
+    extrairNumeroDoXml,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
