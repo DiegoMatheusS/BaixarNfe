@@ -141,5 +141,12 @@ footer.col .btn { width: 100%; }
 .motivos { margin: 6px 0; padding-left: 18px; }
 .alert > div { flex: 1; }
 
+.portal-modal { position: fixed; inset: 0; z-index: 2147483647; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.portal-box { width: min(1100px, 100%); height: min(760px, 100%); background: #fff; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.portal-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #0f172a; color: #fff; font-size: 13px; }
+.portal-bar span { flex: 1; }
+.portal-bar .icon-btn { color: #fff; }
+.btn.sm { padding: 6px 12px; font-size: 12px; width: auto; }
+.portal-box iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 @media (max-width: 480px) { .panel { width: 100vw; } .fab span { display: none; } }
 `;

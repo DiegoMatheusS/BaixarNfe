@@ -20,8 +20,10 @@ Os XMLs vêm da API oficial do Sistema Nacional (sefin/adn.nfse.gov.br),
 autenticada com o seu certificado digital, sem captcha. Na primeira vez o
 Chrome pede para escolher o certificado. O PDF (DANFSe) é montado a partir
 do XML oficial, no leiaute da NT 008/2026, porque o portal pede hCaptcha a
-cada PDF. Nota que não estiver na API: a extensão pausa e abre a lista do
-portal com a nota destacada para você baixar resolvendo o captcha.
+cada PDF. A lista e os XMLs são buscados por mais de um caminho (Emissor
+Nacional, ADN e SEFIN), um cobrindo a falha do outro. Se uma nota só existir
+no portal, o painel abre a lista do portal dentro dele, na nota certa, para
+você resolver o captcha ali mesmo.
 
 O ZIP traz as pastas XML/ e PDF/ e um resumo.csv (abre no Excel) com os dados
 de cada nota e, se algo falhar, o motivo na coluna "Erros".

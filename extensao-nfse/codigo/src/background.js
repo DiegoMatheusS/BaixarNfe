@@ -5,6 +5,8 @@
  */
 'use strict';
 
+importScripts('adn.js');
+
 const FONTES = [
   (chave) => `https://sefin.nfse.gov.br/SefinNacional/nfse/${chave}`,
 ];
@@ -67,6 +69,15 @@ async function baixarXmlApi(chave) {
       tentativas.push(`${new URL(url).host}: ${e && e.message === 'Failed to fetch' ? 'certificado não apresentado' : (e && e.message) || e}`);
     }
   }
+  // Reserva: XML já sincronizado do ADN (distribuição por NSU)
+  let doAdn = await adnXml(chave);
+  if (!doAdn) {
+    try {
+      const ultima = Date.parse((await metaGet('ultimaSincronizacao')) || 0) || 0;
+      if (Date.now() - ultima > 60000) { await adnSincronizar(); doAdn = await adnXml(chave); }
+    } catch (e) { tentativas.push(`adn.nfse.gov.br: ${e.message || e}`); }
+  }
+  if (doAdn) return { ok: true, xml: doAdn, fonte: 'adn' };
   return { ok: false, erro: tentativas.join(' | '), semCertificado: tentativas.length > 0 && tentativas.every((t) => /certificado não apresentado|sem certificado/.test(t)) };
 }
 
@@ -101,12 +112,21 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   const [, chave, ext] = m;
   chrome.storage.local.get('nomesDownload').then(({ nomesDownload = {} }) => {
     const nome = nomesDownload[chave] || `NFSe ${numeroDaChave(chave)}`;
+    chrome.storage.local.set({ ultimoDownloadPortal: { chave, ext: ext.toLowerCase(), t: Date.now() } });
     suggest({ filename: `${nome}.${ext.toLowerCase()}`, conflictAction: 'uniquify' });
   }, () => suggest());
   return true; // sugestão assíncrona
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg && msg.tipo === 'adn-listar') {
+    adnListar({ inicio: msg.inicio, fim: msg.fim, tipo: msg.tipoNotas, outros: msg.outros }).then(reply, (e) => reply({ ok: false, erro: String(e && e.message || e) }));
+    return true;
+  }
+  if (msg && msg.tipo === 'adn-xml' && typeof msg.chave === 'string') {
+    adnXml(msg.chave).then((xml) => reply(xml ? { ok: true, xml } : { ok: false }), () => reply({ ok: false }));
+    return true;
+  }
   if (msg && msg.tipo === 'nomes-download' && Array.isArray(msg.itens)) {
     salvarNomes(msg.itens.slice(0, 2000)).then(() => reply({ ok: true }), () => reply({ ok: false }));
     return true;
