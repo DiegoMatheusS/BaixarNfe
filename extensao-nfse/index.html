@@ -157,7 +157,7 @@
         </a>
         <a class="btn outline" href="#instalar">Ver como instalar</a>
       </div>
-      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.0.0</p>
+      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.1.0</p>
     </div>
     <div class="shot">
       <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
@@ -230,7 +230,7 @@
 
 <footer class="pfoot">
   <div class="wrap">
-    <span>NFS-e em Lote · v1.0.0</span>
+    <span>NFS-e em Lote · v1.1.0</span>
     <span>Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal Nacional da NFS-e.</span>
   </div>
 </footer>
@@ -265,7 +265,7 @@
 
   const feats = [
     ['cal', 'Qualquer período', 'Períodos maiores que 30 dias são divididos automaticamente, respeitando o limite de busca do portal.'],
-    ['zip', 'XML e PDF juntos', 'Escolha só XML, só PDF ou os dois. Tudo num único arquivo .zip pronto para enviar ao contador.'],
+    ['zip', 'XML pela API oficial', 'Os XMLs vêm da API do Sistema Nacional com o seu certificado digital, sem captcha. O PDF é opcional e o portal pede verificação.'],
     ['folder', 'Nomes organizados', 'Arquivos nomeados por data, número da nota e prestador, como 2026-10-05_NFSe123_Empresa.xml.'],
     ['table', 'Resumo em planilha', 'Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.'],
     ['swap', 'Recebidas e emitidas', 'Funciona nas duas listas do Emissor Nacional, para tomadores e prestadores de serviço.'],
@@ -291,12 +291,13 @@
   document.getElementById('secure').innerHTML = secure.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join('');
 
   const faq = [
-    ['Preciso de certificado digital?', 'Você precisa conseguir entrar no Emissor Nacional, seja com certificado digital ou com gov.br. A extensão usa a sessão já aberta e não pede o certificado.'],
+    ['Preciso de certificado digital?', 'Sim. A lista vem do Emissor Nacional e os XMLs vêm da API oficial do Sistema Nacional, que só responde a quem apresenta o certificado da empresa. Na primeira vez o próprio Chrome pergunta qual certificado usar; a extensão nunca lê nem guarda o certificado.'],
     ['Funciona em outros navegadores?', 'Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari.'],
     ['Quantas notas consigo baixar de uma vez?', 'Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.'],
     ['O Chrome mostra um aviso sobre extensões em modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Basta fechar o aviso.'],
     ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
-    ['Alguma nota veio sem PDF ou XML. Por quê?', 'Às vezes o portal não gera um arquivo para uma nota específica. A extensão continua com as demais e mostra o motivo na coluna "Erros" do resumo.csv.'],
+    ['E o PDF (DANFSe)?', 'O PDF só sai pelo portal, que pede um hCaptcha a cada arquivo. Se você escolher baixar PDF, a extensão pausa a cada verificação para você resolver e depois continua. Para o contador, normalmente só o XML basta.'],
+    ['Alguma nota veio sem arquivo. Por quê?', 'A extensão continua com as demais e mostra o motivo na tela final e na coluna "Erros" do resumo.csv.'],
   ];
   document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
 }

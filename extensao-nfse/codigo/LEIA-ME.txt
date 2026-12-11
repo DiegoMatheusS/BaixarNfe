@@ -16,12 +16,18 @@ COMO USAR
 3. Escolha Recebidas ou Emitidas, o período e os arquivos (XML/PDF).
 4. Clique em "Buscar notas", confira a lista e clique em "Baixar ZIP".
 
+Os XMLs vêm da API oficial do Sistema Nacional (sefin/adn.nfse.gov.br),
+autenticada com o seu certificado digital, sem captcha. Na primeira vez o
+Chrome pede para escolher o certificado. O PDF (DANFSe) só existe no portal,
+que pede hCaptcha a cada arquivo: a extensão pausa para você resolver.
+
 O ZIP traz as pastas XML/ e PDF/ e um resumo.csv (abre no Excel) com os dados
 de cada nota e, se algo falhar, o motivo na coluna "Erros".
 
 PRIVACIDADE
-A extensão funciona só dentro do site nfse.gov.br, usa a sessão que você já
-abriu e monta o ZIP no seu computador. Nada é enviado para terceiros.
+A extensão só acessa nfse.gov.br e as APIs oficiais, usa a sessão que você já
+abriu, o certificado que você escolhe no Chrome, e monta o ZIP no seu
+computador. Nada é enviado para terceiros.
 
 Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal
 Nacional da NFS-e.

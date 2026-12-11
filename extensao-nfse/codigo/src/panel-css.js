@@ -122,5 +122,24 @@ input[type=checkbox] { accent-color: #0f766e; width: 15px; height: 15px; }
 .bar div { height: 100%; background: linear-gradient(90deg, #14b8a6, #0f766e); border-radius: 999px; transition: width .25s ease; }
 .pct { font-weight: 700; color: #0f766e; }
 
+.formatos { gap: 8px; }
+.fmt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fmt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; color: #334155; text-align: center; }
+.fmt:hover { border-color: #99f6e4; }
+.fmt b { font-size: 14px; }
+.fmt small { font-size: 11px; color: #64748b; line-height: 1.3; }
+.fmt-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #f1f5f9; color: #475569; }
+.fmt.on { border-color: #0f766e; background: #f0fdfa; color: #0f172a; }
+.fmt.on .fmt-ico { background: #0f766e; color: #fff; }
+.check.mini { padding: 8px 12px; }
+.table-wrap { max-height: 32vh; overflow-x: hidden; overflow-y: auto; }
+
+.passos { margin: 0; padding: 14px 14px 14px 32px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: grid; gap: 6px; color: #334155; font-size: 13px; }
+footer.col { flex-direction: column; }
+footer.col .btn { width: 100%; }
+.btn.link { background: transparent; color: #64748b; font-size: 13px; padding: 6px; text-decoration: underline; }
+.motivos { margin: 6px 0; padding-left: 18px; }
+.alert > div { flex: 1; }
+
 @media (max-width: 480px) { .panel { width: 100vw; } .fab span { display: none; } }
 `;
