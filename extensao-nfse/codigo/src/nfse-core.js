@@ -114,7 +114,7 @@
       checarCancelado(signal);
       try {
         const r = await fetch(url, { credentials: 'include', signal, ...opts });
-        if (r.status >= 500 || r.status === 429) {
+        if ((r.status >= 500 || r.status === 429) && i < tentativas - 1) {
           throw new Error(`HTTP ${r.status}`);
         }
         return r;
@@ -138,6 +138,18 @@
     const doc = new Parser().parseFromString(html, 'text/html');
     const notas = [];
 
+    // Descobre as colunas pelo texto do cabeçalho (Emitidas e Recebidas têm layouts diferentes)
+    const colunas = {};
+    doc.querySelectorAll('table thead th').forEach((th, i) => {
+      const t = limparTexto(th.textContent).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (colunas.data == null && /emissao|^data/.test(t)) colunas.data = i;
+      else if (colunas.competencia == null && /competencia/.test(t)) colunas.competencia = i;
+      else if (colunas.municipio == null && /municipio|local/.test(t)) colunas.municipio = i;
+      else if (colunas.valor == null && /valor/.test(t)) colunas.valor = i;
+      else if (colunas.situacao == null && /situacao|status/.test(t)) colunas.situacao = i;
+      else if (colunas.pessoa == null && /emitente|prestador|tomador|emitid|cnpj|cpf|nome|razao/.test(t)) colunas.pessoa = i;
+    });
+
     doc.querySelectorAll('table tbody tr').forEach((tr) => {
       const link = tr.querySelector('a[href*="/Notas/Download/NFSe/"]') ||
                    tr.querySelector('a[href*="/Notas/Download/DANFSe/"]') ||
@@ -151,30 +163,39 @@
       const xmlUrl = abs(tr.querySelector('a[href*="/Download/NFSe/"]'));
       const pdfUrl = abs(tr.querySelector('a[href*="/Download/DANFSe/"]'));
 
-      const tdPessoa = tr.querySelector('td:nth-child(2)');
-      const cnpjEl = tdPessoa ? tdPessoa.querySelector('.cnpj') : null;
-      const cnpj = cnpjEl ? limparTexto(cnpjEl.textContent) : '';
-      let nome = tdPessoa ? limparTexto(tdPessoa.textContent) : '';
-      if (cnpj) nome = limparTexto(nome.replace(cnpj, '').replace(/^[\s\-]+/, ''));
+      const tds = [...tr.children].filter((c) => c.tagName === 'TD');
+      const porCol = (campo) => (colunas[campo] != null && tds[colunas[campo]]) ? tds[colunas[campo]] : null;
+      const txtEl = (el) => (el ? limparTexto(el.textContent) : '');
+      const pick = (campo, sel) => txtEl(porCol(campo) || tr.querySelector(sel));
 
-      const txt = (sel) => {
-        const el = tr.querySelector(sel);
-        return el ? limparTexto(el.textContent) : '';
-      };
-      const valorStr = txt('td.td-valor');
+      const tdPessoa = porCol('pessoa') || tr.querySelector('td:nth-child(2)');
+      const cnpjEl = tdPessoa ? tdPessoa.querySelector('.cnpj') : null;
+      let cnpj = cnpjEl ? limparTexto(cnpjEl.textContent) : '';
+      if (!cnpj && tdPessoa) {
+        const mc = tdPessoa.textContent.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{3}\.?\d{3}\.?\d{3}-?\d{2}/);
+        if (mc) cnpj = mc[0];
+      }
+      let nome = txtEl(tdPessoa);
+      if (cnpj) nome = limparTexto(nome.replace(cnpj, '').replace(/^[\s\-]+|[\s\-]+$/g, ''));
+
+      let dataEmissao = pick('data', 'td.td-data');
+      const md = dataEmissao.match(/\d{2}\/\d{2}\/\d{4}/);
+      dataEmissao = md ? md[0] : dataEmissao;
+
+      const valorStr = pick('valor', 'td.td-valor');
       const valor = valorStr ? parseFloat(valorStr.replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) : null;
 
       notas.push({
         chave,
         xmlUrl,
         pdfUrl,
-        dataEmissao: txt('td.td-data'),
+        dataEmissao,
         cnpj,
         nome,
-        competencia: txt('td.td-competencia'),
-        municipio: txt('td.td-center'),
+        competencia: pick('competencia', 'td.td-competencia'),
+        municipio: pick('municipio', 'td.td-center'),
         valor: Number.isFinite(valor) ? valor : null,
-        situacao: tr.getAttribute('data-situacao') || '',
+        situacao: tr.getAttribute('data-situacao') || pick('situacao', 'td.td-situacao'),
       });
     });
 
@@ -270,7 +291,15 @@
     const html = ct.includes('text/html') ? await r.clone().text() : '';
     if (ehPaginaDeVerificacao(html)) throw new VerificacaoError(url);
     if (ehPaginaDeLogin(r, html)) throw new SessaoExpiradaError();
-    if (!r.ok) throw new Error(`o portal respondeu HTTP ${r.status}`);
+    if (!r.ok) {
+      let det = '';
+      try {
+        const t = html || (await r.clone().text());
+        const mt = t.match(/<title[^>]*>([^<]{1,80})/i) || t.match(/"(?:message|mensagem|erro)"\s*:\s*"([^"]{1,80})/i);
+        det = mt ? ` (${limparTexto(mt[1])})` : '';
+      } catch (_) { /* ignora */ }
+      throw new Error(`o portal respondeu HTTP ${r.status}${det}`);
+    }
     if (html) throw new Error('o portal devolveu uma página em vez do arquivo');
     const buf = await r.arrayBuffer();
     const bytes = new Uint8Array(buf.slice(0, 8));
@@ -387,7 +416,7 @@
         }
 
         const base = [
-          dataParaNome(n.dataEmissao),
+          n.dataEmissao ? dataParaNome(n.dataEmissao) : (n.competencia ? n.competencia.replace(/(\d{2})\/(\d{4})/, '$2-$1') : 'sem_data'),
           n.numero ? `NFSe${n.numero}` : null,
           nomeSeguro(n.nome || n.cnpj, 40),
           n.chave.slice(-12),
