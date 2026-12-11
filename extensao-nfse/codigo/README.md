@@ -27,6 +27,8 @@ Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a t
 | `lib/jspdf.umd.min.js` | [jsPDF 2.5.2](https://github.com/parallax/jsPDF) (MIT), gera o DANFSe |
 | `lib/qrcode.js` | [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) |
 | `lib/municipios.js` | Nomes dos municípios do IBGE, do pacote `@br-geo-kit/ibge` (MIT) |
+| `src/adn.js` | Distribuição de documentos do ADN por NSU (sincronização incremental, IndexedDB) |
+| `src/frame.js` | Lista do portal aberta no painel: destaca a nota e abre o download para o captcha do portal |
 | `src/danfse.js` | DANFSe v2.0 (NT 008/2026) a partir do XML; posições adaptadas do template MIT de `nfse-nacional/danfse-php` |
 | `../index.html` | Página de apresentação e download em procurandodanfe.com.br/extensao-nfse/ |
 | `build.sh` | Gera `../nfse-em-lote.zip`, o arquivo baixado pela página |

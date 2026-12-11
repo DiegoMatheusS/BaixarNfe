@@ -5,6 +5,7 @@
  */
 (function () {
   'use strict';
+  if (window.top !== window) return; // dentro de iframe (lista aberta pelo painel): só o frame.js atua
   if (window.__nfseLoteCarregado) return;
   window.__nfseLoteCarregado = true;
 
@@ -258,6 +259,18 @@
     if (muted) muted.textContent = texto;
   }
 
+  function textoFontes() {
+    const f = estado.fontes;
+    if (!f) return '';
+    const partes = [];
+    if (f.portal != null) partes.push(`Emissor Nacional: ${f.portal}`);
+    else partes.push('Emissor Nacional indisponível');
+    if (f.adnExtras != null) partes.push(f.adnExtras ? `ADN: +${f.adnExtras} que não estavam no Emissor` : 'ADN: confere');
+    else partes.push('ADN indisponível');
+    const det = [f.portalErro, f.adnErro].filter(Boolean).map(esc).join(' · ');
+    return `<p class="hint center" title="${det}">${partes.join(' · ')}</p>`;
+  }
+
   function renderLista() {
     const notas = estado.notas;
     const total = notas.reduce((s, n) => s + (n.valor || 0), 0);
@@ -284,6 +297,7 @@
         <div><small>Valor total</small><strong>${brl(total)}</strong></div>
       </div>
       <p class="muted center">${fmtBR(estado.inicio)} a ${fmtBR(estado.fim)}</p>
+      ${textoFontes()}
       <div class="table-wrap">
         <table>
           <thead><tr><th><input type="checkbox" id="sel-todas" checked></th><th>Data</th><th>${pessoaTxt}</th><th class="r">Valor</th></tr></thead>
@@ -377,23 +391,24 @@
           ? `<li>Clique em <b>Escolher certificado</b>.</li>
         <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
         <li>O download continua sozinho, nesta mesma aba.</li>`
-          : `<li>Clique em <b>Abrir no portal</b>. A lista de notas abre numa nova aba, com esta nota destacada em amarelo.</li>
-        <li>Na nota destacada, clique no download do ${v.url && /DANFSe/i.test(v.url) ? 'PDF' : 'XML'} e resolva o "Sou humano". O arquivo vai para a sua pasta de Downloads.</li>
-        <li>Volte para esta aba e clique em <b>Já baixei, próxima nota</b>.</li>`}
+          : `<li>Clique em <b>Resolver aqui</b>. A lista do portal abre dentro do painel, já na nota.</li>
+        <li>Resolva o "Sou humano" que o portal mostrar. O arquivo vai para a sua pasta de Downloads.</li>
+        <li>A extensão percebe o download e segue sozinha para a próxima nota.</li>`}
       </ol>
       ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
         ${cert
           ? `<button class="btn ghost" id="abrir-verif">Escolher certificado</button>
         <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>`
-          : `<button class="btn ghost" id="abrir-verif">Abrir no portal</button>
-        <button class="btn primary" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
+          : `<button class="btn primary" id="abrir-verif">Resolver aqui</button>
+        <button class="btn ghost" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
+        <button class="btn link" id="nova-aba">Abrir o portal numa nova aba</button>
         <button class="btn link" id="continuar">Tentar de novo dentro do ZIP</button>
         <button class="btn link" id="pular">Pular esta nota</button>`}
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
     $('#abrir-verif').addEventListener('click', async () => {
-      if (!cert) return window.open(urlNotaNaLista(v.nota) || v.url, '_blank');
+      if (!cert) return abrirPortalNoPainel(v);
       const b = $('#abrir-verif');
       b.disabled = true; b.textContent = 'Aguardando o certificado…';
       await pedirCertificado(true);
@@ -403,9 +418,45 @@
     if (!cert) {
       $('#ja-baixei').addEventListener('click', () => responderVerificacao('portal'));
       $('#pular').addEventListener('click', () => responderVerificacao('pular'));
+      $('#nova-aba').addEventListener('click', () => window.open(urlNotaNaLista(v.nota, arqDaUrl(v.url)) || v.url, '_blank'));
     }
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
+
+  const arqDaUrl = (url) => (/DANFSe/i.test(url || '') ? 'pdf' : 'xml');
+
+  // Lista do portal dentro de uma janela do próprio painel (mesmo site do portal),
+  // para o hCaptcha do portal aparecer sem trocar de aba.
+  function abrirPortalNoPainel(v) {
+    fecharPortalNoPainel();
+    const url = urlNotaNaLista(v.nota, arqDaUrl(v.url));
+    if (!url) return window.open(v.url, '_blank');
+    const caixa = document.createElement('div');
+    caixa.className = 'portal-modal';
+    caixa.innerHTML = `<div class="portal-box">
+        <div class="portal-bar"><span>Resolva o "Sou humano" do portal. Quando o arquivo baixar, a extensão segue sozinha.</span>
+          <button class="btn ghost sm" data-a="ja">Já baixei</button><button class="icon-btn" data-a="fechar" title="Fechar">${ICON.close}</button></div>
+        <iframe src="${esc(url)}" title="Emissor Nacional"></iframe>
+      </div>`;
+    caixa.querySelector('[data-a="ja"]').addEventListener('click', () => { fecharPortalNoPainel(); responderVerificacao('portal'); });
+    caixa.querySelector('[data-a="fechar"]').addEventListener('click', fecharPortalNoPainel);
+    shadow.appendChild(caixa);
+  }
+  function fecharPortalNoPainel() {
+    shadow.querySelectorAll('.portal-modal').forEach((el) => el.remove());
+  }
+
+  // O service worker avisa quando um arquivo do portal foi baixado (com a chave no nome).
+  try {
+    chrome.storage.onChanged.addListener((mud, area) => {
+      const d = area === 'local' && mud.ultimoDownloadPortal && mud.ultimoDownloadPortal.newValue;
+      const v = estado.verificacao;
+      if (d && v && v.nota && d.chave === v.nota.chave && v.motivo !== 'certificado') {
+        fecharPortalNoPainel();
+        responderVerificacao('portal');
+      }
+    });
+  } catch (_) { /* sem storage */ }
 
   function aguardarVerificacao(info) {
     return new Promise((resolve) => {
@@ -416,6 +467,7 @@
   }
 
   function responderVerificacao(acao) {
+    fecharPortalNoPainel();
     const v = estado.verificacao;
     estado.verificacao = null;
     estado.etapa = 'baixando';
@@ -453,9 +505,11 @@
   let certificadoPedido = null;
   function pedirCertificado(forcar) {
     if (certificadoPedido && !forcar) return certificadoPedido;
-    certificadoPedido = fetch('https://sefin.nfse.gov.br/SefinNacional/nfse/', {
-      mode: 'no-cors', credentials: 'include', cache: 'no-store',
-    }).then(() => true, () => false);
+    // Um pedido por host da API: é assim que o Chrome mostra a escolha do certificado
+    // nesta aba e passa a usá-lo nas consultas da extensão (SEFIN e ADN).
+    const tocar = (url) => fetch(url, { mode: 'no-cors', credentials: 'include', cache: 'no-store' }).then(() => true, () => false);
+    certificadoPedido = tocar('https://sefin.nfse.gov.br/SefinNacional/nfse/')
+      .then((ok) => tocar('https://adn.nfse.gov.br/contribuintes/DFe/0').then((ok2) => ok || ok2));
     return certificadoPedido;
   }
 
@@ -467,19 +521,50 @@
     const fim = Core.parseISODate(estado.fim);
     if (ini > fim) { estado.mensagem = 'A data inicial é depois da data final.'; return renderConfig(); }
 
-    pedirCertificado();
+    const certificado = pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'listando';
-    estado.progresso = { valor: 0, texto: 'Consultando o Emissor Nacional…' };
+    estado.progresso = { valor: 0, texto: 'Consultando o Emissor Nacional e o ADN…' };
+    estado.fontes = null;
     render();
+
+    // Duas fontes em paralelo: a lista do Emissor Nacional e a distribuição do ADN
+    // (com o certificado). Se uma falhar, a outra garante a lista.
+    const doPortal = Core.listarNotas({
+      tipo: estado.prefs.tipo,
+      inicio: ini,
+      fim,
+      signal: estado.controller.signal,
+      onProgress: (p) => atualizarProgresso(0, `${p.periodo} · página ${p.pagina} · ${p.encontradas} nota(s) encontrada(s)`),
+    });
+    // Os CNPJs da outra parte (vistos na lista do portal) ajudam a reconhecer a própria empresa nos documentos do ADN
+    const doAdn = certificado.then(() => doPortal.catch(() => [])).then((ns) =>
+      listarAdn(estado.inicio, estado.fim, estado.prefs.tipo, [...new Set((ns || []).map((n) => String(n.cnpj || '').replace(/\D/g, '')).filter(Boolean))]));
+    const [rp, ra] = await Promise.allSettled([doPortal, doAdn]);
     try {
-      estado.notas = await Core.listarNotas({
-        tipo: estado.prefs.tipo,
-        inicio: ini,
-        fim,
-        signal: estado.controller.signal,
-        onProgress: (p) => atualizarProgresso(0, `${p.periodo} · página ${p.pagina} · ${p.encontradas} nota(s) encontrada(s)`),
-      });
+      if (rp.status === 'rejected' && rp.reason instanceof Core.CanceladoError) throw rp.reason;
+      const adn = ra.status === 'fulfilled' && ra.value && ra.value.ok ? ra.value : null;
+      if (rp.status === 'rejected' && !(adn && adn.notas.length)) throw rp.reason;
+      const porChave = new Map();
+      for (const n of rp.status === 'fulfilled' ? rp.value : []) porChave.set(n.chave, n);
+      const portal = porChave.size;
+      let extras = 0;
+      for (const a of adn ? adn.notas : []) {
+        const n = porChave.get(a.chave);
+        if (n) {
+          if (/cancel|substitu/i.test(a.situacao) && !/cancel|substitu/i.test(n.situacao || '')) n.situacao = a.situacao;
+          continue;
+        }
+        porChave.set(a.chave, notaDoAdn(a));
+        extras++;
+      }
+      estado.fontes = {
+        portal: rp.status === 'fulfilled' ? portal : null,
+        portalErro: rp.status === 'rejected' ? (rp.reason && rp.reason.message) || String(rp.reason) : '',
+        adnExtras: adn ? extras : null,
+        adnErro: adn ? '' : ra.status === 'fulfilled' ? (ra.value && ra.value.erro) || 'sem resposta' : String(ra.reason && ra.reason.message || ra.reason),
+      };
+      estado.notas = [...porChave.values()];
       estado.notas.sort((a, b) => dataNum(a.dataEmissao) - dataNum(b.dataEmissao));
       registrarNomes(estado.notas);
       estado.etapa = 'lista';
@@ -564,9 +649,44 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
+  // ---------- ADN (Ambiente de Dados Nacional) ----------
+  function listarAdn(inicio, fim, tipo, outros) {
+    return new Promise((resolve) => {
+      const limite = setTimeout(() => resolve({ ok: false, erro: 'o ADN demorou para responder (a sincronização continua em segundo plano)' }), 120000);
+      try {
+        chrome.runtime.sendMessage({ tipo: 'adn-listar', inicio, fim, tipoNotas: tipo, outros }, (r) => {
+          clearTimeout(limite);
+          resolve(chrome.runtime.lastError ? { ok: false, erro: chrome.runtime.lastError.message } : r);
+        });
+      } catch (e) {
+        clearTimeout(limite);
+        resolve({ ok: false, erro: 'extensão foi atualizada; recarregue a página' });
+      }
+    });
+  }
+
+  function notaDoAdn(a) {
+    const d = String(a.dhProc || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const c = String(a.dCompet || '').match(/^(\d{4})-(\d{2})/);
+    const doc = String(a.doc || '');
+    return {
+      chave: a.chave,
+      xmlUrl: '',
+      pdfUrl: '',
+      dataEmissao: d ? `${d[3]}/${d[2]}/${d[1]}` : '',
+      cnpj: doc.length === 14 ? doc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') : doc.length === 11 ? doc.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : doc,
+      nome: a.nome || '',
+      competencia: c ? `${c[2]}/${c[1]}` : '',
+      municipio: a.municipio || '',
+      valor: Number.isFinite(a.valor) ? a.valor : null,
+      situacao: a.situacao || '',
+      fonte: 'adn',
+    };
+  }
+
   // Lista do portal filtrada no dia da nota, com a nota destacada (#nfse-nota=chave).
   // O download precisa ser clicado na própria lista: é ali que o portal mostra o hCaptcha.
-  function urlNotaNaLista(nota) {
+  function urlNotaNaLista(nota, arq) {
     if (!nota || !nota.chave) return '';
     const m = String(nota.dataEmissao || '').match(/(\d{2})\/(\d{2})\/(\d{2,4})/);
     let ini, fim;
@@ -577,33 +697,9 @@
       ini = Core.parseISODate(estado.inicio);
       fim = Core.parseISODate(estado.fim);
     } else return '';
-    return `${Core.urlListagem(estado.prefs.tipo, ini, fim)}#nfse-nota=${nota.chave}`;
+    return `${Core.urlListagem(estado.prefs.tipo, ini, fim)}#nfse-nota=${nota.chave}&arq=${arq || 'pdf'}`;
   }
 
-  function destacarNotaDaUrl() {
-    const m = location.hash.match(/nfse-nota=([0-9A-Za-z]{50})/);
-    if (!m) return;
-    const chave = m[1];
-    const aviso = document.createElement('div');
-    aviso.setAttribute('style', 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483646;background:#0f172a;color:#fff;font:14px/1.45 system-ui,sans-serif;padding:12px 18px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:560px;text-align:center');
-    const link = document.querySelector(`a[href*="${chave}"], [data-chave="${chave}"]`);
-    const tr = link && link.closest('tr');
-    if (tr) {
-      tr.style.outline = '3px solid #f59e0b';
-      tr.style.background = '#fef3c7';
-      tr.scrollIntoView({ block: 'center' });
-      aviso.textContent = 'NFS-e em Lote: clique no download da nota destacada em amarelo e resolva o "Sou humano". Depois volte para a aba anterior e clique em "Já baixei, próxima nota".';
-    } else {
-      aviso.textContent = 'NFS-e em Lote: a nota não apareceu nesta página. Veja as próximas páginas da lista ou use a busca do portal.';
-    }
-    const fechar = document.createElement('button');
-    fechar.textContent = '×';
-    fechar.setAttribute('style', 'margin-left:12px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer;vertical-align:middle');
-    fechar.addEventListener('click', () => aviso.remove());
-    aviso.appendChild(fechar);
-    document.body.appendChild(aviso);
-  }
-  try { destacarNotaDaUrl(); } catch (_) { /* sem lista */ }
 
   // Guarda "chave -> Fornecedor - NFSe número" para o Chrome renomear os PDFs/XMLs
   // baixados direto no portal (que viriam com a chave de 50 dígitos no nome).
