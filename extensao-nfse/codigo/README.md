@@ -24,6 +24,10 @@ Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a t
 | `src/panel-css.js` | Estilos do painel |
 | `popup/` | Popup do ícone da extensão |
 | `lib/jszip.min.js` | [JSZip 3.10.1](https://stuk.github.io/jszip/) (MIT) |
+| `lib/jspdf.umd.min.js` | [jsPDF 2.5.2](https://github.com/parallax/jsPDF) (MIT), gera o DANFSe |
+| `lib/qrcode.js` | [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) |
+| `lib/municipios.js` | Nomes dos municípios do IBGE, do pacote `@br-geo-kit/ibge` (MIT) |
+| `src/danfse.js` | DANFSe v2.0 (NT 008/2026) a partir do XML; posições adaptadas do template MIT de `nfse-nacional/danfse-php` |
 | `../index.html` | Página de apresentação e download em procurandodanfe.com.br/extensao-nfse/ |
 | `build.sh` | Gera `../nfse-em-lote.zip`, o arquivo baixado pela página |
 

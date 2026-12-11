@@ -157,7 +157,7 @@
         </a>
         <a class="btn outline" href="#instalar">Ver como instalar</a>
       </div>
-      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.1.4</p>
+      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.2.0</p>
     </div>
     <div class="shot">
       <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
@@ -230,7 +230,7 @@
 
 <footer class="pfoot">
   <div class="wrap">
-    <span>NFS-e em Lote · v1.1.4</span>
+    <span>NFS-e em Lote · v1.2.0</span>
     <span>Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal Nacional da NFS-e.</span>
   </div>
 </footer>
@@ -265,7 +265,7 @@
 
   const feats = [
     ['cal', 'Qualquer período', 'Períodos maiores que 30 dias são divididos automaticamente, respeitando o limite de busca do portal.'],
-    ['zip', 'XML pela API oficial', 'Os XMLs vêm da API do Sistema Nacional com o seu certificado digital, sem captcha. O PDF é opcional e o portal pede verificação.'],
+    ['zip', 'XML e PDF sem captcha', 'Os XMLs vêm da API oficial do Sistema Nacional com o seu certificado digital. O PDF (DANFSe) é montado a partir desse XML, no padrão da NT 008/2026.'],
     ['folder', 'Nomes organizados', 'Cada arquivo leva o nome do fornecedor e o número da nota, como “Empresa X LTDA - NFSe 123.xml”.'],
     ['table', 'Resumo em planilha', 'Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.'],
     ['swap', 'Recebidas e emitidas', 'Funciona nas duas listas do Emissor Nacional, para tomadores e prestadores de serviço.'],
@@ -285,7 +285,7 @@
 
   const secure = [
     ['Usa a sua sessão', 'A extensão trabalha dentro da página do Emissor Nacional que você já abriu com o certificado, como se você clicasse em cada nota.'],
-    ['Nada sai do navegador', 'Os arquivos são baixados direto do portal oficial e o ZIP é montado no seu próprio computador.'],
+    ['Nada sai do navegador', 'A lista vem do Emissor Nacional, os XMLs vêm da API oficial e o PDF e o ZIP são montados no seu próprio computador.'],
     ['Código que você pode conferir', 'Sem servidores, sem cadastro, sem rastreamento. Todo o código vem dentro do ZIP e pode ser lido por qualquer pessoa.'],
   ];
   document.getElementById('secure').innerHTML = secure.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join('');
@@ -296,7 +296,8 @@
     ['Quantas notas consigo baixar de uma vez?', 'Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.'],
     ['O Chrome mostra um aviso sobre extensões em modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Basta fechar o aviso.'],
     ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
-    ['E o PDF (DANFSe)?', 'O PDF só sai pelo portal, que pede um hCaptcha a cada arquivo. Se você escolher baixar PDF, a extensão pausa a cada verificação para você resolver e depois continua. Para o contador, normalmente só o XML basta.'],
+    ['E o PDF (DANFSe)?', 'O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência.'],
+    ['Alguma nota não veio pela API. Por quê?', 'Notas emitidas pelo sistema próprio de algumas prefeituras podem não estar na API do Sistema Nacional. Nesses casos a extensão pausa, abre a lista do portal com a nota destacada e você baixa aquela nota resolvendo o captcha.'],
     ['Alguma nota veio sem arquivo. Por quê?', 'A extensão continua com as demais e mostra o motivo na tela final e na coluna "Erros" do resumo.csv.'],
   ];
   document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
