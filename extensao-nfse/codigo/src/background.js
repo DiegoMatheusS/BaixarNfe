@@ -7,7 +7,6 @@
 
 const FONTES = [
   (chave) => `https://sefin.nfse.gov.br/SefinNacional/nfse/${chave}`,
-  (chave) => `https://adn.nfse.gov.br/contribuintes/NFSe/${chave}`,
 ];
 
 async function gunzipBase64(b64) {
