@@ -57,8 +57,8 @@
 
   const FORMATOS = [
     ['xml', 'Só XML', 'Pela API oficial, sem captcha'],
-    ['ambos', 'XML + PDF', 'PDF pede captcha no portal'],
-    ['pdf', 'Só PDF', 'Pede captcha no portal'],
+    ['ambos', 'XML + PDF', 'PDF (DANFSe) gerado do XML oficial'],
+    ['pdf', 'Só PDF', 'DANFSe gerado do XML, sem captcha'],
   ];
   function formatoAtual() {
     const p = estado.prefs;
@@ -369,7 +369,7 @@
         <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
         <p>${cert
           ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
-          : `O Emissor Nacional pede um <b>hCaptcha</b> para baixar ${v.url && /DANFSe/i.test(v.url) ? 'o PDF' : 'o arquivo'} desta nota. A extensão não resolve o captcha por você.`} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+          : 'Esta nota não veio pela API oficial (por exemplo, nota emitida pelo sistema próprio da prefeitura). Por isso ela precisa ser baixada no portal, que pede um <b>hCaptcha</b>. A extensão não resolve o captcha por você.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
         ${!cert && v.nota ? `<p class="hint"><b>${esc(v.nota.nome || v.nota.cnpj || '')}</b>${v.nota.valor != null ? ` · ${esc(Number(v.nota.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}` : ''}${v.nota.data ? ` · ${esc(v.nota.data)}` : ''}</p>` : ''}
       </div>
       <ol class="passos">
@@ -377,8 +377,8 @@
           ? `<li>Clique em <b>Escolher certificado</b>.</li>
         <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
         <li>O download continua sozinho, nesta mesma aba.</li>`
-          : `<li>Clique em <b>Abrir no portal</b>. A nota abre numa nova aba.</li>
-        <li>Resolva o "Sou humano". O portal baixa o arquivo direto no seu computador.</li>
+          : `<li>Clique em <b>Abrir no portal</b>. A lista de notas abre numa nova aba, com esta nota destacada em amarelo.</li>
+        <li>Na nota destacada, clique no download do ${v.url && /DANFSe/i.test(v.url) ? 'PDF' : 'XML'} e resolva o "Sou humano". O arquivo vai para a sua pasta de Downloads.</li>
         <li>Volte para esta aba e clique em <b>Já baixei, próxima nota</b>.</li>`}
       </ol>
       ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
@@ -393,7 +393,7 @@
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
     $('#abrir-verif').addEventListener('click', async () => {
-      if (!cert) return window.open(v.url, '_blank');
+      if (!cert) return window.open(urlNotaNaLista(v.nota) || v.url, '_blank');
       const b = $('#abrir-verif');
       b.disabled = true; b.textContent = 'Aguardando o certificado…';
       await pedirCertificado(true);
@@ -496,7 +496,7 @@
 
   async function baixar() {
     const selecionadas = estado.notas.filter((n) => n._sel !== false);
-    if (estado.prefs.xml) await pedirCertificado();
+    await pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'baixando';
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
@@ -510,6 +510,7 @@
         signal: estado.controller.signal,
         aguardarVerificacao,
         tipoNotas: estado.prefs.tipo,
+        gerarPdfDoXml: window.NFSeDanfse ? (xml, op) => window.NFSeDanfse.gerar(xml, op) : null,
         baixarXmlApi: (chave) => new Promise((resolve) => {
           try {
             chrome.runtime.sendMessage({ tipo: 'xml-api', chave }, (r) => {
@@ -562,6 +563,47 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+
+  // Lista do portal filtrada no dia da nota, com a nota destacada (#nfse-nota=chave).
+  // O download precisa ser clicado na própria lista: é ali que o portal mostra o hCaptcha.
+  function urlNotaNaLista(nota) {
+    if (!nota || !nota.chave) return '';
+    const m = String(nota.dataEmissao || '').match(/(\d{2})\/(\d{2})\/(\d{2,4})/);
+    let ini, fim;
+    if (m) {
+      const ano = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+      ini = fim = new Date(ano, Number(m[2]) - 1, Number(m[1]));
+    } else if (estado.inicio && estado.fim) {
+      ini = Core.parseISODate(estado.inicio);
+      fim = Core.parseISODate(estado.fim);
+    } else return '';
+    return `${Core.urlListagem(estado.prefs.tipo, ini, fim)}#nfse-nota=${nota.chave}`;
+  }
+
+  function destacarNotaDaUrl() {
+    const m = location.hash.match(/nfse-nota=([0-9A-Za-z]{50})/);
+    if (!m) return;
+    const chave = m[1];
+    const aviso = document.createElement('div');
+    aviso.setAttribute('style', 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483646;background:#0f172a;color:#fff;font:14px/1.45 system-ui,sans-serif;padding:12px 18px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:560px;text-align:center');
+    const link = document.querySelector(`a[href*="${chave}"], [data-chave="${chave}"]`);
+    const tr = link && link.closest('tr');
+    if (tr) {
+      tr.style.outline = '3px solid #f59e0b';
+      tr.style.background = '#fef3c7';
+      tr.scrollIntoView({ block: 'center' });
+      aviso.textContent = 'NFS-e em Lote: clique no download da nota destacada em amarelo e resolva o "Sou humano". Depois volte para a aba anterior e clique em "Já baixei, próxima nota".';
+    } else {
+      aviso.textContent = 'NFS-e em Lote: a nota não apareceu nesta página. Veja as próximas páginas da lista ou use a busca do portal.';
+    }
+    const fechar = document.createElement('button');
+    fechar.textContent = '×';
+    fechar.setAttribute('style', 'margin-left:12px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer;vertical-align:middle');
+    fechar.addEventListener('click', () => aviso.remove());
+    aviso.appendChild(fechar);
+    document.body.appendChild(aviso);
+  }
+  try { destacarNotaDaUrl(); } catch (_) { /* sem lista */ }
 
   // Guarda "chave -> Fornecedor - NFSe número" para o Chrome renomear os PDFs/XMLs
   // baixados direto no portal (que viriam com a chave de 50 dígitos no nome).

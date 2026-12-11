@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "NFS-e em Lote — Emissor Nacional",
   "short_name": "NFS-e em Lote",
-  "version": "1.1.4",
-  "description": "Baixa em lote (ZIP) os XMLs das NFS-e recebidas ou emitidas, pela API oficial do Sistema Nacional com seu certificado digital.",
+  "version": "1.2.0",
+  "description": "Baixa em lote (ZIP) os XMLs e PDFs (DANFSe) das NFS-e recebidas ou emitidas, pela API oficial do Sistema Nacional com seu certificado digital.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -33,7 +33,11 @@
       ],
       "js": [
         "lib/jszip.min.js",
+        "lib/jspdf.umd.min.js",
+        "lib/qrcode.js",
+        "lib/municipios.js",
         "src/nfse-core.js",
+        "src/danfse.js",
         "src/panel-css.js",
         "src/content.js"
       ],

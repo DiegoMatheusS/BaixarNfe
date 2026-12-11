@@ -394,7 +394,7 @@
       n.dataEmissao, n.numero || '', n.cnpj, n.nome, n.competencia, n.municipio,
       n.valor != null ? n.valor.toFixed(2).replace('.', ',') : '',
       n.situacao, n.chave, n.xmlOk ? 'ok' : n.xmlPortal ? 'baixado no portal' : (n.querXml ? 'falhou' : '-'),
-      n.pdfOk ? 'ok' : n.pdfPortal ? 'baixado no portal' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
+      n.pdfOk ? (n.pdfGerado ? 'gerado do XML' : 'ok') : n.pdfPortal ? 'baixado no portal' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
     ].map(csvEscape).join(';'));
     // BOM para o Excel abrir acentos corretamente
     return '﻿' + [cab.join(';'), ...linhas].join('\r\n');
@@ -404,7 +404,7 @@
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
    * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, tipoNotas = 'recebidas' }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, gerarPdfDoXml, tipoNotas = 'recebidas' }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -452,6 +452,33 @@
       }
     }
 
+    // PDF (DANFSe): gerado a partir do XML oficial, porque o portal pede hCaptcha a cada PDF.
+    // Só quando não há XML (nota fora da API) é que se recorre ao portal, com pausa para o captcha.
+    async function baixarPdf(n, xmlBuf) {
+      const url = n.pdfUrl || urlPdf(n.chave);
+      let xml = xmlBuf;
+      if (gerarPdfDoXml) {
+        if (!xml && baixarXmlApi) {
+          checarCancelado(signal);
+          const r = await baixarXmlApi(n.chave);
+          if (r && r.ok) xml = new TextEncoder().encode(r.xml).buffer;
+          else if (r && r.semCertificado && aguardarVerificacao) {
+            // mesmo fluxo do XML: pede o certificado e tenta de novo
+            const buf = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n);
+            xml = buf;
+          }
+        }
+        if (xml) {
+          try {
+            const buf = gerarPdfDoXml(new TextDecoder().decode(xml), { situacao: n.situacao });
+            n.pdfGerado = true;
+            return { buf, xml };
+          } catch (e) { /* XML fora do padrão nacional: tenta o portal */ }
+        }
+      }
+      return { buf: await baixarComVerificacao(url, 'pdf', n), xml };
+    }
+
     async function worker() {
       while (fila.length && !interrompido) {
         checarCancelado(signal);
@@ -474,9 +501,12 @@
           }
         }
         let pdfBuf = null;
+        let xmlParaNome = xmlBuf;
         if (pdf) {
           try {
-            pdfBuf = await baixarComVerificacao(n.pdfUrl || urlPdf(n.chave), 'pdf', n);
+            const r = await baixarPdf(n, xmlBuf);
+            pdfBuf = r.buf;
+            if (r.xml) xmlParaNome = r.xml;
             n.pdfOk = true;
           } catch (e) {
             if (interrompido) { n.erros = undefined; break; }
@@ -487,7 +517,8 @@
         }
 
         // Nome do arquivo: "Fornecedor - NFSe 123" (nas emitidas, o nome do tomador)
-        const nomes = xmlBuf ? extrairNomesDoXml(xmlBuf) : { emitente: '', tomador: '' };
+        if (!n.numero && xmlParaNome) n.numero = extrairNumeroDoXml(xmlParaNome);
+        const nomes = xmlParaNome ? extrairNomesDoXml(xmlParaNome) : { emitente: '', tomador: '' };
         const pessoa = (tipoNotas === 'emitidas' ? nomes.tomador : nomes.emitente) || n.nome || n.cnpj || 'Sem nome';
         const base = nomeBaseNota(pessoa, n.numero, n.chave);
 
