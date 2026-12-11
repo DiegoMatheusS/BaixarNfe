@@ -351,10 +351,10 @@
         ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha.</b> Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
       <footer class="two">
-        <button class="btn ghost" id="novo">Nova busca</button>
+        <button class="btn ghost" id="novo">${ICON.back}Voltar ao início</button>
         <button class="btn primary" id="denovo">${ICON.download}Baixar de novo</button>
       </footer>`;
-    $('#novo').addEventListener('click', () => { estado.etapa = 'config'; estado.mensagem = ''; render(); });
+    $('#novo').addEventListener('click', voltarAoInicio);
     $('#denovo').addEventListener('click', () => salvarBlob(r.blob, r.arquivo));
   }
 
@@ -412,6 +412,14 @@
     if (v && v.resolve) v.resolve(acao);
   }
 
+  function voltarAoInicio() {
+    estado.etapa = 'config';
+    estado.mensagem = '';
+    estado.notas = [];
+    estado.resultado = null;
+    render();
+  }
+
   function renderErro() {
     body.innerHTML = `
       <div class="empty">
@@ -419,8 +427,8 @@
         <h3>Não foi possível concluir</h3>
         <p>${esc(estado.mensagem)}</p>
       </div>
-      <footer><button class="btn primary" id="voltar">Tentar novamente</button></footer>`;
-    $('#voltar').addEventListener('click', () => { estado.etapa = 'config'; estado.mensagem = ''; render(); });
+      <footer><button class="btn primary" id="voltar">${ICON.back}Voltar ao início</button></footer>`;
+    $('#voltar').addEventListener('click', voltarAoInicio);
   }
 
   function fmtBR(isoStr) {
