@@ -25,6 +25,15 @@
     }
   }
 
+  // A pessoa baixou o arquivo direto no portal (resolvendo o captcha lá);
+  // ele não entra no ZIP, mas não conta como falha.
+  class BaixadoNoPortalError extends Error {
+    constructor() {
+      super('baixado direto no portal');
+      this.name = 'BaixadoNoPortalError';
+    }
+  }
+
   class CertificadoError extends Error {
     constructor(url, detalhe) {
       super('O Chrome não apresentou o certificado digital para a API do Sistema Nacional.');
@@ -295,11 +304,15 @@
   }
 
   async function baixarArquivo(url, tipoEsperado, signal) {
-    const r = await fetchComRetentativa(url, {}, { signal });
+    // Nos downloads, o portal responde HTTP 500 quando exige o hCaptcha:
+    // não adianta repetir, então uma tentativa só.
+    const ehDownload = /\/Notas\/Download\//i.test(url);
+    const r = await fetchComRetentativa(url, {}, { signal, tentativas: ehDownload ? 1 : 3 });
     const ct = (r.headers.get('content-type') || '').toLowerCase();
     const html = ct.includes('text/html') ? await r.clone().text() : '';
     if (ehPaginaDeVerificacao(html)) throw new VerificacaoError(url);
     if (ehPaginaDeLogin(r, html)) throw new SessaoExpiradaError();
+    if (ehDownload && r.status === 500) throw new VerificacaoError(url);
     if (!r.ok) {
       let det = '';
       try {
@@ -334,6 +347,37 @@
     }
   }
 
+  /** Nome do fornecedor (emitente) ou do tomador, lido do XML da NFS-e. */
+  function extrairNomesDoXml(buf) {
+    try {
+      const txt = new TextDecoder().decode(buf);
+      const bloco = (tag) => { const m = txt.match(new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`)); return m ? m[0] : ''; };
+      const nome = (b) => { const m = b.match(/<xNome>\s*([^<]+?)\s*<\/xNome>/); return m ? m[1] : ''; };
+      return { emitente: nome(bloco('emit')) || nome(bloco('prest')), tomador: nome(bloco('toma')) };
+    } catch (_) {
+      return { emitente: '', tomador: '' };
+    }
+  }
+
+  /**
+   * Número da NFS-e tirado da própria chave de acesso (50 posições):
+   * município(7) + amb(1) + tpInsc(1) + CNPJ/CPF(14) + nNFSe(13) + AAMM(4) + ...
+   */
+  function numeroDaChave(chave) {
+    const m = String(chave || '').match(/^\d{23}(\d{13})/);
+    return m ? String(Number(m[1])) : '';
+  }
+
+  /** "Fornecedor - NFSe 123" (sem extensão). */
+  function nomeBaseNota(pessoa, numero, chave) {
+    return `${nomeArquivo(pessoa || 'Sem nome', 80)} - NFSe ${numero || numeroDaChave(chave) || String(chave || '').slice(-9)}`;
+  }
+
+  /** Nome de arquivo legível: mantém espaços e acentos, tira só o que o Windows não aceita. */
+  function nomeArquivo(s, max = 80) {
+    return limparTexto(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').slice(0, max).trim() || 'sem nome';
+  }
+
   function dataParaNome(dataBR) {
     const m = (dataBR || '').match(/(\d{2})\/(\d{2})\/(\d{4})/);
     return m ? `${m[3]}-${m[2]}-${m[1]}` : 'sem_data';
@@ -349,8 +393,8 @@
     const linhas = notas.map((n) => [
       n.dataEmissao, n.numero || '', n.cnpj, n.nome, n.competencia, n.municipio,
       n.valor != null ? n.valor.toFixed(2).replace('.', ',') : '',
-      n.situacao, n.chave, n.xmlOk ? 'ok' : (n.querXml ? 'falhou' : '-'),
-      n.pdfOk ? 'ok' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
+      n.situacao, n.chave, n.xmlOk ? 'ok' : n.xmlPortal ? 'baixado no portal' : (n.querXml ? 'falhou' : '-'),
+      n.pdfOk ? 'ok' : n.pdfPortal ? 'baixado no portal' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
     ].map(csvEscape).join(';'));
     // BOM para o Excel abrir acentos corretamente
     return '﻿' + [cab.join(';'), ...linhas].join('\r\n');
@@ -360,7 +404,7 @@
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
    * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, tipoNotas = 'recebidas' }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -402,6 +446,8 @@
           if (!(e instanceof VerificacaoError || e instanceof CertificadoError) || !aguardarVerificacao) throw e;
           const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe, nota, feitas, total: notas.length });
           if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
+          if (acao === 'portal') throw new BaixadoNoPortalError();
+          if (acao === 'pular') throw new Error('pulado (o portal pediu captcha)');
         }
       }
     }
@@ -423,7 +469,8 @@
           } catch (e) {
             if (interrompido) { n.erros = undefined; break; }
             if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
-            n.erros.push(`XML: ${e.message}`);
+            if (e instanceof BaixadoNoPortalError) n.xmlPortal = true;
+            else n.erros.push(`XML: ${e.message}`);
           }
         }
         let pdfBuf = null;
@@ -434,16 +481,15 @@
           } catch (e) {
             if (interrompido) { n.erros = undefined; break; }
             if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
-            n.erros.push(`PDF: ${e.message}`);
+            if (e instanceof BaixadoNoPortalError) n.pdfPortal = true;
+            else n.erros.push(`PDF: ${e.message}`);
           }
         }
 
-        const base = [
-          n.dataEmissao ? dataParaNome(n.dataEmissao) : (n.competencia ? n.competencia.replace(/(\d{2})\/(\d{4})/, '$2-$1') : 'sem_data'),
-          n.numero ? `NFSe${n.numero}` : null,
-          nomeSeguro(n.nome || n.cnpj, 40),
-          n.chave.slice(-12),
-        ].filter(Boolean).join('_');
+        // Nome do arquivo: "Fornecedor - NFSe 123" (nas emitidas, o nome do tomador)
+        const nomes = xmlBuf ? extrairNomesDoXml(xmlBuf) : { emitente: '', tomador: '' };
+        const pessoa = (tipoNotas === 'emitidas' ? nomes.tomador : nomes.emitente) || n.nome || n.cnpj || 'Sem nome';
+        const base = nomeBaseNota(pessoa, n.numero, n.chave);
 
         if (xmlBuf) zip.file((separarPastas ? 'XML/' : '') + nomeUnico(base, 'xml'), xmlBuf);
         if (pdfBuf) zip.file((separarPastas ? 'PDF/' : '') + nomeUnico(base, 'pdf'), pdfBuf);
@@ -466,7 +512,8 @@
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (meta) => {
       onProgress && onProgress({ fase: 'compactando', percentual: meta.percent, feitas, total: notas.length, falhas });
     });
-    return { blob, falhas, baixadas: feitas, interrompido, motivos: resumirMotivos(processadas) };
+    const noPortal = processadas.reduce((t, n) => t + (n.xmlPortal ? 1 : 0) + (n.pdfPortal ? 1 : 0), 0);
+    return { blob, falhas, baixadas: feitas, interrompido, noPortal, motivos: resumirMotivos(processadas) };
   }
 
   function resumirMotivos(notas) {
@@ -477,6 +524,7 @@
 
   root.NFSeCore = {
     VerificacaoError,
+    BaixadoNoPortalError,
     CertificadoError,
     BASE,
     SessaoExpiradaError,
@@ -485,6 +533,8 @@
     parseISODate,
     dividirPeriodo,
     parseListagem,
+    numeroDaChave,
+    nomeBaseNota,
     urlListagem,
     listarNotas,
     gerarZip,

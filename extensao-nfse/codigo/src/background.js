@@ -70,7 +70,47 @@ async function baixarXmlApi(chave) {
   return { ok: false, erro: tentativas.join(' | '), semCertificado: tentativas.length > 0 && tentativas.every((t) => /certificado não apresentado|sem certificado/.test(t)) };
 }
 
+// ---------- Nome dos arquivos baixados direto no portal ----------
+// O portal salva o PDF/XML como "<chave>.pdf". Quando a chave é conhecida (veio de uma
+// listagem), o Chrome salva como "Fornecedor - NFSe 123.pdf".
+const MAX_NOMES = 5000;
+
+async function salvarNomes(itens) {
+  const { nomesDownload = {} } = await chrome.storage.local.get('nomesDownload');
+  for (const [chave, nome] of itens) {
+    if (/^\d{50}$/.test(chave) && typeof nome === 'string' && nome) {
+      delete nomesDownload[chave];
+      nomesDownload[chave] = nome.slice(0, 120);
+    }
+  }
+  const chaves = Object.keys(nomesDownload);
+  for (const k of chaves.slice(0, Math.max(0, chaves.length - MAX_NOMES))) delete nomesDownload[k];
+  await chrome.storage.local.set({ nomesDownload });
+}
+
+function numeroDaChave(chave) {
+  const m = String(chave).match(/^\d{23}(\d{13})/);
+  return m ? String(Number(m[1])) : '';
+}
+
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  const origem = `${item.finalUrl || ''} ${item.url || ''} ${item.referrer || ''}`;
+  const base = (item.filename || '').split(/[\\/]/).pop();
+  const m = base.match(/^(\d{50})\.(pdf|xml)$/i);
+  if (!m || !/nfse\.gov\.br/i.test(origem)) return false;
+  const [, chave, ext] = m;
+  chrome.storage.local.get('nomesDownload').then(({ nomesDownload = {} }) => {
+    const nome = nomesDownload[chave] || `NFSe ${numeroDaChave(chave)}`;
+    suggest({ filename: `${nome}.${ext.toLowerCase()}`, conflictAction: 'uniquify' });
+  }, () => suggest());
+  return true; // sugestão assíncrona
+});
+
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg && msg.tipo === 'nomes-download' && Array.isArray(msg.itens)) {
+    salvarNomes(msg.itens.slice(0, 2000)).then(() => reply({ ok: true }), () => reply({ ok: false }));
+    return true;
+  }
   if (msg && msg.tipo === 'xml-api' && typeof msg.chave === 'string' && /^[0-9A-Z]{50}$/.test(msg.chave)) {
     baixarXmlApi(msg.chave).then(reply, (e) => reply({ ok: false, erro: String(e && e.message || e) }));
     return true; // resposta assíncrona
