@@ -11,7 +11,7 @@
   const Core = window.NFSeCore;
   const ehLogin = /\/EmissorNacional\/Login/i.test(location.pathname) || location.pathname.replace(/\/+$/, '') === '/EmissorNacional';
 
-  const PREFS_PADRAO = { tipo: 'recebidas', xml: true, pdf: true, preset: 'mes-anterior', pastas: true };
+  const PREFS_PADRAO = { tipo: 'recebidas', xml: true, pdf: false, preset: 'mes-anterior', pastas: true };
 
   // ---------- Estado ----------
   const estado = {
@@ -56,9 +56,9 @@
   }
 
   const FORMATOS = [
-    ['ambos', 'XML + PDF', 'Os dois arquivos de cada nota'],
-    ['xml', 'Só XML', 'Para o sistema contábil'],
-    ['pdf', 'Só PDF', 'Para ver e imprimir'],
+    ['xml', 'Só XML', 'Pela API oficial, sem captcha'],
+    ['ambos', 'XML + PDF', 'PDF pede captcha no portal'],
+    ['pdf', 'Só PDF', 'Pede captcha no portal'],
   ];
   function formatoAtual() {
     const p = estado.prefs;
@@ -360,20 +360,28 @@
 
   function renderVerificacao() {
     const v = estado.verificacao || {};
+    const cert = v.motivo === 'certificado';
     body.innerHTML = `
       ${stepper(2)}
       <div class="empty">
         <div class="empty-icon warn">${ICON.alert}</div>
-        <h3>O portal pediu uma verificação</h3>
-        <p>O Emissor Nacional mostrou um <b>hCaptcha</b>. O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
+        <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
+        <p>${cert
+          ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
+          : 'O Emissor Nacional mostrou um <b>hCaptcha</b> para o PDF.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
       </div>
       <ol class="passos">
-        <li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
+        ${cert
+          ? `<li>Clique em <b>Escolher certificado</b>. Abre uma nova aba.</li>
+        <li>Quando o Chrome perguntar, selecione o <b>certificado da empresa</b> e clique em OK. Pode fechar a aba depois.</li>
+        <li>Volte aqui e clique em <b>Continuar download</b>.</li>`
+          : `<li>Clique em <b>Abrir verificação</b>. O portal abre numa nova aba.</li>
         <li>Resolva o desafio "Sou humano" que aparecer.</li>
-        <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>
+        <li>Volte para esta aba e clique em <b>Continuar download</b>.</li>`}
       </ol>
+      ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
-        <button class="btn ghost" id="abrir-verif">Abrir verificação</button>
+        <button class="btn ghost" id="abrir-verif">${cert ? 'Escolher certificado' : 'Abrir verificação'}</button>
         <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
@@ -461,6 +469,15 @@
         separarPastas: estado.prefs.pastas && estado.prefs.xml && estado.prefs.pdf,
         signal: estado.controller.signal,
         aguardarVerificacao,
+        baixarXmlApi: (chave) => new Promise((resolve) => {
+          try {
+            chrome.runtime.sendMessage({ tipo: 'xml-api', chave }, (r) => {
+              resolve(chrome.runtime.lastError ? { ok: false, erro: chrome.runtime.lastError.message } : r);
+            });
+          } catch (e) {
+            resolve({ ok: false, erro: 'extensão foi atualizada; recarregue a página' });
+          }
+        }),
         onProgress: (p) => {
           if (p.fase === 'baixando') {
             atualizarProgresso((p.feitas / p.total) * 95, `${p.feitas} de ${p.total} notas${p.falhas ? ` · ${p.falhas} com falha` : ''}`);

@@ -25,6 +25,15 @@
     }
   }
 
+  class CertificadoError extends Error {
+    constructor(url, detalhe) {
+      super('O Chrome não apresentou o certificado digital para a API do Sistema Nacional.');
+      this.name = 'CertificadoError';
+      this.url = url;
+      this.detalhe = detalhe;
+    }
+  }
+
   class CanceladoError extends Error {
     constructor() {
       super('Operação cancelada.');
@@ -351,7 +360,7 @@
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
    * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -374,10 +383,17 @@
     async function baixarComVerificacao(url, tipo, nota) {
       for (;;) {
         try {
+          if (tipo === 'xml' && baixarXmlApi) {
+            checarCancelado(signal);
+            const r = await baixarXmlApi(nota.chave);
+            if (r && r.ok) return new TextEncoder().encode(r.xml).buffer;
+            if (r && r.semCertificado) throw new CertificadoError(r.url || `https://sefin.nfse.gov.br/SefinNacional/nfse/${nota.chave}`, r.erro);
+            throw new Error((r && r.erro) || 'falha na API');
+          }
           return await baixarArquivo(url, tipo, signal);
         } catch (e) {
-          if (!(e instanceof VerificacaoError) || !aguardarVerificacao) throw e;
-          const acao = await aguardarVerificacao({ url, nota, feitas, total: notas.length });
+          if (!(e instanceof VerificacaoError || e instanceof CertificadoError) || !aguardarVerificacao) throw e;
+          const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe, nota, feitas, total: notas.length });
           if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
         }
       }
@@ -454,6 +470,7 @@
 
   root.NFSeCore = {
     VerificacaoError,
+    CertificadoError,
     BASE,
     SessaoExpiradaError,
     CanceladoError,
