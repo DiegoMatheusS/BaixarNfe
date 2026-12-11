@@ -1495,6 +1495,7 @@ function enhanceSiteLinks() {
       ["/", "ProcurandoDanfe"],
       ["/#como-funciona", "Como funciona"],
       ["/ferramentas/", "Ferramentas"],
+      ["/extensao-nfse/", "Extensão NFS-e"],
       ["/guias/", "Guias"],
       ["/perguntas-frequentes/", "Dúvidas"],
       ["/contato/", "Contato"],

@@ -9,6 +9,7 @@
     ['/', 'ProcurandoDanfe'],
     ['/#como-funciona', 'Como funciona'],
     ['/ferramentas/', 'Ferramentas'],
+    ['/extensao-nfse/', 'Extensão NFS-e'],
     ['/guias/', 'Guias'],
     ['/perguntas-frequentes/', 'Dúvidas'],
     ['/contato/', 'Contato'],
@@ -17,7 +18,7 @@
   const path = window.location.pathname;
   const isCurrent = (href) => (
     href === '/' ? path === '/' :
-    href === '/ferramentas/' || href === '/guias/'
+    href === '/ferramentas/' || href === '/guias/' || href === '/extensao-nfse/'
       ? path.startsWith(href)
       : path === href
   );
