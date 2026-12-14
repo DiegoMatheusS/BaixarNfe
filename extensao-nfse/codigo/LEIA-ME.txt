@@ -22,9 +22,11 @@ Chrome pede para escolher o certificado. O PDF (DANFSe) é montado a partir
 do XML oficial, no leiaute da NT 008/2026, porque o portal pede hCaptcha a
 cada PDF. A lista e os XMLs são buscados por mais de um caminho (Emissor
 Nacional, ADN e SEFIN), um cobrindo a falha do outro. Se uma nota só existir
-no portal, a extensão abre a lista do portal numa nova aba, já na nota certa,
-para você resolver o captcha lá (o portal não deixa abrir dentro do painel).
-Quando o arquivo baixa, aquela aba fecha e você volta para o painel.
+no portal, ela não trava o lote: o ZIP sai primeiro com tudo o que veio pela
+API e, no fim, um botão leva ESTA MESMA ABA para a lista do portal, já na nota
+certa, para você resolver o captcha (o portal não deixa abrir dentro do painel).
+Quando o arquivo baixa, a aba segue sozinha para a próxima nota; no fim, o
+painel reabre com o resumo. Nenhuma aba nova é aberta.
 
 Se alguma nota falhar por erro temporário (rede, API fora do ar por um
 instante), a extensão tenta de novo sozinha no fim do lote, só com a parte

@@ -28,7 +28,7 @@ Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a t
 | `lib/qrcode.js` | [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) |
 | `lib/municipios.js` | Nomes dos municípios do IBGE, do pacote `@br-geo-kit/ibge` (MIT) |
 | `src/adn.js` | Distribuição de documentos do ADN por NSU (sincronização incremental, IndexedDB) |
-| `src/frame.js` | Lista do portal aberta numa nova aba (o portal bloqueia iframe): destaca a nota e clica no download para o captcha; ao baixar, a aba fecha e o foco volta ao painel |
+| `src/frame.js` | Fila das notas que só existem no portal, na mesma aba (o portal bloqueia iframe): destaca a nota e clica no download para o captcha; ao baixar, segue para a próxima e, no fim, o painel reabre com o resumo |
 | `src/danfse.js` | DANFSe v2.0 (NT 008/2026) a partir do XML; posições adaptadas do template MIT de `nfse-nacional/danfse-php` |
 | `../index.html` | Página de apresentação e download em procurandodanfe.com.br/extensao-nfse/ |
 | `build.sh` | Gera `../nfse-em-lote.zip`, o arquivo baixado pela página |
