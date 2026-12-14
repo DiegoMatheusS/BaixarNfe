@@ -53,6 +53,10 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 section { display: flex; flex-direction: column; gap: 10px; }
 .lbl { font-size: 13px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: .5px; }
 .hint { margin: 0; font-size: 12px; color: #64748b; }
+.ajuda { margin: 8px 0; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; padding: 8px 12px; font-size: 12.5px; color: #475569; }
+.ajuda summary { cursor: pointer; font-weight: 600; color: #0f172a; }
+.ajuda p { margin: 8px 0 0; line-height: 1.5; }
+.ajuda code { background: #e2e8f0; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
 .muted { color: #64748b; margin: 0; }
 .center { text-align: center; }
 

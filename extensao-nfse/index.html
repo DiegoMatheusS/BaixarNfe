@@ -160,7 +160,7 @@
         </a>
         <a class="btn outline" href="#instalar">Ver como instalar</a>
       </div>
-      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.3.3</p>
+      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.4.0</p>
     </div>
     <div class="shot">
       <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
@@ -268,7 +268,7 @@
     `<article class="step"><div class="txt"><span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p></div><div class="img"><img src="${img}" alt="${alt}" loading="lazy"></div></article>`).join('');
 
   const feats = [
-    ['cal', 'Qualquer período', 'Períodos maiores que 30 dias são divididos automaticamente, respeitando o limite de busca do portal.'],
+    ['cal', 'Qualquer período, por emissão ou competência', 'Períodos maiores que 30 dias são divididos automaticamente. Você escolhe se o período vale para a data de emissão ou para a competência (nota de novembro emitida em dezembro, por exemplo).'],
     ['zip', 'XML e PDF sem captcha', 'Os XMLs vêm das APIs oficiais do Sistema Nacional (SEFIN e ADN) com o seu certificado digital. O PDF (DANFSe) é montado a partir do XML, no padrão da NT 008/2026.'],
     ['folder', 'Nomes organizados', 'Cada arquivo leva o nome do fornecedor e o número da nota, como “Empresa X LTDA - NFSe 123.xml”.'],
     ['table', 'Resumo em planilha', 'Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.'],
@@ -302,6 +302,8 @@
     ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
     ['E o PDF (DANFSe)?', 'O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência.'],
     ['E se uma nota não vier pela API?', 'A extensão busca por mais de um caminho: a lista do Emissor Nacional, a distribuição do ADN e a consulta da SEFIN, e uma fonte cobre a falha da outra. Se ainda assim alguma nota só existir no portal, ela fica para o fim do lote: o ZIP sai primeiro com o que veio pela API e depois a própria aba vai para a lista do portal, na nota certa, e você resolve o "Não sou um robô" (captcha) em cada uma, manualmente. A extensão nunca resolve o captcha por você.'],
+    ['Uso certificado A3 (token ou cartão) e dá erro. E agora?', 'Alguns tokens e cartões A3 não funcionam com o TLS 1.3 do Chrome, e aparece ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED ao acessar a API (adn.nfse.gov.br). Solução temporária: feche o Chrome e abra-o com a opção --ssl-version-max=tls1.2. Solução definitiva: usar certificado A1 (arquivo) ou uma mídia mais nova.'],
+    ['Uma nota que eu esperava não apareceu.', 'Notas emitidas pelo sistema próprio da prefeitura podem não chegar ao portal nacional, e então não aparecem nem no Emissor Nacional nem nas APIs. Acesso por procuração também ainda não funciona na API oficial: nesse caso a extensão só consegue o que o portal mostrar, com o captcha manual.'],
     ['Alguma nota veio sem arquivo. Por quê?', 'A extensão continua com as demais e mostra o motivo na tela final e na coluna "Erros" do resumo.csv.'],
   ];
   document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');

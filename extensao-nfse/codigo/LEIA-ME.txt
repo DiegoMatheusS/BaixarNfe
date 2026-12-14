@@ -43,3 +43,12 @@ computador. Nada é enviado para terceiros.
 
 Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal
 Nacional da NFS-e.
+
+NOVIDADES DA 1.4.0
+- O período pode valer para a data de emissão ou para a competência (nota de
+  novembro emitida em dezembro, por exemplo). Notas fora do período escolhido
+  são descartadas.
+- Certificado A3 (token/cartão): se aparecer ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED,
+  abra o Chrome com --ssl-version-max=tls1.2 ou use certificado A1.
+- Se uma nota não vier: notas do sistema próprio da prefeitura podem não chegar
+  ao portal nacional, e acesso por procuração ainda não funciona na API.

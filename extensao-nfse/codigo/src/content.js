@@ -12,7 +12,7 @@
   const Core = window.NFSeCore;
   const ehLogin = /\/EmissorNacional\/Login/i.test(location.pathname) || location.pathname.replace(/\/+$/, '') === '/EmissorNacional';
 
-  const PREFS_PADRAO = { tipo: 'recebidas', xml: true, pdf: false, preset: 'mes-anterior', pastas: true };
+  const PREFS_PADRAO = { tipo: 'recebidas', xml: true, pdf: false, preset: 'mes-anterior', pastas: true, modo: 'emissao' };
 
   // ---------- Estado ----------
   const estado = {
@@ -213,11 +213,22 @@
         </div>
         <p class="hint">Períodos maiores que 30 dias são consultados em partes automaticamente.</p>
       </section>
+      <section>
+        <label class="lbl">O período vale para…</label>
+        <div class="seg" data-campo="modo">
+          <button data-v="emissao" class="${p.modo !== 'competencia' ? 'on' : ''}">Data de emissão</button>
+          <button data-v="competencia" class="${p.modo === 'competencia' ? 'on' : ''}">Competência</button>
+        </div>
+        <p class="hint">${p.modo === 'competencia'
+          ? 'Traz as notas cuja <b>competência</b> (mês do serviço) cai nos meses do período, mesmo que tenham sido emitidas depois (por exemplo, nota de novembro emitida em dezembro).'
+          : 'Traz só as notas emitidas entre as duas datas.'}</p>
+      </section>
       ${estado.mensagem ? `<div class="alert">${ICON.alert}<span>${esc(estado.mensagem)}</span></div>` : ''}
       <footer><button class="btn primary" id="buscar">${ICON.search}Buscar notas</button></footer>`;
 
     body.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
-      p.tipo = b.dataset.v; salvarPrefs(); renderConfig();
+      const campo = b.parentElement.dataset.campo || 'tipo';
+      p[campo] = b.dataset.v; salvarPrefs(); renderConfig();
     }));
     body.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
       p.preset = b.dataset.preset;
@@ -272,6 +283,37 @@
     return `<p class="hint center" title="${det}">${partes.join(' · ')}</p>`;
   }
 
+  // Ajudas curtas (explicações, sem ação automática).
+  function ajudaA3() {
+    return `<details class="ajuda"><summary>Uso token ou cartão (A3) e deu erro de certificado</summary>
+      <p>Alguns tokens e cartões A3 não funcionam com o TLS 1.3 que o Chrome usa, e o Chrome mostra <b>ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED</b> ao abrir o servidor da API (adn.nfse.gov.br). Nessa situação a extensão não consegue entrar na API oficial.</p>
+      <p><b>Solução temporária:</b> feche o Chrome e abra-o com a opção <code>--ssl-version-max=tls1.2</code> (por exemplo, no atalho do Chrome, no fim do campo "Destino").</p>
+      <p><b>Solução definitiva:</b> usar certificado A1 (arquivo) ou uma mídia/token mais nova, compatível com TLS 1.3.</p></details>`;
+  }
+  function ajudaNotaFaltando() {
+    return `<details class="ajuda"><summary>Faltou alguma nota?</summary>
+      <p>Notas emitidas pelo sistema próprio da prefeitura podem não chegar ao portal nacional, e então não aparecem aqui nem nas APIs. Confira no sistema da prefeitura.</p>
+      <p>Se você acessa com <b>procuração</b> (em nome de outra empresa), a API oficial ainda não funciona assim: para essas notas a extensão só consegue o que o portal mostrar, com o captcha manual.</p></details>`;
+  }
+  function textoPeriodo() {
+    return estado.filtro && estado.filtro.modo === 'competencia'
+      ? `Competência de ${fmtBR(estado.inicio).slice(3)} a ${fmtBR(estado.fim).slice(3)}`
+      : `${fmtBR(estado.inicio)} a ${fmtBR(estado.fim)}`;
+  }
+  function avisoFiltro() {
+    const f = estado.filtro;
+    if (!f) return '';
+    const partes = [];
+    if (f.fora) partes.push(`${f.fora} nota(s) fora do período foram ignoradas.`);
+    if (f.semCompetencia) partes.push(`${f.semCompetencia} nota(s) sem competência informada foram mantidas.`);
+    return partes.length ? `<p class="hint center">${partes.join(' ')}</p>` : '';
+  }
+  function ajudaDaLista() {
+    const f = estado.fontes;
+    const erroCert = f && /certificado|ssl|tls|signature/i.test(`${f.adnErro || ''} ${f.portalErro || ''}`);
+    return (erroCert ? ajudaA3() : '') + ajudaNotaFaltando();
+  }
+
   function renderLista() {
     const notas = estado.notas;
     const total = notas.reduce((s, n) => s + (n.valor || 0), 0);
@@ -284,8 +326,9 @@
         <div class="empty">
           <div class="empty-icon">${ICON.search}</div>
           <h3>Nenhuma nota encontrada</h3>
-          <p>Não há notas ${tipoTxt} entre <b>${fmtBR(estado.inicio)}</b> e <b>${fmtBR(estado.fim)}</b>.</p>
+          <p>Não há notas ${tipoTxt} ${estado.filtro && estado.filtro.modo === 'competencia' ? 'com competência entre' : 'entre'} <b>${fmtBR(estado.inicio)}</b> e <b>${fmtBR(estado.fim)}</b>.</p>
         </div>
+        ${avisoFiltro()}${textoFontes()}${ajudaDaLista()}
         <footer><button class="btn ghost" id="voltar">${ICON.back}Alterar período</button></footer>`;
       $('#voltar').addEventListener('click', () => { estado.etapa = 'config'; render(); });
       return;
@@ -297,8 +340,8 @@
         <div><small>Notas ${tipoTxt}</small><strong>${notas.length}</strong></div>
         <div><small>Valor total</small><strong>${brl(total)}</strong></div>
       </div>
-      <p class="muted center">${fmtBR(estado.inicio)} a ${fmtBR(estado.fim)}</p>
-      ${textoFontes()}
+      <p class="muted center">${textoPeriodo()}</p>
+      ${textoFontes()}${avisoFiltro()}
       <div class="table-wrap">
         <table>
           <thead><tr><th><input type="checkbox" id="sel-todas" checked></th><th>Data</th><th>${pessoaTxt}</th><th class="r">Valor</th></tr></thead>
@@ -312,6 +355,7 @@
           </tbody>
         </table>
       </div>
+      ${ajudaDaLista()}
       <section class="formatos">
         <label class="lbl">O que você quer baixar?</label>
         <div class="fmt-grid">
@@ -364,7 +408,7 @@
         <h3>${r.interrompido ? 'ZIP salvo com o que já foi baixado' : 'Pronto! ZIP baixado'}</h3>
         <p><b>${r.baixadas - r.falhas - new Set(r.pendentesPortal.map((x) => x.chave)).size}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
         ${r.noPortal ? `<p class="hint">${r.noPortal} arquivo(s) foram baixados direto pelo portal e estão na pasta de Downloads, fora do ZIP.</p>` : ''}
-        ${r.pendentesPortal.length ? `<div class="alert">${ICON.alert}<div><b>${r.pendentesPortal.length} arquivo(s) só existem no portal</b> (notas de sistema municipal próprio), que pede um captcha para cada um. Eles não entraram no ZIP. Clique abaixo: esta mesma aba vai para a lista do portal, você resolve o "Sou humano" e a extensão segue para o próximo.</div></div>` : ''}
+        ${r.pendentesPortal.length ? `<div class="alert">${ICON.alert}<div><b>${r.pendentesPortal.length} arquivo(s) só existem no portal</b> (por exemplo, notas do sistema próprio da prefeitura, ou acesso por procuração), que pede um captcha para cada um. Eles não entraram no ZIP. Clique abaixo: esta mesma aba vai para a lista do portal, você resolve o "Sou humano" e a extensão segue para o próximo.</div></div>` : ''}
         ${r.sessaoExpirada ? `<p class="hint">A sessão do Emissor Nacional expirou no meio do lote, então o ZIP foi salvo com o que já tinha baixado. Entre de novo e use “Tentar só as que falharam”.</p>` : ''}
         ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha</b> (já tentei de novo automaticamente as que falharam por erro temporário). Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
@@ -401,6 +445,7 @@
         <li>O download continua sozinho, nesta mesma aba.</li>
       </ol>
       ${v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
+      ${ajudaA3()}
       <footer class="col">
         <button class="btn primary" id="abrir-verif">Escolher certificado</button>
         <button class="btn ghost" id="continuar">${ICON.download}Continuar download</button>
@@ -517,6 +562,7 @@
     if (ini > fim) { estado.mensagem = 'A data inicial é depois da data final.'; return renderConfig(); }
 
     const certificado = pedirCertificado();
+    const janela = janelaDeBusca(ini, fim, estado.prefs.modo);
     estado.controller = new AbortController();
     estado.etapa = 'listando';
     estado.progresso = { valor: 0, texto: 'Consultando o Emissor Nacional e o ADN…' };
@@ -527,14 +573,14 @@
     // (com o certificado). Se uma falhar, a outra garante a lista.
     const doPortal = Core.listarNotas({
       tipo: estado.prefs.tipo,
-      inicio: ini,
-      fim,
+      inicio: janela.ini,
+      fim: janela.fim,
       signal: estado.controller.signal,
       onProgress: (p) => atualizarProgresso(0, `${p.periodo} · página ${p.pagina} · ${p.encontradas} nota(s) encontrada(s)`),
     });
     // Os CNPJs da outra parte (vistos na lista do portal) ajudam a reconhecer a própria empresa nos documentos do ADN
     const doAdn = certificado.then(() => doPortal.catch(() => [])).then((ns) =>
-      listarAdn(estado.inicio, estado.fim, estado.prefs.tipo, [...new Set((ns || []).map((n) => String(n.cnpj || '').replace(/\D/g, '')).filter(Boolean))]));
+      listarAdn(iso(janela.ini), iso(janela.fim), estado.prefs.tipo, [...new Set((ns || []).map((n) => String(n.cnpj || '').replace(/\D/g, '')).filter(Boolean))]));
     const [rp, ra] = await Promise.allSettled([doPortal, doAdn]);
     try {
       if (rp.status === 'rejected' && rp.reason instanceof Core.CanceladoError) throw rp.reason;
@@ -559,7 +605,9 @@
         adnExtras: adn ? extras : null,
         adnErro: adn ? '' : ra.status === 'fulfilled' ? (ra.value && ra.value.erro) || 'sem resposta' : String(ra.reason && ra.reason.message || ra.reason),
       };
-      estado.notas = [...porChave.values()];
+      const filtrado = filtrarPeriodo([...porChave.values()], ini, fim, estado.prefs.modo);
+      estado.filtro = { modo: estado.prefs.modo, fora: filtrado.fora, semCompetencia: filtrado.semCompetencia };
+      estado.notas = filtrado.notas;
       estado.notas.sort((a, b) => dataNum(a.dataEmissao) - dataNum(b.dataEmissao));
       registrarNomes(estado.notas);
       estado.etapa = 'lista';
@@ -567,6 +615,43 @@
       tratarErro(e);
     }
     render();
+  }
+
+  // Janela de consulta. Por emissão é o próprio período. Por competência, o portal e o ADN só
+  // filtram pela data de emissão, então a busca começa no 1º dia do mês inicial e vai até
+  // 60 dias depois do fim (notas de um mês emitidas depois); o resultado é filtrado em seguida.
+  function janelaDeBusca(ini, fim, modo) {
+    if (modo !== 'competencia') return { ini, fim };
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const fimMes = new Date(fim.getFullYear(), fim.getMonth() + 1, 0);
+    const ate = new Date(fimMes.getFullYear(), fimMes.getMonth(), fimMes.getDate() + 60);
+    return { ini: new Date(ini.getFullYear(), ini.getMonth(), 1), fim: ate > hoje ? hoje : ate };
+  }
+
+  // Garante que só ficam as notas do período escolhido (nada de fora, mesmo que o portal
+  // ou o ADN tragam a mais). Devolve também quantas foram descartadas.
+  function filtrarPeriodo(notas, ini, fim, modo) {
+    const a = Number(iso(ini).replace(/-/g, ''));
+    const b = Number(iso(fim).replace(/-/g, ''));
+    let fora = 0;
+    let semCompetencia = 0;
+    const ficam = notas.filter((n) => {
+      if (modo === 'competencia') {
+        const m = String(n.competencia || '').match(/(\d{2})\/(\d{4})\s*$/);
+        if (!m) { semCompetencia++; return true; } // sem competência informada: não perde a nota
+        const v = Number(m[2] + m[1]);
+        const ok = v >= Math.floor(a / 100) && v <= Math.floor(b / 100);
+        if (!ok) fora++;
+        return ok;
+      }
+      const d = dataNum(n.dataEmissao);
+      if (!d) return true;
+      const ok = d >= a && d <= b;
+      if (!ok) fora++;
+      return ok;
+    });
+    return { notas: ficam, fora, semCompetencia };
   }
 
   function dataNum(br) {
