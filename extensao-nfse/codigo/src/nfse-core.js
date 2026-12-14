@@ -126,20 +126,59 @@
     return false;
   }
 
-  async function fetchComRetentativa(url, opts, { tentativas = 3, signal } = {}) {
+  // Erro que pode sumir numa nova tentativa (rede, tempo esgotado, HTTP 429/5xx).
+  // Fica marcado para a rodada de retentativas do gerarZip saber o que repetir;
+  // captcha, certificado e "pular" nunca são marcados.
+  function erroTransitorio(mensagem) {
+    const e = new Error(mensagem);
+    e.transitorio = true;
+    return e;
+  }
+
+  function ehTransitorio(e) {
+    if (!e) return false;
+    if (e.transitorio) return true;
+    return /HTTP (408|425|429|5\d\d)\b|tempo esgotado|failed to fetch|network|rede|resposta não é um|resposta é HTML|página em vez do arquivo|arquivo vazio/i.test(e.message || '');
+  }
+
+  function esperaRetentativa(i, resposta) {
+    // Respeita o Retry-After do servidor (limitado), senão espera crescente com variação.
+    const ra = resposta && resposta.headers && resposta.headers.get('retry-after');
+    const seg = ra ? Number(ra) : NaN;
+    if (Number.isFinite(seg) && seg > 0) return Math.min(seg * 1000, 15000);
+    return Math.min(1000 * Math.pow(2, i), 8000) + Math.floor(Math.random() * 400);
+  }
+
+  async function fetchComRetentativa(url, opts, { tentativas = 3, signal, timeoutMs = 30000, retentarStatus } = {}) {
+    const podeRetentar = retentarStatus || ((status) => status >= 500 || status === 429);
     let ultimoErro;
     for (let i = 0; i < tentativas; i++) {
       checarCancelado(signal);
+      // Tempo limite por tentativa: sem isso, uma requisição travada segura o lote todo.
+      const ctrl = new AbortController();
+      let estourou = false;
+      const timer = setTimeout(() => { estourou = true; ctrl.abort(); }, timeoutMs);
+      const aoCancelar = () => ctrl.abort();
+      if (signal) signal.addEventListener('abort', aoCancelar, { once: true });
       try {
-        const r = await fetch(url, { credentials: 'include', signal, ...opts });
-        if ((r.status >= 500 || r.status === 429) && i < tentativas - 1) {
-          throw new Error(`HTTP ${r.status}`);
+        const r = await fetch(url, { credentials: 'include', ...opts, signal: ctrl.signal });
+        if (podeRetentar(r.status) && i < tentativas - 1) {
+          const espera = esperaRetentativa(i, r);
+          try { await r.body && r.body.cancel(); } catch (_) { /* ignora */ }
+          await sleep(espera, signal);
+          continue;
         }
         return r;
       } catch (e) {
-        if (e.name === 'AbortError' || e instanceof CanceladoError) throw new CanceladoError();
-        ultimoErro = e;
-        await sleep(1000 * Math.pow(2, i), signal);
+        if (signal && signal.aborted) throw new CanceladoError();
+        if (e instanceof CanceladoError) throw e;
+        ultimoErro = estourou
+          ? erroTransitorio(`tempo esgotado esperando o portal (${Math.round(timeoutMs / 1000)}s)`)
+          : erroTransitorio((e && e.message) || String(e));
+        if (i < tentativas - 1) await sleep(esperaRetentativa(i), signal);
+      } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', aoCancelar);
       }
     }
     throw ultimoErro;
@@ -305,9 +344,16 @@
 
   async function baixarArquivo(url, tipoEsperado, signal) {
     // Nos downloads, o portal responde HTTP 500 quando exige o hCaptcha:
-    // não adianta repetir, então uma tentativa só.
+    // esse não adianta repetir. Os outros erros temporários (429, 502, 503,
+    // 504, rede, tempo esgotado) são repetidos, porque costumam passar.
     const ehDownload = /\/Notas\/Download\//i.test(url);
-    const r = await fetchComRetentativa(url, {}, { signal, tentativas: ehDownload ? 1 : 3 });
+    const r = await fetchComRetentativa(url, {}, {
+      signal,
+      tentativas: 3,
+      retentarStatus: ehDownload
+        ? (status) => status === 429 || status === 502 || status === 503 || status === 504
+        : undefined,
+    });
     const ct = (r.headers.get('content-type') || '').toLowerCase();
     const html = ct.includes('text/html') ? await r.clone().text() : '';
     if (ehPaginaDeVerificacao(html)) throw new VerificacaoError(url);
@@ -320,18 +366,20 @@
         const mt = t.match(/<title[^>]*>([^<]{1,80})/i) || t.match(/"(?:message|mensagem|erro)"\s*:\s*"([^"]{1,80})/i);
         det = mt ? ` (${limparTexto(mt[1])})` : '';
       } catch (_) { /* ignora */ }
-      throw new Error(`o portal respondeu HTTP ${r.status}${det}`);
+      const msg = `o portal respondeu HTTP ${r.status}${det}`;
+      throw (r.status === 429 || r.status >= 500) ? erroTransitorio(msg) : new Error(msg);
     }
-    if (html) throw new Error('o portal devolveu uma página em vez do arquivo');
+    if (html) throw erroTransitorio('o portal devolveu uma página em vez do arquivo');
     const buf = await r.arrayBuffer();
+    if (!buf.byteLength) throw erroTransitorio('o portal devolveu um arquivo vazio');
     const bytes = new Uint8Array(buf.slice(0, 8));
     if (tipoEsperado === 'pdf') {
       const ehPdf = bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46; // %PDF
-      if (!ehPdf) throw new Error('resposta não é um PDF');
+      if (!ehPdf) throw erroTransitorio('resposta não é um PDF');
     } else if (tipoEsperado === 'xml') {
       const inicio = new TextDecoder().decode(bytes).replace(/^﻿/, '').trimStart();
-      if (!inicio.startsWith('<')) throw new Error('resposta não é um XML');
-      if (/^<!doctype html|^<html/i.test(inicio)) throw new Error('resposta é HTML, não XML');
+      if (!inicio.startsWith('<')) throw erroTransitorio('resposta não é um XML');
+      if (/^<!doctype html|^<html/i.test(inicio)) throw erroTransitorio('resposta é HTML, não XML');
     }
     return buf;
   }
@@ -402,14 +450,20 @@
 
   /**
    * Baixa XML/PDF das notas e devolve um Blob ZIP.
-   * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress }
+   * opts: { notas, xml, pdf, concorrencia, delayMs, separarPastas, signal, onProgress, rodadas }
+   *
+   * Erros temporários (rede, tempo esgotado, HTTP 429/5xx na API) não viram
+   * falha de cara: a nota entra numa rodada de retentativas, só com a parte
+   * que faltou (XML ou PDF), e o que já baixou fica guardado. Só na última
+   * rodada é que uma nota que a API não entregou cai para o portal (captcha).
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, gerarPdfDoXml, tipoNotas = 'recebidas' }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, gerarPdfDoXml, tipoNotas = 'recebidas', rodadas = 3 }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
-    let feitas = 0;
-    let falhas = 0;
+    let interrompido = false;
+    let sessaoExpirada = false;
+    let retentadas = 0;
 
     function nomeUnico(base, ext) {
       let nome = `${base}.${ext}`;
@@ -419,32 +473,62 @@
       return nome;
     }
 
-    const fila = notas.slice();
-    let interrompido = false;
+    // Estado limpo: a mesma lista pode ser baixada de novo sem herdar falhas antigas.
+    for (const n of notas) {
+      n.erros = undefined;
+      n.querXml = xml;
+      n.querPdf = pdf;
+      n.xmlOk = false;
+      n.pdfOk = false;
+      n.xmlPortal = false;
+      n.pdfPortal = false;
+      n.pdfGerado = false;
+      n._xmlBuf = null;
+      n._pdfBuf = null;
+      n._xmlParaNome = null;
+      n._erroGeracaoPdf = '';
+      n._tentada = false;
+      n._retentar = false;
+    }
+
+    const faltaXml = (n) => xml && !n.xmlOk && !n.xmlPortal;
+    const faltaPdf = (n) => pdf && !n.pdfOk && !n.pdfPortal;
+    const contagem = () => ({
+      feitas: notas.filter((n) => n._tentada && !n._retentar).length,
+      falhas: notas.filter((n) => n.erros && n.erros.length).length,
+      pendentes: notas.filter((n) => n._retentar).length,
+    });
 
     // Baixa um arquivo; se o portal pedir hCaptcha, pausa até a pessoa resolver
     // a verificação no próprio portal e tenta de novo. Nunca resolve o captcha sozinho.
-    async function baixarComVerificacao(url, tipo, nota) {
+    async function baixarComVerificacao(url, tipo, nota, ultimaRodada) {
       for (;;) {
         try {
           if (tipo === 'xml' && baixarXmlApi) {
             checarCancelado(signal);
             const r = await baixarXmlApi(nota.chave);
-            if (r && r.ok) return new TextEncoder().encode(r.xml).buffer;
+            if (r && r.ok && typeof r.xml === 'string' && r.xml.trimStart().startsWith('<')) {
+              return new TextEncoder().encode(r.xml).buffer;
+            }
+            if (r && r.ok) throw erroTransitorio('a API devolveu um XML inválido');
             if (r && r.semCertificado) throw new CertificadoError(r.url || `https://sefin.nfse.gov.br/SefinNacional/nfse/${nota.chave}`, r.erro);
+            // Erro temporário da API: não joga a nota no captcha do portal ainda.
+            // Ela volta na rodada de retentativas; só na última cai para o portal.
+            if (r && r.transitorio && !ultimaRodada) throw erroTransitorio(r.erro || 'falha temporária na API');
             // Algumas notas (ex.: emitidas por sistemas municipais próprios) não estão na SEFIN.
             // Para essas, tenta o portal, que pode pedir o captcha (a pessoa resolve).
             try {
               return await baixarArquivo(url, tipo, signal);
             } catch (e2) {
               if (e2 instanceof VerificacaoError || e2 instanceof SessaoExpiradaError || e2 instanceof CanceladoError) throw e2;
-              throw new Error(`${(r && r.erro) || 'falha na API'} | portal: ${e2.message}`);
+              const msg = `${(r && r.erro) || 'falha na API'} | portal: ${e2.message}`;
+              throw (ehTransitorio(e2) || (r && r.transitorio)) ? erroTransitorio(msg) : new Error(msg);
             }
           }
           return await baixarArquivo(url, tipo, signal);
         } catch (e) {
           if (!(e instanceof VerificacaoError || e instanceof CertificadoError) || !aguardarVerificacao) throw e;
-          const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe, nota, feitas, total: notas.length });
+          const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe, nota, feitas: contagem().feitas, total: notas.length });
           if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
           if (acao === 'portal') throw new BaixadoNoPortalError();
           if (acao === 'pular') throw new Error('pulado (o portal pediu captcha)');
@@ -454,97 +538,175 @@
 
     // PDF (DANFSe): gerado a partir do XML oficial, porque o portal pede hCaptcha a cada PDF.
     // Só quando não há XML (nota fora da API) é que se recorre ao portal, com pausa para o captcha.
-    async function baixarPdf(n, xmlBuf) {
+    async function baixarPdf(n, xmlBuf, ultimaRodada) {
       const url = n.pdfUrl || urlPdf(n.chave);
       let xml = xmlBuf;
       if (gerarPdfDoXml) {
         if (!xml && baixarXmlApi) {
           checarCancelado(signal);
           const r = await baixarXmlApi(n.chave);
-          if (r && r.ok) xml = new TextEncoder().encode(r.xml).buffer;
-          else if (r && r.semCertificado && aguardarVerificacao) {
+          if (r && r.ok && typeof r.xml === 'string' && r.xml.trimStart().startsWith('<')) {
+            xml = new TextEncoder().encode(r.xml).buffer;
+          } else if (r && r.semCertificado && aguardarVerificacao) {
             // mesmo fluxo do XML: pede o certificado e tenta de novo
-            const buf = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n);
-            xml = buf;
+            xml = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n, ultimaRodada);
+          } else if (r && r.transitorio && !ultimaRodada) {
+            // Sem XML agora não há PDF para gerar; a nota volta na retentativa
+            // em vez de cair no captcha do portal por uma falha temporária.
+            throw erroTransitorio(r.erro || 'falha temporária na API');
           }
         }
         if (xml) {
           try {
             const buf = gerarPdfDoXml(new TextDecoder().decode(xml), { situacao: n.situacao });
+            const bytes = new Uint8Array(buf && buf.byteLength ? buf.slice(0, 4) : []);
+            if (!(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) {
+              throw new Error('o PDF gerado saiu inválido');
+            }
             n.pdfGerado = true;
+            n._erroGeracaoPdf = '';
             return { buf, xml };
-          } catch (e) { /* XML fora do padrão nacional: tenta o portal */ }
+          } catch (e) {
+            // XML fora do padrão nacional: guarda o motivo e tenta o portal.
+            n._erroGeracaoPdf = (e && e.message) || String(e);
+          }
         }
       }
-      return { buf: await baixarComVerificacao(url, 'pdf', n), xml };
-    }
-
-    async function worker() {
-      while (fila.length && !interrompido) {
-        checarCancelado(signal);
-        const n = fila.shift();
-        n.erros = [];
-        n.querXml = xml;
-        n.querPdf = pdf;
-        let xmlBuf = null;
-
-        if (xml) {
-          try {
-            xmlBuf = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n);
-            n.numero = extrairNumeroDoXml(xmlBuf);
-            n.xmlOk = true;
-          } catch (e) {
-            if (interrompido) { n.erros = undefined; break; }
-            if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
-            if (e instanceof BaixadoNoPortalError) n.xmlPortal = true;
-            else n.erros.push(`XML: ${e.message}`);
-          }
+      try {
+        return { buf: await baixarComVerificacao(url, 'pdf', n, ultimaRodada), xml };
+      } catch (e) {
+        if (n._erroGeracaoPdf && !(e instanceof BaixadoNoPortalError) &&
+            !(e instanceof SessaoExpiradaError) && !(e instanceof CanceladoError)) {
+          const msg = `gerar o PDF do XML falhou (${n._erroGeracaoPdf}) | portal: ${e.message}`;
+          throw ehTransitorio(e) ? erroTransitorio(msg) : new Error(msg);
         }
-        let pdfBuf = null;
-        let xmlParaNome = xmlBuf;
-        if (pdf) {
-          try {
-            const r = await baixarPdf(n, xmlBuf);
-            pdfBuf = r.buf;
-            if (r.xml) xmlParaNome = r.xml;
-            n.pdfOk = true;
-          } catch (e) {
-            if (interrompido) { n.erros = undefined; break; }
-            if (e instanceof SessaoExpiradaError || e instanceof CanceladoError) throw e;
-            if (e instanceof BaixadoNoPortalError) n.pdfPortal = true;
-            else n.erros.push(`PDF: ${e.message}`);
-          }
-        }
-
-        // Nome do arquivo: "Fornecedor - NFSe 123" (nas emitidas, o nome do tomador)
-        if (!n.numero && xmlParaNome) n.numero = extrairNumeroDoXml(xmlParaNome);
-        const nomes = xmlParaNome ? extrairNomesDoXml(xmlParaNome) : { emitente: '', tomador: '' };
-        const pessoa = (tipoNotas === 'emitidas' ? nomes.tomador : nomes.emitente) || n.nome || n.cnpj || 'Sem nome';
-        const base = nomeBaseNota(pessoa, n.numero, n.chave);
-
-        if (xmlBuf) zip.file((separarPastas ? 'XML/' : '') + nomeUnico(base, 'xml'), xmlBuf);
-        if (pdfBuf) zip.file((separarPastas ? 'PDF/' : '') + nomeUnico(base, 'pdf'), pdfBuf);
-        if (n.erros.length) falhas++;
-
-        feitas++;
-        onProgress && onProgress({ fase: 'baixando', feitas, total: notas.length, falhas, atual: n });
-        await sleep(delayMs, signal);
+        throw e;
       }
     }
 
-    const workers = [];
-    for (let i = 0; i < Math.max(1, concorrencia); i++) workers.push(worker());
-    await Promise.all(workers);
+    async function processarNota(n, ultimaRodada) {
+      const falhasNota = [];
+      let xmlFalhouTransitorio = false;
+      let houveTransitorio = false;
+      let puladoNoCaptcha = false;
 
-    const processadas = notas.filter((n) => n.erros);
+      if (faltaXml(n)) {
+        try {
+          n._xmlBuf = await baixarComVerificacao(n.xmlUrl || urlXml(n.chave), 'xml', n, ultimaRodada);
+          n.numero = extrairNumeroDoXml(n._xmlBuf) || n.numero;
+          n.xmlOk = true;
+        } catch (e) {
+          if (e instanceof BaixadoNoPortalError) n.xmlPortal = true;
+          else if (interrompido || e instanceof SessaoExpiradaError) throw e;
+          else if (e instanceof CanceladoError) throw e;
+          else {
+            falhasNota.push(`XML: ${e.message}`);
+            // Quem pulou a nota no captcha não é perguntado de novo pelo PDF.
+            puladoNoCaptcha = /pulado \(o portal pediu captcha\)/.test(e.message || '');
+            xmlFalhouTransitorio = ehTransitorio(e);
+            if (xmlFalhouTransitorio) houveTransitorio = true;
+          }
+        }
+      }
+
+      // Se o XML falhou por erro temporário e ainda há rodada, o PDF espera a
+      // próxima: buscar o XML de novo agora (ou cair no captcha) só repetiria
+      // a mesma falha. Na última rodada, o PDF tenta mesmo sem o XML.
+      const adiarPdf = faltaPdf(n) && (puladoNoCaptcha || (xmlFalhouTransitorio && !ultimaRodada));
+      if (faltaPdf(n) && !adiarPdf) {
+        try {
+          const r = await baixarPdf(n, n._xmlBuf, ultimaRodada);
+          n._pdfBuf = r.buf;
+          if (r.xml) n._xmlParaNome = r.xml;
+          n.pdfOk = true;
+        } catch (e) {
+          if (e instanceof BaixadoNoPortalError) n.pdfPortal = true;
+          else if (interrompido || e instanceof SessaoExpiradaError) throw e;
+          else if (e instanceof CanceladoError) throw e;
+          else { falhasNota.push(`PDF: ${e.message}`); if (ehTransitorio(e)) houveTransitorio = true; }
+        }
+      }
+
+      n.erros = falhasNota;
+      n._tentada = true;
+      // O adiamento do PDF também mantém a nota na fila, mesmo sem erro de
+      // PDF registrado nesta rodada.
+      n._retentar = !ultimaRodada && !puladoNoCaptcha && (adiarPdf || houveTransitorio);
+    }
+
+    const totalRodadas = Math.max(1, rodadas);
+    for (let rodada = 0; rodada < totalRodadas && !interrompido; rodada++) {
+      const fila = rodada === 0
+        ? notas.slice()
+        : notas.filter((n) => n._retentar && (faltaXml(n) || faltaPdf(n)));
+      if (!fila.length) break;
+      const ultimaRodada = rodada === totalRodadas - 1;
+
+      if (rodada > 0) {
+        retentadas += fila.length;
+        const c = contagem();
+        onProgress && onProgress({ fase: 'retentando', rodada, pendentes: fila.length, feitas: c.feitas, total: notas.length, falhas: c.falhas });
+        // Espera antes de repetir: dá tempo de a API/portal se recuperar.
+        await sleep(4000 * rodada, signal);
+      }
+
+      async function worker() {
+        while (fila.length && !interrompido) {
+          checarCancelado(signal);
+          const n = fila.shift();
+          n._retentar = false;
+          try {
+            await processarNota(n, ultimaRodada);
+          } catch (e) {
+            n._tentada = true;
+            if (interrompido) {
+              n.erros = n.erros && n.erros.length ? n.erros : ['interrompido pelo usuário'];
+              break;
+            }
+            if (e instanceof SessaoExpiradaError) {
+              // Salva o ZIP com o que já baixou em vez de perder o lote todo.
+              sessaoExpirada = true;
+              interrompido = true;
+              n.erros = [...(n.erros || []), e.message];
+              break;
+            }
+            throw e;
+          }
+          const c = contagem();
+          onProgress && onProgress({ fase: 'baixando', rodada, pendentes: c.pendentes, feitas: c.feitas, total: notas.length, falhas: c.falhas, atual: n });
+          if (fila.length && !interrompido) {
+            // Depois de uma falha temporária, espaça mais a próxima nota.
+            await sleep(n._retentar ? Math.max(delayMs, 2500) : delayMs, signal);
+          }
+        }
+      }
+
+      const workers = [];
+      for (let i = 0; i < Math.max(1, concorrencia); i++) workers.push(worker());
+      await Promise.all(workers);
+    }
+
+    const processadas = notas.filter((n) => n._tentada);
+    for (const n of processadas) {
+      const xmlParaNome = n._xmlParaNome || n._xmlBuf;
+      if (!n.numero && xmlParaNome) n.numero = extrairNumeroDoXml(xmlParaNome);
+      const nomes = xmlParaNome ? extrairNomesDoXml(xmlParaNome) : { emitente: '', tomador: '' };
+      const pessoa = (tipoNotas === 'emitidas' ? nomes.tomador : nomes.emitente) || n.nome || n.cnpj || 'Sem nome';
+      const base = nomeBaseNota(pessoa, n.numero, n.chave);
+      if (n._xmlBuf) zip.file((separarPastas ? 'XML/' : '') + nomeUnico(base, 'xml'), n._xmlBuf);
+      if (n._pdfBuf) zip.file((separarPastas ? 'PDF/' : '') + nomeUnico(base, 'pdf'), n._pdfBuf);
+    }
     zip.file('resumo.csv', montarCsv(processadas));
 
-    onProgress && onProgress({ fase: 'compactando', feitas, total: notas.length, falhas });
+    const falhas = processadas.filter((n) => n.erros && n.erros.length).length;
+    onProgress && onProgress({ fase: 'compactando', feitas: processadas.length, total: notas.length, falhas });
     const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (meta) => {
-      onProgress && onProgress({ fase: 'compactando', percentual: meta.percent, feitas, total: notas.length, falhas });
+      onProgress && onProgress({ fase: 'compactando', percentual: meta.percent, feitas: processadas.length, total: notas.length, falhas });
     });
     const noPortal = processadas.reduce((t, n) => t + (n.xmlPortal ? 1 : 0) + (n.pdfPortal ? 1 : 0), 0);
-    return { blob, falhas, baixadas: feitas, interrompido, noPortal, motivos: resumirMotivos(processadas) };
+    // Libera os arquivos da memória; o ZIP já está montado.
+    for (const n of notas) { n._xmlBuf = null; n._pdfBuf = null; n._xmlParaNome = null; }
+    return { blob, falhas, baixadas: processadas.length, interrompido, sessaoExpirada, noPortal, retentadas, motivos: resumirMotivos(processadas) };
   }
 
   function resumirMotivos(notas) {

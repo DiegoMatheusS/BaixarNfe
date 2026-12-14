@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  if (window.top !== window) return; // dentro de iframe (lista aberta pelo painel): só o frame.js atua
+  if (window.top !== window) return; // dentro de iframe de terceiros: só o frame.js atua
   if (window.__nfseLoteCarregado) return;
   window.__nfseLoteCarregado = true;
 
@@ -363,14 +363,18 @@
         <h3>${r.interrompido ? 'ZIP salvo com o que já foi baixado' : 'Pronto! ZIP baixado'}</h3>
         <p><b>${r.baixadas - r.falhas}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
         ${r.noPortal ? `<p class="hint">${r.noPortal} arquivo(s) foram baixados direto pelo portal e estão na pasta de Downloads, fora do ZIP.</p>` : ''}
-        ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha.</b> Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
+        ${r.sessaoExpirada ? `<p class="hint">A sessão do Emissor Nacional expirou no meio do lote, então o ZIP foi salvo com o que já tinha baixado. Entre de novo e use “Tentar só as que falharam”.</p>` : ''}
+        ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha</b> (já tentei de novo automaticamente as que falharam por erro temporário). Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
       <footer class="two">
         <button class="btn ghost" id="novo">${ICON.back}Voltar ao início</button>
-        <button class="btn primary" id="denovo">${ICON.download}Baixar de novo</button>
-      </footer>`;
+        <button class="btn primary" id="denovo">${ICON.download}Baixar o ZIP de novo</button>
+      </footer>
+      ${r.falhas && r.falharam && r.falharam.length ? `<footer><button class="btn ghost" id="so-falhas">${ICON.download}Tentar só as ${r.falharam.length} que falharam</button></footer>` : ''}`;
     $('#novo').addEventListener('click', voltarAoInicio);
     $('#denovo').addEventListener('click', () => salvarBlob(r.blob, r.arquivo));
+    const soFalhas = $('#so-falhas');
+    if (soFalhas) soFalhas.addEventListener('click', () => baixar(r.falharam));
   }
 
   function renderVerificacao() {
@@ -391,24 +395,23 @@
           ? `<li>Clique em <b>Escolher certificado</b>.</li>
         <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
         <li>O download continua sozinho, nesta mesma aba.</li>`
-          : `<li>Clique em <b>Resolver aqui</b>. A lista do portal abre dentro do painel, já na nota.</li>
+          : `<li>Clique em <b>Abrir o portal e resolver</b>. A lista do portal abre numa nova aba, já na nota, e o download é clicado para você.</li>
         <li>Resolva o "Sou humano" que o portal mostrar. O arquivo vai para a sua pasta de Downloads.</li>
-        <li>A extensão percebe o download e segue sozinha para a próxima nota.</li>`}
+        <li>Quando o arquivo baixar, aquela aba fecha, você volta para cá e a extensão segue sozinha para a próxima nota.</li>`}
       </ol>
       ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
         ${cert
           ? `<button class="btn ghost" id="abrir-verif">Escolher certificado</button>
         <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>`
-          : `<button class="btn primary" id="abrir-verif">Resolver aqui</button>
+          : `<button class="btn primary" id="abrir-verif">Abrir o portal e resolver</button>
         <button class="btn ghost" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
-        <button class="btn link" id="nova-aba">Abrir o portal numa nova aba</button>
         <button class="btn link" id="continuar">Tentar de novo dentro do ZIP</button>
         <button class="btn link" id="pular">Pular esta nota</button>`}
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
     $('#abrir-verif').addEventListener('click', async () => {
-      if (!cert) return abrirPortalNoPainel(v);
+      if (!cert) return abrirPortalNovaAba(v);
       const b = $('#abrir-verif');
       b.disabled = true; b.textContent = 'Aguardando o certificado…';
       await pedirCertificado(true);
@@ -418,32 +421,27 @@
     if (!cert) {
       $('#ja-baixei').addEventListener('click', () => responderVerificacao('portal'));
       $('#pular').addEventListener('click', () => responderVerificacao('pular'));
-      $('#nova-aba').addEventListener('click', () => window.open(urlNotaNaLista(v.nota, arqDaUrl(v.url)) || v.url, '_blank'));
     }
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
 
   const arqDaUrl = (url) => (/DANFSe/i.test(url || '') ? 'pdf' : 'xml');
 
-  // Lista do portal dentro de uma janela do próprio painel (mesmo site do portal),
-  // para o hCaptcha do portal aparecer sem trocar de aba.
-  function abrirPortalNoPainel(v) {
-    fecharPortalNoPainel();
-    const url = urlNotaNaLista(v.nota, arqDaUrl(v.url));
-    if (!url) return window.open(v.url, '_blank');
-    const caixa = document.createElement('div');
-    caixa.className = 'portal-modal';
-    caixa.innerHTML = `<div class="portal-box">
-        <div class="portal-bar"><span>Resolva o "Sou humano" do portal. Quando o arquivo baixar, a extensão segue sozinha.</span>
-          <button class="btn ghost sm" data-a="ja">Já baixei</button><button class="icon-btn" data-a="fechar" title="Fechar">${ICON.close}</button></div>
-        <iframe src="${esc(url)}" title="Emissor Nacional"></iframe>
-      </div>`;
-    caixa.querySelector('[data-a="ja"]').addEventListener('click', () => { fecharPortalNoPainel(); responderVerificacao('portal'); });
-    caixa.querySelector('[data-a="fechar"]').addEventListener('click', fecharPortalNoPainel);
-    shadow.appendChild(caixa);
-  }
-  function fecharPortalNoPainel() {
-    shadow.querySelectorAll('.portal-modal').forEach((el) => el.remove());
+  // O portal não pode ser aberto dentro do painel: ele responde
+  // "frame-ancestors 'none'" e "X-Frame-Options: DENY", então o iframe só
+  // mostra "A conexão com www.nfse.gov.br foi recusada". Por isso a lista do
+  // portal abre numa nova aba, já na nota; quando o arquivo baixa, o service
+  // worker fecha aquela aba e volta o foco para esta.
+  function abrirPortalNovaAba(v) {
+    const url = urlNotaNaLista(v.nota, arqDaUrl(v.url)) || v.url;
+    const chave = v.nota && v.nota.chave;
+    try {
+      chrome.runtime.sendMessage({ tipo: 'abrir-portal', url, chave }, (r) => {
+        if (chrome.runtime.lastError || !r || !r.ok) window.open(url, '_blank');
+      });
+    } catch (_) {
+      window.open(url, '_blank');
+    }
   }
 
   // O service worker avisa quando um arquivo do portal foi baixado (com a chave no nome).
@@ -452,7 +450,6 @@
       const d = area === 'local' && mud.ultimoDownloadPortal && mud.ultimoDownloadPortal.newValue;
       const v = estado.verificacao;
       if (d && v && v.nota && d.chave === v.nota.chave && v.motivo !== 'certificado') {
-        fecharPortalNoPainel();
         responderVerificacao('portal');
       }
     });
@@ -467,7 +464,6 @@
   }
 
   function responderVerificacao(acao) {
-    fecharPortalNoPainel();
     const v = estado.verificacao;
     estado.verificacao = null;
     estado.etapa = 'baixando';
@@ -579,15 +575,17 @@
     return m ? Number(m[3] + m[2] + m[1]) : 0;
   }
 
-  async function baixar() {
-    const selecionadas = estado.notas.filter((n) => n._sel !== false);
+  async function baixar(lista) {
+    const selecionadas = Array.isArray(lista) && lista.length
+      ? lista
+      : estado.notas.filter((n) => n._sel !== false);
     await pedirCertificado();
     estado.controller = new AbortController();
     estado.etapa = 'baixando';
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
     render();
     try {
-      const { blob, falhas, baixadas, interrompido, noPortal, motivos } = await Core.gerarZip({
+      const { blob, falhas, baixadas, interrompido, sessaoExpirada, noPortal, retentadas, motivos } = await Core.gerarZip({
         notas: selecionadas,
         xml: estado.prefs.xml,
         pdf: estado.prefs.pdf,
@@ -597,17 +595,32 @@
         tipoNotas: estado.prefs.tipo,
         gerarPdfDoXml: window.NFSeDanfse ? (xml, op) => window.NFSeDanfse.gerar(xml, op) : null,
         baixarXmlApi: (chave) => new Promise((resolve) => {
+          let resolvido = false;
+          const terminar = (r) => { if (!resolvido) { resolvido = true; clearTimeout(limite); resolve(r); } };
+          // Se o service worker não responder, a nota entra na retentativa
+          // em vez de travar o lote esperando para sempre.
+          const limite = setTimeout(() => terminar({
+            ok: false,
+            transitorio: true,
+            erro: 'a API demorou demais para responder',
+          }), 180000);
           try {
             chrome.runtime.sendMessage({ tipo: 'xml-api', chave }, (r) => {
-              resolve(chrome.runtime.lastError ? { ok: false, erro: chrome.runtime.lastError.message } : r);
+              if (chrome.runtime.lastError) {
+                terminar({ ok: false, transitorio: true, erro: chrome.runtime.lastError.message });
+              } else {
+                terminar(r || { ok: false, transitorio: true, erro: 'a API não respondeu' });
+              }
             });
           } catch (e) {
-            resolve({ ok: false, erro: 'extensão foi atualizada; recarregue a página' });
+            terminar({ ok: false, erro: 'extensão foi atualizada; recarregue a página' });
           }
         }),
         onProgress: (p) => {
           if (p.fase === 'baixando') {
-            atualizarProgresso((p.feitas / p.total) * 95, `${p.feitas} de ${p.total} notas${p.falhas ? ` · ${p.falhas} com falha` : ''}`);
+            atualizarProgresso((p.feitas / p.total) * 95, `${p.feitas} de ${p.total} notas${p.pendentes ? ` · ${p.pendentes} para tentar de novo` : p.falhas ? ` · ${p.falhas} com falha` : ''}`);
+          } else if (p.fase === 'retentando') {
+            atualizarProgresso((p.feitas / p.total) * 95, `Tentando de novo ${p.pendentes} nota(s) que falharam…`);
           } else if (p.fase === 'compactando') {
             atualizarProgresso(95 + (p.percentual || 0) * 0.05, 'Gerando o arquivo ZIP…');
           }
@@ -616,7 +629,11 @@
       const fmt = formatoAtual();
       const arquivo = `NFSe_${estado.prefs.tipo}_${fmt === 'ambos' ? 'xml-pdf' : fmt}_${estado.inicio}_a_${estado.fim}.zip`;
       salvarBlob(blob, arquivo);
-      estado.resultado = { blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido, noPortal, motivos };
+      estado.resultado = {
+        blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido,
+        sessaoExpirada, noPortal, retentadas, motivos,
+        falharam: selecionadas.filter((n) => n.erros && n.erros.length),
+      };
       estado.etapa = 'concluido';
     } catch (e) {
       tratarErro(e);

@@ -84,14 +84,35 @@ async function gunzipB64(b64) {
 let sincronizando = null;
 
 async function adnBuscarLote(nsu) {
+  let ultimoErro = null;
   for (let tentativa = 0; tentativa < 4; tentativa++) {
     let r;
+    // Tempo limite por lote: sem isso, uma resposta travada segura a sincronização.
+    const ctrl = new AbortController();
+    let estourou = false;
+    const timer = setTimeout(() => { estourou = true; ctrl.abort(); }, 30000);
     try {
-      r = await fetch(`${ADN_BASE}${nsu}?lote=true`, { credentials: 'include', headers: { Accept: 'application/json' } });
+      r = await fetch(`${ADN_BASE}${nsu}?lote=true`, { credentials: 'include', headers: { Accept: 'application/json' }, signal: ctrl.signal });
     } catch (e) {
-      throw new Error(e && e.message === 'Failed to fetch' ? 'certificado não apresentado ao ADN' : String(e && e.message || e));
+      ultimoErro = estourou
+        ? new Error('tempo esgotado esperando o ADN (30s)')
+        : new Error(e && e.message === 'Failed to fetch' ? 'certificado não apresentado ao ADN' : String(e && e.message || e));
+      // Falha de rede/tempo esgotado pode passar; certificado não apresentado
+      // também ganha uma segunda chance, caso o Chrome ainda estivesse
+      // apresentando o certificado quando a sincronização começou.
+      if (tentativa < 3) {
+        await new Promise((res) => setTimeout(res, 1500 * (tentativa + 1)));
+        continue;
+      }
+      throw ultimoErro;
+    } finally {
+      clearTimeout(timer);
     }
-    if (r.status === 429 || r.status >= 500) { await new Promise((res) => setTimeout(res, 1500 * (tentativa + 1))); continue; }
+    if (r.status === 429 || r.status >= 500) {
+      ultimoErro = new Error(`ADN respondeu HTTP ${r.status}`);
+      if (tentativa < 3) await new Promise((res) => setTimeout(res, 1500 * (tentativa + 1)));
+      continue;
+    }
     let j = null;
     try { j = await r.json(); } catch (_) { /* sem JSON */ }
     if (r.status === 404 && j && /NENHUM/i.test(j.StatusProcessamento || '')) return { docs: [], fim: true };
@@ -104,7 +125,7 @@ async function adnBuscarLote(nsu) {
     const docs = (j && j.LoteDFe) || [];
     return { docs, fim: !docs.length || /NENHUM/i.test(j.StatusProcessamento || '') };
   }
-  throw new Error('ADN indisponível no momento (muitas tentativas)');
+  throw new Error(`ADN indisponível no momento (${ultimoErro ? ultimoErro.message : 'muitas tentativas'})`);
 }
 
 async function adnSincronizar() {

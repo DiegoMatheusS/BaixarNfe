@@ -1,7 +1,8 @@
 /*
- * Lista do portal aberta pela extensão (#nfse-nota=<chave>&arq=pdf|xml), dentro do painel
- * (iframe) ou numa aba: destaca a nota e clica no download dela, para o próprio portal
- * mostrar o hCaptcha. A pessoa resolve o captcha; a extensão nunca o resolve.
+ * Lista do portal aberta pela extensão numa nova aba (#nfse-nota=<chave>&arq=pdf|xml):
+ * destaca a nota e clica no download dela, para o próprio portal mostrar o hCaptcha.
+ * (Dentro do painel não dá: o portal bloqueia iframe com frame-ancestors 'none'.)
+ * A pessoa resolve o captcha; a extensão nunca o resolve.
  */
 (function () {
   'use strict';
@@ -9,7 +10,6 @@
   if (!m) return;
   const chave = m[1];
   const arq = m[2] || 'pdf';
-  const noPainel = window.top !== window;
 
   function aviso(texto) {
     const el = document.createElement('div');
@@ -35,7 +35,7 @@
     tr.scrollIntoView({ block: 'center' });
     const alvo = links.find((a) => (arq === 'pdf' ? /Download\/DANFSe\//i : /Download\/NFSe\//i).test(a.getAttribute('href') || ''));
     if (alvo) {
-      aviso(`NFS-e em Lote: resolva o "Sou humano" do portal para baixar o ${arq.toUpperCase()} desta nota.${noPainel ? '' : ' Depois volte para a aba anterior.'}`);
+      aviso(`NFS-e em Lote: resolva o "Sou humano" do portal para baixar o ${arq.toUpperCase()} desta nota. Depois do download, esta aba fecha e você volta para o painel.`);
       // Clique comum no link do próprio portal: é o portal que abre o captcha.
       setTimeout(() => alvo.click(), 400);
     } else {
