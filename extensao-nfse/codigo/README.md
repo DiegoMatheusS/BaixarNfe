@@ -10,7 +10,7 @@ Extensão para Chrome (Manifest V3) que baixa em lote, num único ZIP, os **XMLs
 2. Um botão **Baixar em lote** aparece no canto da tela e abre um painel lateral.
 3. Escolhe **Recebidas** ou **Emitidas**, o período e os arquivos (XML, PDF).
 4. A extensão lista as notas (dividindo períodos > 30 dias e seguindo a paginação), mostra a contagem e o valor total, e o usuário pode desmarcar notas.
-5. Baixa XML (`/Notas/Download/NFSe/{chave}`) e PDF (`/Notas/Download/DANFSe/{chave}`) de cada nota e gera `NFSe_<tipo>_<inicio>_a_<fim>.zip` com as pastas `XML/`, `PDF/` e um `resumo.csv`.
+5. Baixa XML (`/Notas/Download/NFSe/{chave}`) e PDF (`/Notas/Download/DANFSe/{chave}`) de cada nota e gera `NFSe_<tipo>_<inicio>_a_<fim>.zip` com as pastas `XML/`, `PDF/` e um `resumo.csv`. Erros temporários (rede, tempo esgotado, HTTP 429/5xx) são repetidos com espera crescente e, no fim do lote, as notas que falharam por esse motivo entram numa rodada de retentativas só com a parte que faltou (XML ou PDF), sem refazer o que já baixou e sem cair no captcha do portal antes da última rodada. Se ainda sobrar falha, a tela final tem “Tentar só as que falharam”.
 
 Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a terceiros.
 
@@ -28,7 +28,7 @@ Tudo roda dentro da página do portal (mesma origem). Nenhum dado é enviado a t
 | `lib/qrcode.js` | [qrcode-generator 2.0.4](https://github.com/kazuhikoarase/qrcode-generator) (MIT) |
 | `lib/municipios.js` | Nomes dos municípios do IBGE, do pacote `@br-geo-kit/ibge` (MIT) |
 | `src/adn.js` | Distribuição de documentos do ADN por NSU (sincronização incremental, IndexedDB) |
-| `src/frame.js` | Lista do portal aberta no painel: destaca a nota e abre o download para o captcha do portal |
+| `src/frame.js` | Lista do portal aberta numa nova aba (o portal bloqueia iframe): destaca a nota e clica no download para o captcha; ao baixar, a aba fecha e o foco volta ao painel |
 | `src/danfse.js` | DANFSe v2.0 (NT 008/2026) a partir do XML; posições adaptadas do template MIT de `nfse-nacional/danfse-php` |
 | `../index.html` | Página de apresentação e download em procurandodanfe.com.br/extensao-nfse/ |
 | `build.sh` | Gera `../nfse-em-lote.zip`, o arquivo baixado pela página |
