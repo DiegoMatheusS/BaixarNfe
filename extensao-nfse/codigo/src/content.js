@@ -174,6 +174,7 @@
       baixando: renderProgresso,
       concluido: renderConcluido,
       verificacao: renderVerificacao,
+      fimfila: renderFimFila,
       erro: renderErro,
     }[estado.etapa];
     r();
@@ -361,8 +362,9 @@
       <div class="empty">
         <div class="empty-icon ok">${ICON.check}</div>
         <h3>${r.interrompido ? 'ZIP salvo com o que já foi baixado' : 'Pronto! ZIP baixado'}</h3>
-        <p><b>${r.baixadas - r.falhas}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
+        <p><b>${r.baixadas - r.falhas - new Set(r.pendentesPortal.map((x) => x.chave)).size}</b> de <b>${r.total}</b> notas baixadas com sucesso.<br><span class="muted">${esc(r.arquivo)}</span></p>
         ${r.noPortal ? `<p class="hint">${r.noPortal} arquivo(s) foram baixados direto pelo portal e estão na pasta de Downloads, fora do ZIP.</p>` : ''}
+        ${r.pendentesPortal.length ? `<div class="alert">${ICON.alert}<div><b>${r.pendentesPortal.length} arquivo(s) só existem no portal</b> (notas de sistema municipal próprio), que pede um captcha para cada um. Eles não entraram no ZIP. Clique abaixo: esta mesma aba vai para a lista do portal, você resolve o "Sou humano" e a extensão segue para o próximo.</div></div>` : ''}
         ${r.sessaoExpirada ? `<p class="hint">A sessão do Emissor Nacional expirou no meio do lote, então o ZIP foi salvo com o que já tinha baixado. Entre de novo e use “Tentar só as que falharam”.</p>` : ''}
         ${r.falhas ? `<div class="alert">${ICON.alert}<div><b>${r.falhas} nota(s) com falha</b> (já tentei de novo automaticamente as que falharam por erro temporário). Motivos:<ul class="motivos">${r.motivos.slice(0, 4).map(([m, n]) => `<li>${esc(m)} <b>(${n}x)</b></li>`).join('')}</ul>Detalhes por nota no <b>resumo.csv</b> dentro do ZIP.</div></div>` : ''}
       </div>
@@ -370,9 +372,12 @@
         <button class="btn ghost" id="novo">${ICON.back}Voltar ao início</button>
         <button class="btn primary" id="denovo">${ICON.download}Baixar o ZIP de novo</button>
       </footer>
+      ${r.pendentesPortal.length ? `<footer><button class="btn primary" id="fila-portal">Baixar os ${r.pendentesPortal.length} no portal (nesta aba)</button></footer>` : ''}
       ${r.falhas && r.falharam && r.falharam.length ? `<footer><button class="btn ghost" id="so-falhas">${ICON.download}Tentar só as ${r.falharam.length} que falharam</button></footer>` : ''}`;
     $('#novo').addEventListener('click', voltarAoInicio);
     $('#denovo').addEventListener('click', () => salvarBlob(r.blob, r.arquivo));
+    const filaBtn = $('#fila-portal');
+    if (filaBtn) filaBtn.addEventListener('click', () => iniciarFilaPortal(r.pendentesPortal));
     const soFalhas = $('#so-falhas');
     if (soFalhas) soFalhas.addEventListener('click', () => baixar(r.falharam));
   }
@@ -383,85 +388,71 @@
 
   function renderVerificacao() {
     const v = estado.verificacao || {};
-    const cert = v.motivo === 'certificado';
     body.innerHTML = `
       ${stepper(2)}
       <div class="empty">
         <div class="empty-icon warn">${ICON.alert}</div>
-        <h3>${cert ? 'Escolha o certificado digital' : 'O portal pediu uma verificação'}</h3>
-        <p>${cert
-          ? 'Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela.'
-          : 'Esta nota não veio pela API oficial (por exemplo, nota emitida pelo sistema próprio da prefeitura). Por isso ela precisa ser baixada no portal, que pede um <b>hCaptcha</b>. A extensão não resolve o captcha por você.'} O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
-        ${!cert && v.nota ? `<p class="hint"><b>${esc(v.nota.nome || v.nota.cnpj || '')}</b>${v.nota.valor != null ? ` · ${esc(Number(v.nota.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))}` : ''}${v.nota.data ? ` · ${esc(v.nota.data)}` : ''}</p>` : ''}
+        <h3>Escolha o certificado digital</h3>
+        <p>Os XMLs vêm da <b>API oficial do Sistema Nacional</b>, que usa o seu certificado digital (sem captcha). O Chrome ainda não apresentou o certificado para ela. O download está pausado em <b>${v.feitas || 0} de ${v.total || 0}</b> notas e continua de onde parou.</p>
       </div>
       <ol class="passos">
-        ${cert
-          ? `<li>Clique em <b>Escolher certificado</b>.</li>
+        <li>Clique em <b>Escolher certificado</b>.</li>
         <li>Na janela do Chrome, selecione o <b>certificado da empresa</b> e clique em OK.</li>
-        <li>O download continua sozinho, nesta mesma aba.</li>`
-          : `<li>Clique em <b>Abrir o portal e resolver</b>. A lista do portal abre numa nova aba, já na nota, e o download é clicado para você.</li>
-        <li>Resolva o "Sou humano" que o portal mostrar. O arquivo vai para a sua pasta de Downloads.</li>
-        <li>Quando o arquivo baixar, aquela aba fecha, você volta para cá e a extensão segue sozinha para a próxima nota.</li>`}
+        <li>O download continua sozinho, nesta mesma aba.</li>
       </ol>
-      ${v.detalhe ? `<p class="hint">${cert ? 'Detalhe técnico' : 'Por que não veio pela API'}: ${esc(v.detalhe)}</p>` : ''}
+      ${v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
-        ${cert
-          ? `<button class="btn ghost" id="abrir-verif">Escolher certificado</button>
-        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
-        <button class="btn link" id="cert-aba">Não apareceu? Abrir o servidor numa nova aba</button>`
-          : `<button class="btn primary" id="abrir-verif">Abrir o portal e resolver</button>
-        <button class="btn ghost" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
-        <button class="btn link" id="continuar">Tentar de novo dentro do ZIP</button>
-        <button class="btn link" id="pular">Pular esta nota</button>`}
+        <button class="btn primary" id="abrir-verif">Escolher certificado</button>
+        <button class="btn ghost" id="continuar">${ICON.download}Continuar download</button>
         <button class="btn link" id="parar">Parar e salvar o que já baixou</button>
       </footer>`;
     $('#abrir-verif').addEventListener('click', async () => {
-      if (!cert) return abrirPortalNovaAba(v);
       const b = $('#abrir-verif');
       b.disabled = true; b.textContent = 'Aguardando o certificado…';
       await pedirCertificado(true);
       responderVerificacao('continuar');
     });
     $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
-    if (cert) {
-      $('#cert-aba').addEventListener('click', () => window.open(/^https:\/\/(sefin|adn)\.nfse\.gov\.br\//.test(v.url || '') ? v.url : 'https://adn.nfse.gov.br/contribuintes/DFe/0', '_blank'));
-    }
-    if (!cert) {
-      $('#ja-baixei').addEventListener('click', () => responderVerificacao('portal'));
-      $('#pular').addEventListener('click', () => responderVerificacao('pular'));
-    }
     $('#parar').addEventListener('click', () => responderVerificacao('parar'));
   }
 
-  const arqDaUrl = (url) => (/DANFSe/i.test(url || '') ? 'pdf' : 'xml');
-
-  // O portal não pode ser aberto dentro do painel: ele responde
-  // "frame-ancestors 'none'" e "X-Frame-Options: DENY", então o iframe só
-  // mostra "A conexão com www.nfse.gov.br foi recusada". Por isso a lista do
-  // portal abre numa nova aba, já na nota; quando o arquivo baixa, o service
-  // worker fecha aquela aba e volta o foco para esta.
-  function abrirPortalNovaAba(v) {
-    const url = urlNotaNaLista(v.nota, arqDaUrl(v.url)) || v.url;
-    const chave = v.nota && v.nota.chave;
-    try {
-      chrome.runtime.sendMessage({ tipo: 'abrir-portal', url, chave }, (r) => {
-        if (chrome.runtime.lastError || !r || !r.ok) window.open(url, '_blank');
-      });
-    } catch (_) {
-      window.open(url, '_blank');
-    }
+  // O portal não pode ser aberto dentro do painel (frame-ancestors 'none'), e a
+  // extensão não abre outra aba: as notas que só existem no portal viram uma fila
+  // no fim do lote, resolvida nesta mesma aba (a aba vai para a lista do portal,
+  // o download é clicado e o captcha é do próprio portal). Veja frame.js.
+  function iniciarFilaPortal(pendentes) {
+    const itens = (pendentes || []).map((p) => ({ ...p, url: urlNotaNaLista(p, p.arq) })).filter((p) => p.url);
+    if (!itens.length) return;
+    chrome.storage.local.set({ filaPortal: { itens, total: itens.length, t: Date.now() } }, () => {
+      location.href = itens[0].url;
+      if (location.href.split('#')[0] === itens[0].url.split('#')[0]) location.reload();
+    });
   }
 
-  // O service worker avisa quando um arquivo do portal foi baixado (com a chave no nome).
-  try {
-    chrome.storage.onChanged.addListener((mud, area) => {
-      const d = area === 'local' && mud.ultimoDownloadPortal && mud.ultimoDownloadPortal.newValue;
-      const v = estado.verificacao;
-      if (d && v && v.nota && d.chave === v.nota.chave && v.motivo !== 'certificado') {
-        responderVerificacao('portal');
-      }
-    });
-  } catch (_) { /* sem storage */ }
+  // Terminada a fila (frame.js), o painel reabre aqui com o resumo.
+  function mostrarFimDaFila() {
+    try {
+      chrome.storage.local.get('portalFim', ({ portalFim }) => {
+        if (!portalFim || Date.now() - portalFim.t > 10 * 60 * 1000) return;
+        chrome.storage.local.remove('portalFim');
+        estado.fimFila = portalFim;
+        estado.etapa = 'fimfila';
+        abrir();
+      });
+    } catch (_) { /* sem storage */ }
+  }
+
+  function renderFimFila() {
+    const f = estado.fimFila || { feitos: 0, total: 0 };
+    body.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon ok">${ICON.check}</div>
+        <h3>Notas do portal concluídas</h3>
+        <p><b>${f.feitos}</b> de <b>${f.total}</b> arquivo(s) baixados direto pelo portal. Eles estão na pasta de Downloads, fora do ZIP, com o nome "Fornecedor - NFSe número".</p>
+      </div>
+      <footer><button class="btn primary" id="novo">${ICON.back}Voltar ao início</button></footer>`;
+    $('#novo').addEventListener('click', voltarAoInicio);
+  }
 
   function aguardarVerificacao(info) {
     return new Promise((resolve) => {
@@ -593,13 +584,14 @@
     estado.progresso = { valor: 0, texto: `0 de ${selecionadas.length} notas` };
     render();
     try {
-      const { blob, falhas, baixadas, interrompido, sessaoExpirada, noPortal, retentadas, motivos } = await Core.gerarZip({
+      const { blob, pendentesPortal, falhas, baixadas, interrompido, sessaoExpirada, noPortal, retentadas, motivos } = await Core.gerarZip({
         notas: selecionadas,
         xml: estado.prefs.xml,
         pdf: estado.prefs.pdf,
         separarPastas: estado.prefs.pastas && estado.prefs.xml && estado.prefs.pdf,
         signal: estado.controller.signal,
         aguardarVerificacao,
+        adiarCaptcha: true,
         tipoNotas: estado.prefs.tipo,
         gerarPdfDoXml: window.NFSeDanfse ? (xml, op) => window.NFSeDanfse.gerar(xml, op) : null,
         baixarXmlApi: (chave) => new Promise((resolve) => {
@@ -638,7 +630,7 @@
       const arquivo = `NFSe_${estado.prefs.tipo}_${fmt === 'ambos' ? 'xml-pdf' : fmt}_${estado.inicio}_a_${estado.fim}.zip`;
       salvarBlob(blob, arquivo);
       estado.resultado = {
-        blob, arquivo, falhas, total: selecionadas.length, baixadas, interrompido,
+        blob, arquivo, pendentesPortal: pendentesPortal || [], falhas, total: selecionadas.length, baixadas, interrompido,
         sessaoExpirada, noPortal, retentadas, motivos,
         falharam: selecionadas.filter((n) => n.erros && n.erros.length),
       };
@@ -746,6 +738,7 @@
     }
   });
 
+  mostrarFimDaFila();
   carregarPrefs().then(() => {
     // Abre automaticamente se a URL tiver #nfse-lote (atalho usado pelo popup)
     if (location.hash === '#nfse-lote') abrir();

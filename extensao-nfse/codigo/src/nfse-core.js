@@ -27,6 +27,16 @@
 
   // A pessoa baixou o arquivo direto no portal (resolvendo o captcha lá);
   // ele não entra no ZIP, mas não conta como falha.
+  // A nota só existe no portal e o portal pediu hCaptcha: ela fica para o fim do
+  // lote (na mesma aba), sem parar o resto do download.
+  class PendenteNoPortalError extends Error {
+    constructor(url) {
+      super('precisa ser baixada no portal (hCaptcha)');
+      this.name = 'PendenteNoPortalError';
+      this.url = url;
+    }
+  }
+
   class BaixadoNoPortalError extends Error {
     constructor() {
       super('baixado direto no portal');
@@ -441,8 +451,8 @@
     const linhas = notas.map((n) => [
       n.dataEmissao, n.numero || '', n.cnpj, n.nome, n.competencia, n.municipio,
       n.valor != null ? n.valor.toFixed(2).replace('.', ',') : '',
-      n.situacao, n.chave, n.xmlOk ? 'ok' : n.xmlPortal ? 'baixado no portal' : (n.querXml ? 'falhou' : '-'),
-      n.pdfOk ? (n.pdfGerado ? 'gerado do XML' : 'ok') : n.pdfPortal ? 'baixado no portal' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
+      n.situacao, n.chave, n.xmlOk ? 'ok' : n.xmlPortal ? 'baixado no portal' : n.xmlPendente ? 'pendente no portal' : (n.querXml ? 'falhou' : '-'),
+      n.pdfOk ? (n.pdfGerado ? 'gerado do XML' : 'ok') : n.pdfPortal ? 'baixado no portal' : n.pdfPendente ? 'pendente no portal' : (n.querPdf ? 'falhou' : '-'), (n.erros || []).join(' | '),
     ].map(csvEscape).join(';'));
     // BOM para o Excel abrir acentos corretamente
     return '﻿' + [cab.join(';'), ...linhas].join('\r\n');
@@ -457,7 +467,7 @@
    * que faltou (XML ou PDF), e o que já baixou fica guardado. Só na última
    * rodada é que uma nota que a API não entregou cai para o portal (captcha).
    */
-  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, gerarPdfDoXml, tipoNotas = 'recebidas', rodadas = 3 }) {
+  async function gerarZip({ notas, xml = true, pdf = true, concorrencia = 1, delayMs = 700, separarPastas = true, signal, onProgress, aguardarVerificacao, baixarXmlApi, gerarPdfDoXml, tipoNotas = 'recebidas', rodadas = 3, adiarCaptcha = false }) {
     const JSZipImpl = root.JSZip;
     const zip = new JSZipImpl();
     const usados = new Set();
@@ -482,6 +492,8 @@
       n.pdfOk = false;
       n.xmlPortal = false;
       n.pdfPortal = false;
+      n.xmlPendente = false;
+      n.pdfPendente = false;
       n.pdfGerado = false;
       n._xmlBuf = null;
       n._pdfBuf = null;
@@ -491,8 +503,8 @@
       n._retentar = false;
     }
 
-    const faltaXml = (n) => xml && !n.xmlOk && !n.xmlPortal;
-    const faltaPdf = (n) => pdf && !n.pdfOk && !n.pdfPortal;
+    const faltaXml = (n) => xml && !n.xmlOk && !n.xmlPortal && !n.xmlPendente;
+    const faltaPdf = (n) => pdf && !n.pdfOk && !n.pdfPortal && !n.pdfPendente;
     const contagem = () => ({
       feitas: notas.filter((n) => n._tentada && !n._retentar).length,
       falhas: notas.filter((n) => n.erros && n.erros.length).length,
@@ -528,6 +540,7 @@
           }
           return await baixarArquivo(url, tipo, signal);
         } catch (e) {
+          if (adiarCaptcha && e instanceof VerificacaoError) throw new PendenteNoPortalError(e.url || url);
           if (!(e instanceof VerificacaoError || e instanceof CertificadoError) || !aguardarVerificacao) throw e;
           const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe || nota._erroApi || nota._erroGeracaoPdf || '', nota, feitas: contagem().feitas, total: notas.length });
           if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
@@ -578,7 +591,7 @@
       try {
         return { buf: await baixarComVerificacao(url, 'pdf', n, ultimaRodada), xml };
       } catch (e) {
-        if (n._erroGeracaoPdf && !(e instanceof BaixadoNoPortalError) &&
+        if (n._erroGeracaoPdf && !(e instanceof BaixadoNoPortalError) && !(e instanceof PendenteNoPortalError) &&
             !(e instanceof SessaoExpiradaError) && !(e instanceof CanceladoError)) {
           const msg = `gerar o PDF do XML falhou (${n._erroGeracaoPdf}) | portal: ${e.message}`;
           throw ehTransitorio(e) ? erroTransitorio(msg) : new Error(msg);
@@ -600,6 +613,7 @@
           n.xmlOk = true;
         } catch (e) {
           if (e instanceof BaixadoNoPortalError) n.xmlPortal = true;
+          else if (e instanceof PendenteNoPortalError) { n.xmlPendente = true; puladoNoCaptcha = true; }
           else if (interrompido || e instanceof SessaoExpiradaError) throw e;
           else if (e instanceof CanceladoError) throw e;
           else {
@@ -611,6 +625,9 @@
           }
         }
       }
+
+      // Sem o XML (pendente no portal) o PDF também precisa do portal: fica na fila do fim.
+      if (n.xmlPendente && pdf && !n.pdfOk && !n.pdfPortal) n.pdfPendente = true;
 
       // Se o XML falhou por erro temporário e ainda há rodada, o PDF espera a
       // próxima: buscar o XML de novo agora (ou cair no captcha) só repetiria
@@ -624,6 +641,7 @@
           n.pdfOk = true;
         } catch (e) {
           if (e instanceof BaixadoNoPortalError) n.pdfPortal = true;
+          else if (e instanceof PendenteNoPortalError) n.pdfPendente = true;
           else if (interrompido || e instanceof SessaoExpiradaError) throw e;
           else if (e instanceof CanceladoError) throw e;
           else { falhasNota.push(`PDF: ${e.message}`); if (ehTransitorio(e)) houveTransitorio = true; }
@@ -709,7 +727,16 @@
     const noPortal = processadas.reduce((t, n) => t + (n.xmlPortal ? 1 : 0) + (n.pdfPortal ? 1 : 0), 0);
     // Libera os arquivos da memória; o ZIP já está montado.
     for (const n of notas) { n._xmlBuf = null; n._pdfBuf = null; n._xmlParaNome = null; }
-    return { blob, falhas, baixadas: processadas.length, interrompido, sessaoExpirada, noPortal, retentadas, motivos: resumirMotivos(processadas) };
+    // Notas que só existem no portal: uma entrada por arquivo, para a fila do fim do lote.
+    const pendentesPortal = [];
+    for (const n of processadas) {
+      for (const arq of ['xml', 'pdf']) {
+        if (arq === 'xml' ? n.xmlPendente : n.pdfPendente) {
+          pendentesPortal.push({ chave: n.chave, arq, nome: n.nome || n.cnpj || '', dataEmissao: n.dataEmissao || '', valor: n.valor != null ? n.valor : null });
+        }
+      }
+    }
+    return { blob, pendentesPortal, falhas, baixadas: processadas.length, interrompido, sessaoExpirada, noPortal, retentadas, motivos: resumirMotivos(processadas) };
   }
 
   function resumirMotivos(notas) {
@@ -721,6 +748,7 @@
   root.NFSeCore = {
     VerificacaoError,
     BaixadoNoPortalError,
+    PendenteNoPortalError,
     CertificadoError,
     BASE,
     SessaoExpiradaError,
