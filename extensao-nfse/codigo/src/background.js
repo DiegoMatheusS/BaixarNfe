@@ -209,47 +209,15 @@ chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
   const m = base.match(/^(\d{50})\.(pdf|xml)$/i);
   if (!m || !/nfse\.gov\.br/i.test(origem)) return false;
   const [, chave, ext] = m;
-  chrome.storage.local.get(['nomesDownload', 'aguardandoPortal']).then(({ nomesDownload = {}, aguardandoPortal }) => {
+  chrome.storage.local.get(['nomesDownload']).then(({ nomesDownload = {} }) => {
     const nome = nomesDownload[chave] || `NFSe ${numeroDaChave(chave)}`;
     chrome.storage.local.set({ ultimoDownloadPortal: { chave, ext: ext.toLowerCase(), t: Date.now() } });
     suggest({ filename: `${nome}.${ext.toLowerCase()}`, conflictAction: 'uniquify' });
-    // Se o download veio da aba que a extensão abriu para o captcha, fecha
-    // aquela aba e devolve o foco para a aba do painel.
-    if (aguardandoPortal && aguardandoPortal.chave === chave &&
-        aguardandoPortal.tabId != null && item.tabId === aguardandoPortal.tabId) {
-      chrome.storage.local.remove('aguardandoPortal');
-      setTimeout(() => {
-        try { chrome.tabs.remove(aguardandoPortal.tabId, () => void chrome.runtime.lastError); } catch (_) { /* aba já fechada */ }
-        if (aguardandoPortal.origemTabId != null) {
-          try { chrome.tabs.update(aguardandoPortal.origemTabId, { active: true }, () => void chrome.runtime.lastError); } catch (_) { /* ignora */ }
-        }
-        if (aguardandoPortal.origemWindowId != null) {
-          try { chrome.windows.update(aguardandoPortal.origemWindowId, { focused: true }, () => void chrome.runtime.lastError); } catch (_) { /* ignora */ }
-        }
-      }, 1500);
-    }
   }, () => suggest());
   return true; // sugestão assíncrona
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg && msg.tipo === 'abrir-portal' && typeof msg.url === 'string' &&
-      /^https:\/\/www\.nfse\.gov\.br\/EmissorNacional\//.test(msg.url)) {
-    chrome.tabs.create({ url: msg.url, active: true }, (tab) => {
-      if (chrome.runtime.lastError || !tab) { reply({ ok: false }); return; }
-      chrome.storage.local.set({
-        aguardandoPortal: {
-          chave: typeof msg.chave === 'string' ? msg.chave : '',
-          tabId: tab.id,
-          origemTabId: sender && sender.tab ? sender.tab.id : null,
-          origemWindowId: sender && sender.tab ? sender.tab.windowId : null,
-          t: Date.now(),
-        },
-      });
-      reply({ ok: true });
-    });
-    return true;
-  }
   if (msg && msg.tipo === 'adn-listar') {
     adnListar({ inicio: msg.inicio, fim: msg.fim, tipo: msg.tipoNotas, outros: msg.outros }).then(reply, (e) => reply({ ok: false, erro: String(e && e.message || e) }));
     return true;
