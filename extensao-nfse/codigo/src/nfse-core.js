@@ -507,6 +507,7 @@
           if (tipo === 'xml' && baixarXmlApi) {
             checarCancelado(signal);
             const r = await baixarXmlApi(nota.chave);
+            nota._erroApi = (r && !r.ok && r.erro) || '';
             if (r && r.ok && typeof r.xml === 'string' && r.xml.trimStart().startsWith('<')) {
               return new TextEncoder().encode(r.xml).buffer;
             }
@@ -528,7 +529,7 @@
           return await baixarArquivo(url, tipo, signal);
         } catch (e) {
           if (!(e instanceof VerificacaoError || e instanceof CertificadoError) || !aguardarVerificacao) throw e;
-          const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe, nota, feitas: contagem().feitas, total: notas.length });
+          const acao = await aguardarVerificacao({ motivo: e instanceof CertificadoError ? 'certificado' : 'captcha', url: e.url || url, detalhe: e.detalhe || nota._erroApi || nota._erroGeracaoPdf || '', nota, feitas: contagem().feitas, total: notas.length });
           if (acao === 'parar') { interrompido = true; throw new CanceladoError(); }
           if (acao === 'portal') throw new BaixadoNoPortalError();
           if (acao === 'pular') throw new Error('pulado (o portal pediu captcha)');
@@ -545,6 +546,7 @@
         if (!xml && baixarXmlApi) {
           checarCancelado(signal);
           const r = await baixarXmlApi(n.chave);
+          n._erroApi = (r && !r.ok && r.erro) || '';
           if (r && r.ok && typeof r.xml === 'string' && r.xml.trimStart().startsWith('<')) {
             xml = new TextEncoder().encode(r.xml).buffer;
           } else if (r && r.semCertificado && aguardarVerificacao) {
@@ -567,8 +569,9 @@
             n._erroGeracaoPdf = '';
             return { buf, xml };
           } catch (e) {
-            // XML fora do padrão nacional: guarda o motivo e tenta o portal.
+            // Com o XML em mãos, o portal e o captcha não resolvem: o erro aparece no resumo.
             n._erroGeracaoPdf = (e && e.message) || String(e);
+            throw new Error(`não foi possível gerar o PDF do XML (${n._erroGeracaoPdf})`);
           }
         }
       }

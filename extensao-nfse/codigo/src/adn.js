@@ -96,7 +96,7 @@ async function adnBuscarLote(nsu) {
     } catch (e) {
       ultimoErro = estourou
         ? new Error('tempo esgotado esperando o ADN (30s)')
-        : new Error(e && e.message === 'Failed to fetch' ? 'certificado não apresentado ao ADN' : String(e && e.message || e));
+        : new Error(e && e.message === 'Failed to fetch' ? 'certificado não apresentado ao ADN (ou ADN fora do ar)' : String(e && e.message || e));
       // Falha de rede/tempo esgotado pode passar; certificado não apresentado
       // também ganha uma segunda chance, caso o Chrome ainda estivesse
       // apresentando o certificado quando a sincronização começou.
@@ -206,6 +206,11 @@ async function adnListar({ inicio, fim, tipo, cnpjProprio, outros }) {
       situacao: substituida.has(d.chave) ? 'Substituída' : cancelada.has(d.chave) ? 'Cancelada' : 'Gerada',
     }));
   return { ok: true, notas, proprio, total: docs.length, novos: sync.novos };
+}
+
+async function adnStatus() {
+  const notas = await tx('docs', 'readonly', (s) => pedido(s.count()));
+  return { notas, ultimoNSU: Number(await metaGet('ultimoNSU')) || 0 };
 }
 
 async function adnXml(chave) {

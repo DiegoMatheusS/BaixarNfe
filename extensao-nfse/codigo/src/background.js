@@ -145,6 +145,7 @@ async function baixarXmlApi(chave) {
   // certificado não adianta sincronizar de novo (o ADN pede o mesmo), e uma
   // sincronização que acabou de falhar não é repetida a cada nota do lote.
   let doAdn = await adnXml(chave);
+  let adnSemCertificado = false;
   if (!doAdn && !semCertificado) {
     try {
       const ultima = Date.parse((await metaGet('ultimaSincronizacao')) || 0) || 0;
@@ -156,15 +157,24 @@ async function baixarXmlApi(chave) {
       }
     } catch (e) {
       tentativas.push(`adn.nfse.gov.br: ${e.message || e}`);
+      // Sem certificado para o ADN: a nota não pode cair no captcha por isso.
+      // O painel pede o certificado (o Chrome pergunta uma vez por servidor).
+      if (/certificado não apresentado/i.test(e.message || '')) adnSemCertificado = true;
       if (/HTTP (429|5\d\d)|tempo esgotado|indisponível/i.test(e.message || '')) transitorio = true;
+    }
+    if (!doAdn && !adnSemCertificado) {
+      try {
+        const st = await adnStatus();
+        tentativas.push(`adn.nfse.gov.br: ${st.notas} nota(s) sincronizada(s) até o NSU ${st.ultimoNSU}, e esta não está entre elas`);
+      } catch (_) { /* sem diagnóstico do ADN */ }
     }
   }
   if (doAdn) return { ok: true, xml: doAdn, fonte: 'adn' };
   return {
     ok: false,
     erro: tentativas.join(' | '),
-    // Um erro do ADN não cancela o diagnóstico de certificado da SEFIN.
-    semCertificado,
+    url: adnSemCertificado && !semCertificado ? 'https://adn.nfse.gov.br/contribuintes/DFe/0' : undefined,
+    semCertificado: semCertificado || adnSemCertificado,
     naoEncontrada: naoEncontrada && !transitorio,
     transitorio: transitorio && !semCertificado,
   };

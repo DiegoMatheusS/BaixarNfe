@@ -110,7 +110,7 @@
     <div class="overlay" hidden></div>
     <aside class="panel" hidden role="dialog" aria-label="Baixar NFS-e em lote">
       <header>
-        <div class="brand"><div class="logo">${ICON.box}</div><div><strong>NFS-e em Lote</strong><small>Emissor Nacional</small></div></div>
+        <div class="brand"><div class="logo">${ICON.box}</div><div><strong>NFS-e em Lote</strong><small>Emissor Nacional · v${versaoExtensao()}</small></div></div>
         <button class="icon-btn fechar" title="Fechar">${ICON.close}</button>
       </header>
       <div class="body"></div>
@@ -377,6 +377,10 @@
     if (soFalhas) soFalhas.addEventListener('click', () => baixar(r.falharam));
   }
 
+  function versaoExtensao() {
+    try { return chrome.runtime.getManifest().version; } catch (_) { return '?'; }
+  }
+
   function renderVerificacao() {
     const v = estado.verificacao || {};
     const cert = v.motivo === 'certificado';
@@ -399,11 +403,12 @@
         <li>Resolva o "Sou humano" que o portal mostrar. O arquivo vai para a sua pasta de Downloads.</li>
         <li>Quando o arquivo baixar, aquela aba fecha, você volta para cá e a extensão segue sozinha para a próxima nota.</li>`}
       </ol>
-      ${cert && v.detalhe ? `<p class="hint">Detalhe técnico: ${esc(v.detalhe)}</p>` : ''}
+      ${v.detalhe ? `<p class="hint">${cert ? 'Detalhe técnico' : 'Por que não veio pela API'}: ${esc(v.detalhe)}</p>` : ''}
       <footer class="col">
         ${cert
           ? `<button class="btn ghost" id="abrir-verif">Escolher certificado</button>
-        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>`
+        <button class="btn primary" id="continuar">${ICON.download}Continuar download</button>
+        <button class="btn link" id="cert-aba">Não apareceu? Abrir o servidor numa nova aba</button>`
           : `<button class="btn primary" id="abrir-verif">Abrir o portal e resolver</button>
         <button class="btn ghost" id="ja-baixei">${ICON.download}Já baixei, próxima nota</button>
         <button class="btn link" id="continuar">Tentar de novo dentro do ZIP</button>
@@ -418,6 +423,9 @@
       responderVerificacao('continuar');
     });
     $('#continuar').addEventListener('click', () => responderVerificacao('continuar'));
+    if (cert) {
+      $('#cert-aba').addEventListener('click', () => window.open(/^https:\/\/(sefin|adn)\.nfse\.gov\.br\//.test(v.url || '') ? v.url : 'https://adn.nfse.gov.br/contribuintes/DFe/0', '_blank'));
+    }
     if (!cert) {
       $('#ja-baixei').addEventListener('click', () => responderVerificacao('portal'));
       $('#pular').addEventListener('click', () => responderVerificacao('pular'));
