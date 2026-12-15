@@ -14,6 +14,10 @@
   padding-left: max(24px, calc(50vw - 600px));
   padding-right: max(24px, calc(50vw - 600px));
 }
+/* No celular, mesma altura do cabeçalho da página inicial. */
+@media (max-width: 720px) {
+  .content-page .site-header { height: 66px; }
+}
 .content-page .site-header nav {
   align-items: center;
   display: flex;

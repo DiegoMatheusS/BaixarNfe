@@ -425,9 +425,353 @@
     downloadButton.addEventListener('click', () => downloadCanvas(resultCanvas, `${baseName(sourceFile, 'imagem')}-sem-fundo.png`));
   }
 
+  // ---------- Consulta de CNPJ ----------
+  // Valida os dois formatos: numérico e alfanumérico (valor de cada caractere = código ASCII - 48).
+  const cnpjClean = (raw) => String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const cnpjDigit = (base) => {
+    let weight = 2;
+    let sum = 0;
+    for (let i = base.length - 1; i >= 0; i -= 1) {
+      sum += (base.charCodeAt(i) - 48) * weight;
+      weight = weight === 9 ? 2 : weight + 1;
+    }
+    const rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+  const cnpjIsValid = (value) => {
+    if (!/^[0-9A-Z]{12}\d{2}$/.test(value)) return false;
+    if (/^(\d)\1{13}$/.test(value)) return false;
+    const d1 = cnpjDigit(value.slice(0, 12));
+    const d2 = cnpjDigit(value.slice(0, 12) + d1);
+    return value.slice(12) === `${d1}${d2}`;
+  };
+  const cnpjFormat = (value) => {
+    const v = cnpjClean(value).slice(0, 14);
+    const parts = [v.slice(0, 2), v.slice(2, 5), v.slice(5, 8), v.slice(8, 12), v.slice(12, 14)];
+    let out = parts[0];
+    if (parts[1]) out += `.${parts[1]}`;
+    if (parts[2]) out += `.${parts[2]}`;
+    if (parts[3]) out += `/${parts[3]}`;
+    if (parts[4]) out += `-${parts[4]}`;
+    return out;
+  };
+
+  // Converte as respostas das duas fontes para o mesmo formato.
+  const fromBrasilApi = (d) => ({
+    fonte: 'BrasilAPI',
+    cnpj: d.cnpj,
+    razao: d.razao_social,
+    fantasia: d.nome_fantasia,
+    tipo: d.descricao_identificador_matriz_filial || (d.identificador_matriz_filial === 1 ? 'MATRIZ' : d.identificador_matriz_filial === 2 ? 'FILIAL' : ''),
+    situacao: d.descricao_situacao_cadastral,
+    situacaoData: d.data_situacao_cadastral,
+    motivo: d.descricao_motivo_situacao_cadastral,
+    abertura: d.data_inicio_atividade,
+    natureza: d.natureza_juridica,
+    porte: d.porte,
+    capital: d.capital_social,
+    simples: d.opcao_pelo_simples,
+    mei: d.opcao_pelo_mei,
+    logradouro: [d.descricao_tipo_de_logradouro, d.logradouro].filter(Boolean).join(' '),
+    numero: d.numero,
+    complemento: d.complemento,
+    bairro: d.bairro,
+    cidade: d.municipio,
+    uf: d.uf,
+    cep: d.cep,
+    telefones: [d.ddd_telefone_1, d.ddd_telefone_2],
+    email: d.email,
+    cnae: d.cnae_fiscal ? { codigo: d.cnae_fiscal, descricao: d.cnae_fiscal_descricao } : null,
+    cnaes: (d.cnaes_secundarios || []).filter((c) => c && Number(c.codigo)).map((c) => ({ codigo: c.codigo, descricao: c.descricao })),
+    socios: (d.qsa || []).map((s) => ({ nome: s.nome_socio, qualificacao: s.qualificacao_socio, desde: s.data_entrada_sociedade })),
+  });
+  const fromCnpjWs = (d) => {
+    const e = d.estabelecimento || {};
+    const simples = d.simples || {};
+    return {
+      fonte: 'CNPJ.ws',
+      cnpj: e.cnpj,
+      razao: d.razao_social,
+      fantasia: e.nome_fantasia,
+      tipo: e.tipo,
+      situacao: e.situacao_cadastral,
+      situacaoData: e.data_situacao_cadastral,
+      motivo: e.motivo_situacao_cadastral?.descricao,
+      abertura: e.data_inicio_atividade,
+      natureza: d.natureza_juridica?.descricao,
+      porte: d.porte?.descricao,
+      capital: d.capital_social,
+      simples: simples.simples == null ? null : simples.simples === 'Sim',
+      mei: simples.mei == null ? null : simples.mei === 'Sim',
+      logradouro: [e.tipo_logradouro, e.logradouro].filter(Boolean).join(' '),
+      numero: e.numero,
+      complemento: e.complemento,
+      bairro: e.bairro,
+      cidade: e.cidade?.nome,
+      uf: e.estado?.sigla,
+      cep: e.cep,
+      telefones: [[e.ddd1, e.telefone1].filter(Boolean).join(''), [e.ddd2, e.telefone2].filter(Boolean).join('')],
+      email: e.email,
+      cnae: e.atividade_principal ? { codigo: e.atividade_principal.id || e.atividade_principal.subclasse, descricao: e.atividade_principal.descricao } : null,
+      cnaes: (e.atividades_secundarias || []).map((c) => ({ codigo: c.id || c.subclasse, descricao: c.descricao })),
+      socios: (d.socios || []).map((s) => ({ nome: s.nome, qualificacao: s.qualificacao_socio?.descricao, desde: s.data_entrada })),
+    };
+  };
+
+  const fetchJson = async (url, timeoutMs = 12000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
+      const data = await response.json().catch(() => null);
+      return { status: response.status, ok: response.ok, data };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  // Tenta a BrasilAPI e, se ela falhar ou estiver limitada, o CNPJ.ws.
+  const lookupCnpj = async (cnpj) => {
+    let notFound = false;
+    const sources = [
+      [`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, fromBrasilApi],
+      [`https://publica.cnpj.ws/cnpj/${cnpj}`, fromCnpjWs],
+    ];
+    for (const [url, map] of sources) {
+      try {
+        const res = await fetchJson(url);
+        if (res.ok && res.data) return map(res.data);
+        if (res.status === 404) notFound = true;
+      } catch (error) {
+        console.warn('Fonte de CNPJ indisponível:', url, error);
+      }
+    }
+    throw new Error(notFound ? 'nao_encontrado' : 'indisponivel');
+  };
+
+  const fmtDate = (value) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+  };
+  const fmtCep = (value) => {
+    const v = String(value || '').replace(/\D/g, '');
+    return v.length === 8 ? `${v.slice(0, 5)}-${v.slice(5)}` : v;
+  };
+  const fmtPhone = (value) => {
+    const v = String(value || '').replace(/\D/g, '');
+    if (v.length === 10) return `(${v.slice(0, 2)}) ${v.slice(2, 6)}-${v.slice(6)}`;
+    if (v.length === 11) return `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
+    return v;
+  };
+  const fmtCnae = (code) => {
+    const v = String(code || '').replace(/\D/g, '').padStart(7, '0');
+    return /^\d{7}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4, 5)}/${v.slice(5)}` : String(code || '');
+  };
+  const fmtMoney = (value) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
+  };
+  const yesNo = (value) => (value === true ? 'Sim' : value === false ? 'Não' : '');
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  function setupCnpj() {
+    const form = $('#cnpj-form');
+    if (!form) return;
+    const input = $('#cnpj-input');
+    const check = $('#cnpj-check');
+    const submit = $('#cnpj-submit');
+    const out = $('#cnpj-result');
+    let requestId = 0;
+
+    const updateCheck = () => {
+      const v = cnpjClean(input.value);
+      check.className = 'cnpj-check';
+      if (v.length < 14) { check.textContent = v ? `${v.length}/14` : ''; return; }
+      const ok = cnpjIsValid(v);
+      check.textContent = ok ? '✓ dígitos conferem' : '✕ dígitos não conferem';
+      check.classList.add(ok ? 'is-ok' : 'is-bad');
+    };
+
+    input.addEventListener('input', () => {
+      const start = input.selectionStart;
+      const before = input.value.length;
+      input.value = cnpjFormat(input.value);
+      if (start != null && document.activeElement === input) {
+        const pos = Math.max(0, start + (input.value.length - before));
+        input.setSelectionRange(pos, pos);
+      }
+      updateCheck();
+    });
+
+    const row = (dl, label, value) => {
+      if (!value) return;
+      dl.append(el('dt', '', label), el('dd', '', value));
+    };
+
+    const summaryText = (d) => [
+      `CNPJ: ${cnpjFormat(d.cnpj)}`,
+      `Razão social: ${d.razao || ''}`,
+      d.fantasia ? `Nome fantasia: ${d.fantasia}` : '',
+      `Situação: ${d.situacao || ''}${d.situacaoData ? ` desde ${fmtDate(d.situacaoData)}` : ''}`,
+      `Endereço: ${address(d)}`,
+      d.cnae ? `Atividade principal: ${fmtCnae(d.cnae.codigo)} ${d.cnae.descricao || ''}` : '',
+    ].filter(Boolean).join('\n');
+
+    const address = (d) => {
+      const line1 = [d.logradouro, d.numero].filter(Boolean).join(', ');
+      return [line1, d.complemento, d.bairro, [d.cidade, d.uf].filter(Boolean).join('/'), fmtCep(d.cep) ? `CEP ${fmtCep(d.cep)}` : '']
+        .map((p) => String(p || '').trim()).filter(Boolean).join(' · ');
+    };
+
+    const copyButton = (label, getText) => {
+      const button = el('button', 'tool-secondary', label);
+      button.type = 'button';
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(getText());
+          setStatus('Copiado para a área de transferência.', 'success');
+        } catch (error) {
+          setStatus('Não foi possível copiar. Selecione o texto e copie manualmente.', 'error');
+        }
+      });
+      return button;
+    };
+
+    const render = (d) => {
+      out.replaceChildren();
+      const head = el('div', 'cnpj-head');
+      const titles = el('div');
+      titles.append(el('small', 'tools-kicker', `${cnpjFormat(d.cnpj)}${d.tipo ? ` · ${String(d.tipo).toLowerCase()}` : ''}`));
+      titles.append(el('h3', '', d.razao || 'Razão social não informada'));
+      if (d.fantasia) titles.append(el('p', 'cnpj-fantasia', d.fantasia));
+      const situacao = String(d.situacao || 'Não informada');
+      const badge = el('span', `cnpj-badge ${/ativa/i.test(situacao) ? 'is-ok' : /baixada|nula|inapta/i.test(situacao) ? 'is-bad' : 'is-warn'}`, situacao);
+      head.append(titles, badge);
+      out.append(head);
+
+      const grid = el('div', 'cnpj-grid');
+      const box = (title) => {
+        const section = el('section', 'cnpj-box');
+        section.append(el('h4', '', title));
+        const dl = el('dl');
+        section.append(dl);
+        grid.append(section);
+        return dl;
+      };
+      const cad = box('Cadastro');
+      row(cad, 'Situação', [situacao, d.situacaoData ? `desde ${fmtDate(d.situacaoData)}` : ''].filter(Boolean).join(' '));
+      if (d.motivo && !/sem motivo/i.test(d.motivo)) row(cad, 'Motivo', d.motivo);
+      row(cad, 'Abertura', fmtDate(d.abertura));
+      row(cad, 'Natureza jurídica', d.natureza);
+      row(cad, 'Porte', d.porte);
+      row(cad, 'Capital social', fmtMoney(d.capital));
+      row(cad, 'Simples Nacional', yesNo(d.simples));
+      row(cad, 'MEI', yesNo(d.mei));
+
+      const con = box('Endereço e contato');
+      row(con, 'Endereço', address(d));
+      row(con, 'Telefone', (d.telefones || []).map(fmtPhone).filter(Boolean).join(' · '));
+      row(con, 'E-mail', d.email ? String(d.email).toLowerCase() : '');
+      out.append(grid);
+
+      if (d.cnae) {
+        const act = el('section', 'cnpj-box cnpj-wide');
+        act.append(el('h4', '', 'Atividades (CNAE)'));
+        const main = el('p', 'cnpj-cnae');
+        main.append(el('b', '', fmtCnae(d.cnae.codigo)), document.createTextNode(` ${d.cnae.descricao || ''} `), el('span', 'cnpj-tag', 'principal'));
+        act.append(main);
+        if (d.cnaes.length) {
+          const more = el('details', 'cnpj-more');
+          more.append(el('summary', '', `${d.cnaes.length} atividade${d.cnaes.length > 1 ? 's' : ''} secundária${d.cnaes.length > 1 ? 's' : ''}`));
+          const list = el('ul');
+          d.cnaes.forEach((c) => {
+            const li = el('li');
+            li.append(el('b', '', fmtCnae(c.codigo)), document.createTextNode(` ${c.descricao || ''}`));
+            list.append(li);
+          });
+          more.append(list);
+          act.append(more);
+        }
+        out.append(act);
+      }
+
+      if (d.socios.length) {
+        const soc = el('section', 'cnpj-box cnpj-wide');
+        soc.append(el('h4', '', `Quadro de sócios (${d.socios.length})`));
+        const list = el('ul', 'cnpj-socios');
+        d.socios.forEach((s) => {
+          const li = el('li');
+          li.append(el('b', '', s.nome || 'Nome não informado'));
+          const extra = [s.qualificacao, s.desde ? `desde ${fmtDate(s.desde)}` : ''].filter(Boolean).join(' · ');
+          if (extra) li.append(el('span', '', extra));
+          list.append(li);
+        });
+        soc.append(list);
+        out.append(soc);
+      }
+
+      const actions = el('div', 'tool-actions');
+      actions.append(
+        copyButton('Copiar resumo', () => summaryText(d)),
+        copyButton('Copiar endereço', () => address(d)),
+      );
+      out.append(actions, el('p', 'tool-hint', `Fonte: ${d.fonte}.`));
+      out.hidden = false;
+    };
+
+    const consult = async () => {
+      const v = cnpjClean(input.value);
+      updateCheck();
+      if (v.length !== 14) {
+        setStatus('O CNPJ precisa ter 14 caracteres.', 'error');
+        input.focus();
+        return;
+      }
+      if (!cnpjIsValid(v)) {
+        setStatus('Os dígitos verificadores não conferem. Confira se o CNPJ foi digitado certo.', 'error');
+        input.focus();
+        return;
+      }
+      const current = ++requestId;
+      submit.disabled = true;
+      out.hidden = true;
+      setStatus('Consultando…');
+      try {
+        const data = await lookupCnpj(v);
+        if (current !== requestId) return;
+        render(data);
+        setStatus('');
+        const url = new URL(window.location.href);
+        url.searchParams.set('cnpj', v);
+        window.history.replaceState(null, '', url);
+      } catch (error) {
+        if (current !== requestId) return;
+        setStatus(error.message === 'nao_encontrado'
+          ? 'CNPJ não encontrado na base pública. Se ele foi aberto há poucos dias, tente de novo mais tarde.'
+          : 'As fontes de consulta não responderam agora (podem estar com limite de acessos). Tente de novo em um minuto.', 'error');
+      } finally {
+        if (current === requestId) submit.disabled = false;
+      }
+    };
+
+    form.addEventListener('submit', (event) => { event.preventDefault(); consult(); });
+    const initial = cnpjClean(new URLSearchParams(window.location.search).get('cnpj'));
+    if (initial) {
+      input.value = cnpjFormat(initial);
+      consult();
+    }
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') setupCurrency();
   if (tool === 'qr') setupQr();
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();
+  if (tool === 'cnpj') setupCnpj();
 })();
