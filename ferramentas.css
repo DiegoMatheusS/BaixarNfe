@@ -182,3 +182,24 @@
 .tool-note a{color:inherit;font-weight:700}
 @media(max-width:800px){.cnpj-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.cnpj-form{grid-template-columns:1fr}.cnpj-head{flex-direction:column}.cnpj-box dl{grid-template-columns:1fr;gap:2px}.cnpj-box dd{margin-bottom:8px}}
+
+/* Cotação do Banco Central (acima do conversor) */
+.ptax-strip{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:var(--tl-radius);box-shadow:var(--tl-shadow);margin-bottom:18px;padding:22px 28px}
+.ptax-head{align-items:baseline;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;margin-bottom:8px}
+.ptax-head h2{font-size:22px;font-weight:800;margin:0}
+.ptax-updated{color:var(--tl-soft);font-size:13px}
+.ptax-strip.is-error .ptax-updated{color:#a12a2a}
+.ptax-tables{display:grid;gap:8px 32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ptax-table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+.ptax-table th,.ptax-table td{padding:9px 0;text-align:right}
+.ptax-table th:first-child{padding-right:12px;text-align:left}
+.ptax-table thead th{border-bottom:2px solid var(--tl-line);color:var(--tl-ink);font-size:15px;font-weight:800;padding-top:14px}
+.ptax-table tbody th,.ptax-table tbody td{border-bottom:1px dashed var(--tl-line);font-size:15px}
+.ptax-table tbody th{color:var(--tl-soft);font-weight:500}
+.ptax-table tbody td{font-weight:700}
+.ptax-table tbody tr[data-row="ptax"] td{color:var(--tl-green-dark)}
+.ptax-strip[aria-busy="true"] .ptax-table tbody td{color:#b8c6c0}
+.ptax-foot{color:var(--tl-soft);font-size:13px;line-height:1.55;margin:12px 0 0}
+.ptax-foot a{color:var(--tl-green-dark);font-weight:700}
+@media(max-width:800px){.ptax-tables{grid-template-columns:1fr}.ptax-strip{padding:18px 20px}}
+@media(max-width:560px){.ptax-strip{border-radius:14px;padding:16px}.ptax-table thead th{font-size:14px}.ptax-table tbody th,.ptax-table tbody td{font-size:14px}}
