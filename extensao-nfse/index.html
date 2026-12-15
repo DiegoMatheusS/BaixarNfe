@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- LOJA: item na Chrome Web Store (em revisão). Quando aprovar, troque os botões "Baixar" por https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo (target="_blank" rel="noopener") e deixe o ZIP como instalação manual. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extensão para baixar NFS-e em lote (XML e PDF) | ProcurandoNFe</title>
@@ -101,6 +100,12 @@
 .ext code{background:light-dark(#e2e8f0,#1e293b);padding:2px 7px;border-radius:6px;font-size:.92em;overflow-wrap:anywhere}
 .ext .install .side{position:sticky;top:110px}
 .ext .install .side .btn{margin-top:26px}
+.ext .install .side .alt{margin-top:16px;color:var(--muted);font-size:15px}
+.ext .install .side .alt a,.ext .xhero .note a{color:inherit;text-decoration:underline}
+.ext .install .manual-install{margin-top:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:14px 18px}
+.ext .install .manual-install summary{cursor:pointer;font-weight:600;font-size:16px}
+.ext .install .manual-install ol{margin-top:14px}
+.ext .install .manual-install li{background:transparent}
 @media(max-width:900px){.ext .install{grid-template-columns:minmax(0,1fr);gap:32px}
 .ext .install .side{position:static}
 }
@@ -144,7 +149,7 @@
       <a href="#seguranca">Segurança</a>
       <a href="#perguntas">Perguntas</a>
     </div>
-    <a class="btn primary" href="nfse-em-lote.zip" download>Baixar grátis</a>
+    <a class="btn primary" href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">Instalar grátis</a>
   </div>
 </nav>
 
@@ -154,13 +159,13 @@
       <h1>Todas as suas <b>NFS-e</b> do mês em <b>um único ZIP</b>.</h1>
       <p class="lead">Extensão para Chrome que baixa de uma vez os XMLs e PDFs das notas recebidas e emitidas no Emissor Nacional. Você escolhe o período, confere a lista e recebe tudo organizado em pastas.</p>
       <div class="ctas">
-        <a class="btn primary" href="nfse-em-lote.zip" download>
+        <a class="btn primary" href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          Baixar extensão para Chrome
+          Adicionar ao Chrome
         </a>
         <a class="btn outline" href="#instalar">Ver como instalar</a>
       </div>
-      <p class="note">Grátis · Funciona no Chrome, Edge e Brave · Versão 1.4.0</p>
+      <p class="note">Grátis · Na Chrome Web Store · Funciona no Chrome, Edge e Brave · <a href="nfse-em-lote.zip" download>ou baixe o ZIP</a></p>
     </div>
     <div class="shot">
       <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
@@ -201,14 +206,21 @@
 <section class="block" id="instalar">
   <div class="wrap install">
     <div class="side">
-      <h2>Instale em 2 minutos</h2>
-      <p style="color:var(--muted);margin-top:14px;font-size:18px">Por enquanto a extensão é instalada no modo desenvolvedor do Chrome. Ela já foi enviada para a Chrome Web Store; quando for aprovada, aparecerá aqui a instalação em 1 clique. Funciona igual no Microsoft Edge e no Brave.</p>
-      <a class="btn primary" href="nfse-em-lote.zip" download>
+      <h2>Instale em 1 clique</h2>
+      <p style="color:var(--muted);margin-top:14px;font-size:18px">A extensão está publicada na Chrome Web Store e se atualiza sozinha. Funciona igual no Microsoft Edge e no Brave.</p>
+      <a class="btn primary" href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        Baixar nfse-em-lote.zip
+        Instalar pela Chrome Web Store
       </a>
+      <p class="alt">Prefere instalar manualmente? <a href="nfse-em-lote.zip" download>Baixe o nfse-em-lote.zip</a> e siga o passo a passo em "Instalação manual pelo ZIP".</p>
     </div>
-    <ol id="install"></ol>
+    <div>
+      <ol id="install"></ol>
+      <details class="manual-install">
+        <summary>Instalação manual pelo ZIP (modo desenvolvedor)</summary>
+        <ol id="install-zip"></ol>
+      </details>
+    </div>
   </div>
 </section>
 
@@ -233,7 +245,7 @@
   <div class="wrap">
     <h2>Pare de baixar nota por nota.</h2>
     <p>Instale a extensão, escolha o período e receba todas as NFS-e num único arquivo.</p>
-    <a class="btn primary" href="nfse-em-lote.zip" download>Baixar extensão grátis</a>
+    <a class="btn primary" href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">Adicionar ao Chrome, é grátis</a>
     <p class="note">Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal Nacional da NFS-e. <a href="/extensao-nfse/privacidade/">Política de privacidade</a>.</p>
   </div>
 </section>
@@ -279,13 +291,20 @@
     `<div class="feat">${svg(k)}<h3>${t}</h3><p>${d}</p></div>`).join('');
 
   const install = [
-    ['Baixe e extraia o arquivo', 'Clique em <b>Baixar</b> e extraia o <code>nfse-em-lote.zip</code> numa pasta fixa do computador (por exemplo, Documentos). Não apague essa pasta depois.'],
+    ['Abra a página na loja', 'Clique em <b>Instalar pela Chrome Web Store</b>. A página oficial da extensão abre numa nova aba.'],
+    ['Clique em Usar no Chrome', 'Depois confirme em <b>Adicionar extensão</b>. No Edge, permita antes <b>extensões de outras lojas</b> quando o navegador pedir.'],
+    ['Use no Emissor Nacional', 'Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.'],
+  ];
+  document.getElementById('install').innerHTML = install.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+
+  const installZip = [
+    ['Baixe e extraia o arquivo', 'Clique em <a href="nfse-em-lote.zip" download>baixar o ZIP</a> e extraia o <code>nfse-em-lote.zip</code> numa pasta fixa do computador (por exemplo, Documentos). Não apague essa pasta depois.'],
     ['Abra a página de extensões', 'No Chrome, digite <code>chrome://extensions</code> na barra de endereço. No Edge, use <code>edge://extensions</code>.'],
     ['Ative o Modo do desenvolvedor', 'Ligue a chave <b>Modo do desenvolvedor</b>, no canto superior direito da página.'],
     ['Carregue a extensão', 'Clique em <b>Carregar sem compactação</b> e selecione a pasta que você extraiu (a que contém o arquivo <code>manifest.json</code>).'],
     ['Use no Emissor Nacional', 'Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.'],
   ];
-  document.getElementById('install').innerHTML = install.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
+  document.getElementById('install-zip').innerHTML = installZip.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
 
   const secure = [
     ['Usa a sua sessão', 'A extensão trabalha dentro da página do Emissor Nacional que você já abriu com o certificado, como se você clicasse em cada nota.'],
@@ -298,7 +317,7 @@
     ['Preciso de certificado digital?', 'Sim. A lista vem do Emissor Nacional e os XMLs vêm da API oficial do Sistema Nacional, que só responde a quem apresenta o certificado da empresa. Na primeira vez o próprio Chrome pergunta qual certificado usar; a extensão nunca lê nem guarda o certificado.'],
     ['Funciona em outros navegadores?', 'Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari.'],
     ['Quantas notas consigo baixar de uma vez?', 'Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.'],
-    ['O Chrome mostra um aviso sobre extensões em modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Basta fechar o aviso.'],
+    ['Instalei pelo ZIP e o Chrome mostra um aviso sobre modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Para não ver mais o aviso e receber as atualizações automaticamente, remova a versão do ZIP e instale pela <a href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">Chrome Web Store</a>.'],
     ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
     ['E o PDF (DANFSe)?', 'O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência.'],
     ['E se uma nota não vier pela API?', 'A extensão busca por mais de um caminho: a lista do Emissor Nacional, a distribuição do ADN e a consulta da SEFIN, e uma fonte cobre a falha da outra. Se ainda assim alguma nota só existir no portal, ela fica para o fim do lote: o ZIP sai primeiro com o que veio pela API e depois a própria aba vai para a lista do portal, na nota certa, e você resolve o "Não sou um robô" (captcha) em cada uma, manualmente. A extensão nunca resolve o captcha por você.'],
