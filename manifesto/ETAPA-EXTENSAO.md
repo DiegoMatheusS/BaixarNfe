@@ -10,9 +10,9 @@ A página `/manifesto/` já monta e lê todo o XML da SEFAZ. Falta só quem **fa
 - `soap` `{servico: "dist"|"evento", ambiente: 1|2, corpo}` → `{ok, status, texto, erro}`
 
 ## O que a extensão precisaria
-1. Content script em `https://procurandodanfe.com.br/manifesto/*` que repassa as mensagens ao service worker.
+1. (Implementado no PR da extensão 1.5.0) Canal `chrome.runtime.sendMessage` via `externally_connectable`, sem content script nem aviso de instalação.
 2. Service worker faz `fetch` POST (SOAP 1.2, `Content-Type: application/soap+xml; charset=utf-8; action="..."`) **apenas** para as URLs de `SERVICOS` em `js/dfe.js`, e recusa qualquer outra.
-3. Manifest: novos `host_permissions` (`https://www1.nfe.fazenda.gov.br/*`, `https://www.nfe.fazenda.gov.br/*`) e `matches` do site. **Isso refaz a revisão da Chrome Web Store: só fazer com aval do Diego.**
+3. Manifest: `optional_host_permissions` (SEFAZ) + `externally_connectable`. Usuários atuais não veem aviso. Revisão normal de atualização na loja.
 4. Política de privacidade da extensão: citar a SEFAZ/Ambiente Nacional como destino.
 
 ## Limites conhecidos

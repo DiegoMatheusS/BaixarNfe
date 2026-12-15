@@ -510,7 +510,7 @@ async function atualizarBusca() {
     status.className = `status ${estado.extensao ? "status-ok" : "status-alerta"}`;
     status.innerHTML = estado.extensao
       ? `Extensão conectada (versão ${esc(estado.extensao)}). O Chrome vai pedir para escolher o certificado na primeira busca.`
-      : 'A busca na SEFAZ precisa da extensão <a href="/extensao-nfse/">ProcurandoNFe</a> com suporte a NF-e (próxima versão). Enquanto isso, importe XMLs ou veja a demonstração.';
+      : 'A busca na SEFAZ usa a extensão <a href="/extensao-nfse/">NFS-e em Lote</a> (versão 1.5.0 ou mais nova). Instale ou atualize para liberar. Enquanto isso, importe XMLs ou veja a demonstração.';
     botao.dataset.bloqueado = estado.extensao ? "0" : "1";
     botao.disabled = estado.ocupado || !estado.extensao;
   }
