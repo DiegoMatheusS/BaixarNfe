@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Autorizar acesso à SEFAZ</title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>body{width:auto;max-width:460px;margin:48px auto;padding:0 16px}</style>
+</head>
+<body>
+  <header>
+    <img src="../icons/icon48.png" alt="">
+    <div><strong>NFS-e em Lote</strong><small>Manifesto de NF-e</small></div>
+  </header>
+  <main>
+    <p>Para buscar as notas emitidas contra o seu CNPJ, a extensão precisa falar com a SEFAZ (nfe.fazenda.gov.br) usando o certificado que você escolher no Chrome.</p>
+    <p class="muted">Autorize uma vez. Nada é enviado a terceiros e a extensão não lê nem guarda o seu certificado.</p>
+    <button class="btn" id="autorizar">Autorizar acesso à SEFAZ</button>
+    <p id="msg" class="muted" role="status"></p>
+  </main>
+  <script src="autorizar.js"></script>
+</body>
+</html>

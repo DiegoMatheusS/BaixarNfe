@@ -44,6 +44,12 @@ computador. Nada é enviado para terceiros.
 Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal
 Nacional da NFS-e.
 
+NOVIDADES DA 1.5.0
+- Ponte para a página de manifesto de NF-e do site (procurandodanfe.com.br/manifesto):
+  busca as notas emitidas contra o seu CNPJ na SEFAZ com o seu certificado.
+  Nada muda na NFS-e. O acesso à SEFAZ é opcional e só é pedido na primeira
+  busca do manifesto (uma autorização, numa aba da extensão).
+
 NOVIDADES DA 1.4.0
 - O período pode valer para a data de emissão ou para a competência (nota de
   novembro emitida em dezembro, por exemplo). Notas fora do período escolhido

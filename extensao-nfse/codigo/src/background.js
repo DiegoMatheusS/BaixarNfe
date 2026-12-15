@@ -5,7 +5,7 @@
  */
 'use strict';
 
-importScripts('adn.js');
+importScripts('adn.js', 'sefaz.js');
 
 const FONTES = [
   (chave) => `https://sefin.nfse.gov.br/SefinNacional/nfse/${chave}`,
