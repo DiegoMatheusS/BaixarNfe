@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "NFS-e em Lote — Emissor Nacional",
   "short_name": "NFS-e em Lote",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Baixe em lote, num único ZIP, os XMLs e PDFs das suas NFS-e do Emissor Nacional, usando seu certificado digital. Grátis.",
   "icons": {
     "16": "icons/icon16.png",
@@ -56,5 +56,14 @@
   ],
   "background": {
     "service_worker": "src/background.js"
+  },
+  "optional_host_permissions": [
+    "https://www1.nfe.fazenda.gov.br/*",
+    "https://www.nfe.fazenda.gov.br/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://procurandodanfe.com.br/manifesto/*"
+    ]
   }
 }
