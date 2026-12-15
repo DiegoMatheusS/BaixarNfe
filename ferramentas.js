@@ -852,10 +852,10 @@
 
     const load = async (moeda) => {
       try {
-        return pick(await fromOlinda(moeda));
+        return { ...pick(await fromOlinda(moeda)), fonte: 'Banco Central' };
       } catch (error) {
         console.warn('Olinda/BCB indisponível, usando BrasilAPI:', error);
-        return pick(await fromBrasilApi(moeda));
+        return { ...pick(await fromBrasilApi(moeda)), fonte: 'Banco Central, via BrasilAPI' };
       }
     };
 
@@ -868,13 +868,14 @@
         fill('EUR', eur);
         loadedOnce = true;
         const now = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date());
-        updated.textContent = `Atualizado às ${now} · atualiza sozinho a cada 5 min`;
+        const fonte = usd.fonte === eur.fonte ? usd.fonte : `${usd.fonte} / ${eur.fonte}`;
+        updated.textContent = `Atualizado às ${now} (${fonte}) · atualiza sozinho a cada 5 min`;
         strip.classList.remove('is-error');
       } catch (error) {
         console.error(error);
         updated.textContent = loadedOnce
-          ? 'Não foi possível atualizar agora; mostrando a última cotação carregada.'
-          : 'Cotação do Banco Central indisponível no momento. Tentaremos de novo em instantes.';
+          ? 'Não foi possível atualizar agora. Os valores abaixo são os últimos recebidos do Banco Central, com a data e a hora de cada boletim.'
+          : 'Cotação do Banco Central indisponível no momento. Tentando de novo em 30 segundos.';
         strip.classList.toggle('is-error', !loadedOnce);
         if (!loadedOnce) setTimeout(refresh, 30000);
       } finally {
