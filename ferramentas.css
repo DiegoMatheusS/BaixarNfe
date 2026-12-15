@@ -147,3 +147,38 @@
   .tool-primary,.tool-secondary{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.tool-entry,.tool-primary,.upload-zone{transition:none}.tool-entry:hover{transform:none}}
+
+/* Consulta de CNPJ */
+.cnpj-form{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto}
+.cnpj-form input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.04em;text-transform:uppercase}
+.cnpj-check{font-size:12px;font-weight:700}
+.cnpj-check.is-ok{color:var(--tl-green)}
+.cnpj-check.is-bad{color:#a12a2a}
+.cnpj-result{border-top:1px solid var(--tl-line);margin-top:22px;padding-top:22px}
+.cnpj-head{align-items:flex-start;display:flex;gap:16px;justify-content:space-between}
+.cnpj-head h3{font-size:clamp(20px,3vw,26px);letter-spacing:-.01em;line-height:1.2;margin:6px 0 4px;overflow-wrap:anywhere}
+.cnpj-fantasia{color:var(--tl-soft);font-size:15px;margin:0}
+.cnpj-badge{border-radius:999px;flex:none;font-size:13px;font-weight:800;padding:6px 12px;text-transform:uppercase}
+.cnpj-badge.is-ok{background:var(--tl-mint);color:var(--tl-green-dark)}
+.cnpj-badge.is-warn{background:#fff4d6;color:#6b5200}
+.cnpj-badge.is-bad{background:#fde8e8;color:#a12a2a}
+.cnpj-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+.cnpj-box{background:#f8fbf9;border:1px solid var(--tl-line);border-radius:14px;padding:16px 18px}
+.cnpj-wide{margin-top:14px}
+.cnpj-box h4{color:var(--tl-green-dark);font-size:12px;font-weight:800;letter-spacing:.06em;margin:0 0 10px;text-transform:uppercase}
+.cnpj-box dl{display:grid;gap:8px 14px;grid-template-columns:auto minmax(0,1fr);margin:0}
+.cnpj-box dt{color:var(--tl-soft);font-size:14px}
+.cnpj-box dd{font-size:14px;font-weight:600;margin:0;overflow-wrap:anywhere}
+.cnpj-cnae{font-size:14px;line-height:1.5;margin:0}
+.cnpj-tag{background:var(--tl-mint);border-radius:999px;color:var(--tl-green-dark);font-size:11px;font-weight:800;padding:2px 8px;text-transform:uppercase}
+.cnpj-more{margin-top:10px}
+.cnpj-more summary{color:var(--tl-green-dark);cursor:pointer;font-size:14px;font-weight:700}
+.cnpj-more ul,.cnpj-socios{display:grid;gap:8px;list-style:none;margin:10px 0 0;padding:0}
+.cnpj-more li{font-size:14px;line-height:1.5}
+.cnpj-socios li{border-bottom:1px solid var(--tl-line);display:grid;gap:2px;padding-bottom:8px}
+.cnpj-socios li:last-child{border-bottom:0;padding-bottom:0}
+.cnpj-socios b{font-size:14px}
+.cnpj-socios span{color:var(--tl-soft);font-size:13px}
+.tool-note a{color:inherit;font-weight:700}
+@media(max-width:800px){.cnpj-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.cnpj-form{grid-template-columns:1fr}.cnpj-head{flex-direction:column}.cnpj-box dl{grid-template-columns:1fr;gap:2px}.cnpj-box dd{margin-bottom:8px}}
