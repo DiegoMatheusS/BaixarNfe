@@ -768,8 +768,135 @@
     }
   }
 
+  // ---------- Cotação do Banco Central (PTAX e boletim do dia) ----------
+  // Fonte principal: API Olinda do BCB. Reserva: BrasilAPI (que repassa os mesmos boletins do BCB).
+  function setupPtax() {
+    const strip = $('#ptax-strip');
+    if (!strip) return;
+    const updated = $('#ptax-updated');
+    const REFRESH_MS = 5 * 60 * 1000;
+    const pad = (n) => String(n).padStart(2, '0');
+    const fmt4 = (n) => (Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—');
+
+    // Data de hoje no horário de Brasília.
+    const todayBr = () => {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const [y, m, d] = parts.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    };
+    const addDays = (date, days) => new Date(date.getTime() + days * 86400000);
+    const mdy = (date) => `${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}-${date.getUTCFullYear()}`;
+    const ymd = (date) => `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+
+    // Normaliza um boletim: { compra, venda, quando: 'AAAA-MM-DD HH:MM:SS', tipo }
+    const norm = (compra, venda, quando, tipo) => ({
+      compra: Number(compra), venda: Number(venda), quando: String(quando || '').replace('T', ' '), tipo: String(tipo || ''),
+    });
+
+    const fromOlinda = async (moeda) => {
+      const end = todayBr();
+      const start = addDays(end, -10);
+      const url = 'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/'
+        + 'CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)'
+        + `?@moeda='${moeda}'&@dataInicial='${mdy(start)}'&@dataFinalCotacao='${mdy(end)}'&$format=json`;
+      const res = await fetchJson(url, 10000);
+      if (!res.ok || !Array.isArray(res.data?.value)) throw new Error('olinda');
+      return res.data.value.map((v) => norm(v.cotacaoCompra, v.cotacaoVenda, v.dataHoraCotacao, v.tipoBoletim));
+    };
+
+    const fromBrasilApi = async (moeda) => {
+      const today = todayBr();
+      const get = async (date) => {
+        const res = await fetchJson(`https://brasilapi.com.br/api/cambio/v1/cotacao/${moeda}/${ymd(date)}`, 10000);
+        if (!res.ok || !Array.isArray(res.data?.cotacoes)) throw new Error('brasilapi');
+        return res.data.cotacoes.map((v) => norm(v.cotacao_compra, v.cotacao_venda, v.data_hora_cotacao, v.tipo_boletim));
+      };
+      const list = await get(today);
+      // Antes das 13h o dia ainda não tem PTAX: busca também a do dia útil anterior.
+      if (!list.some((b) => /fechamento/i.test(b.tipo))) {
+        const firstDay = list[0]?.quando.slice(0, 10);
+        const prevBase = firstDay ? new Date(`${firstDay}T00:00:00Z`) : today;
+        list.push(...await get(addDays(prevBase, -1)).catch(() => []));
+      }
+      return list;
+    };
+
+    const pick = (list) => {
+      const valid = list.filter((b) => Number.isFinite(b.compra) && Number.isFinite(b.venda) && b.quando)
+        .sort((a, b) => a.quando.localeCompare(b.quando));
+      const ptax = [...valid].reverse().find((b) => /fechamento/i.test(b.tipo)) || null;
+      const boletim = [...valid].reverse().find((b) => !/fechamento/i.test(b.tipo)) || null;
+      return { ptax, boletim };
+    };
+
+    const dayLabel = (quando) => `${quando.slice(8, 10)}/${quando.slice(5, 7)}`;
+    // O BC identifica os boletins pela hora cheia (10:00, 11:00, 12:00, 13:00).
+    const hourLabel = (b) => (/abertura|intermedi/i.test(b.tipo) ? `${b.quando.slice(11, 13)}:00` : b.quando.slice(11, 16));
+
+    const fill = (moeda, data) => {
+      const table = strip.querySelector(`.ptax-table[data-moeda="${moeda}"]`);
+      if (!table) return;
+      const set = (rowName, label, b) => {
+        const row = table.querySelector(`tr[data-row="${rowName}"]`);
+        const cells = row.querySelectorAll('th, td');
+        cells[0].textContent = label;
+        cells[1].textContent = b ? fmt4(b.compra) : '—';
+        cells[2].textContent = b ? fmt4(b.venda) : '—';
+        row.hidden = !b;
+      };
+      set('ptax', data.ptax ? `${dayLabel(data.ptax.quando)} (PTAX)` : 'PTAX', data.ptax);
+      // O boletim só aparece se for mais novo que a PTAX mostrada.
+      const showBoletim = data.boletim && (!data.ptax || data.boletim.quando.slice(0, 10) >= data.ptax.quando.slice(0, 10));
+      set('boletim', showBoletim ? `${dayLabel(data.boletim.quando)}-${hourLabel(data.boletim)}` : '', showBoletim ? data.boletim : null);
+    };
+
+    const load = async (moeda) => {
+      try {
+        return pick(await fromOlinda(moeda));
+      } catch (error) {
+        console.warn('Olinda/BCB indisponível, usando BrasilAPI:', error);
+        return pick(await fromBrasilApi(moeda));
+      }
+    };
+
+    let loadedOnce = false;
+    const refresh = async () => {
+      try {
+        const [usd, eur] = await Promise.all([load('USD'), load('EUR')]);
+        if (!usd.ptax && !usd.boletim) throw new Error('sem_dados');
+        fill('USD', usd);
+        fill('EUR', eur);
+        loadedOnce = true;
+        const now = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date());
+        updated.textContent = `Atualizado às ${now} · atualiza sozinho a cada 5 min`;
+        strip.classList.remove('is-error');
+      } catch (error) {
+        console.error(error);
+        updated.textContent = loadedOnce
+          ? 'Não foi possível atualizar agora; mostrando a última cotação carregada.'
+          : 'Cotação do Banco Central indisponível no momento. Tentaremos de novo em instantes.';
+        strip.classList.toggle('is-error', !loadedOnce);
+        if (!loadedOnce) setTimeout(refresh, 30000);
+      } finally {
+        strip.setAttribute('aria-busy', 'false');
+      }
+    };
+
+    refresh();
+    let timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(timer);
+      } else {
+        refresh();
+        clearInterval(timer);
+        timer = setInterval(refresh, REFRESH_MS);
+      }
+    });
+  }
+
   const tool = document.body.dataset.tool;
-  if (tool === 'currency') setupCurrency();
+  if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();
