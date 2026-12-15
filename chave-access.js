@@ -1964,8 +1964,110 @@ function updatePrivacyPage() {
   }
 }
 
+/*
+ * Página /manifesto/: os XMLs escolhidos lá chegam por IndexedDB (mesma
+ * origem, nada sai do navegador) e entram no processamento em lote daqui.
+ */
+let manifestoHandoffDone = false;
+
+function readManifestoHandoff() {
+  return new Promise((resolve) => {
+    const request = indexedDB.open("procurandonfe-manifesto");
+    // Sem banco ainda: não cria um vazio aqui (a página /manifesto/ é quem cria).
+    request.onupgradeneeded = () => request.transaction.abort();
+    request.onerror = () => resolve(null);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("entrega")) {
+        db.close();
+        resolve(null);
+        return;
+      }
+      const tx = db.transaction("entrega", "readwrite");
+      const store = tx.objectStore("entrega");
+      const get = store.get("danfe");
+      get.onsuccess = () => {
+        store.delete("danfe");
+        resolve(get.result || null);
+      };
+      get.onerror = () => resolve(null);
+      tx.oncomplete = () => db.close();
+    };
+  });
+}
+
+async function consumeManifestoHandoff() {
+  if (manifestoHandoffDone || window.location.hash !== "#danfe-manifesto") return;
+  if (!document.querySelector("#batch-panel") || !document.querySelector(".tool-panel .file-input")) return;
+  manifestoHandoffDone = true;
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  const handoff = await readManifestoHandoff();
+  const fresh = handoff && Date.now() - Number(handoff.criadoEm || 0) < 10 * 60_000;
+  const files = fresh
+    ? (handoff.arquivos || []).map((item) => new File([item.xml], item.nome, { type: "application/xml" }))
+    : [];
+  if (!files.length) return;
+  await processBatchFiles(files);
+  const panel = document.querySelector("#batch-panel");
+  if (panel && batchDocuments.length) await downloadManifestoPdfs(panel);
+}
+
+/* Um PDF por nota, com o nome do XML ("Fornecedor - NFe 123.pdf").
+   Uma nota baixa direto; várias saem num ZIP. */
+async function downloadManifestoPdfs(panel) {
+  const message = panel.querySelector("#batch-message");
+  try {
+    await loadPdfLibraries();
+    const { jsPDF } = window.jspdf;
+    const pdfs = [];
+    for (let index = 0; index < batchDocuments.length; index += 1) {
+      message.textContent = `Gerando PDF ${index + 1} de ${batchDocuments.length}…`;
+      const { node, file } = batchDocuments[index];
+      const sheets = [...node.querySelectorAll(".danfe-sheet, .cte-sheet")];
+      const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: sheetOrientation(sheets[0] || node), compress: true });
+      const hasPage = { value: false };
+      for (const sheet of sheets.length ? sheets : [node]) {
+        const canvas = await captureFiscalSheetCanvas(sheet, 2.5);
+        appendCanvasPage(pdf, canvas, hasPage, sheetOrientation(sheet));
+        canvas.width = 1;
+        canvas.height = 1;
+      }
+      pdfs.push({ name: String(file?.name || `documento-${index + 1}.xml`).replace(/\.[^.]+$/, "") + ".pdf", pdf });
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+    }
+    if (pdfs.length === 1) {
+      pdfs[0].pdf.save(pdfs[0].name);
+    } else {
+      await loadScript("/vendor/jszip.min.js", () => Boolean(window.JSZip));
+      const zip = new window.JSZip();
+      const used = new Set();
+      for (const { name, pdf } of pdfs) {
+        let unique = name;
+        for (let n = 2; used.has(unique); n += 1) unique = name.replace(/\.pdf$/, ` (${n}).pdf`);
+        used.add(unique);
+        zip.file(unique, pdf.output("blob"));
+      }
+      const blob = await zip.generateAsync({ type: "blob" });
+      const link = Object.assign(document.createElement("a"), {
+        href: URL.createObjectURL(blob),
+        download: `DANFE ${new Date().toISOString().slice(0, 10)}.zip`,
+      });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+    }
+    message.textContent = pdfs.length === 1 ? "DANFE baixado." : `${pdfs.length} DANFEs baixados em ZIP.`;
+  } catch (error) {
+    message.textContent = error instanceof Error ? error.message : "Não foi possível gerar o PDF.";
+  }
+}
+
 function enhance() {
-  if (window.location.pathname === "/" || window.location.pathname === "") enhanceHome();
+  if (window.location.pathname === "/" || window.location.pathname === "") {
+    enhanceHome();
+    void consumeManifestoHandoff();
+  }
   updatePrivacyPage();
   enhanceSiteLinks();
   setupMainMobileMenu();
