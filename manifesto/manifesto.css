@@ -17,9 +17,24 @@
   --mf-radius: 16px;
   --mf-shadow: 0 1px 2px rgba(19, 45, 39, .06), 0 8px 24px rgba(19, 45, 39, .06);
   background: var(--mf-bg);
-  color: var(--mf-ink);
+}
+
+/* A fonte vale só para o conteúdo: o cabeçalho e o rodapé ficam idênticos aos da home. */
+.manifesto-page .mf-hero,
+.manifesto-page .mf-app,
+.manifesto-page .mf-progresso,
+.manifesto-page .mf-avisos,
+.manifesto-page .mf-dialogo {
   font-family: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
 }
+.manifesto-page .mf-app,
+.manifesto-page .mf-avisos,
+.manifesto-page .mf-dialogo {
+  color: var(--mf-ink);
+}
+
+/* Sem isto, regras com display (grid/flex) vencem o atributo hidden e mostram blocos que deveriam estar ocultos. */
+.manifesto-page [hidden] { display: none !important; }
 
 .mf-shell { margin: 0 auto; max-width: 1200px; padding: 0 24px; }
 .sr-only { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; width: 1px; }
