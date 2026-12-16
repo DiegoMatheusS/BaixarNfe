@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Passo a passo do cálculo do dígito verificador (módulo 11) da chave de acesso de NF-e, NFC-e e CT-e, com exemplo resolvido, regra do CNPJ alfanumérico e validador." />
+    <meta name="google-adsense-account" content="ca-pub-5674140399014280" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://procurandodanfe.com.br/guias/digito-verificador-chave-de-acesso/" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Dígito verificador da chave de acesso: como calcular e conferir | ProcurandoNFe</title>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5674140399014280" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css" />
+    <link rel="stylesheet" href="/conteudo.css?v=241" /><style>.dv-box{background:#f4f8f6;border:1px solid #dbe5df;border-radius:11px;margin-top:18px;padding:18px}.dv-box label{color:#31594a;display:block;font-size:11px;font-weight:800;margin-bottom:8px}.dv-box input{border:1px solid #c8d8cf;border-radius:8px;box-sizing:border-box;font:13px ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:11px;width:100%}.dv-box button{background:#147a5c;border:0;border-radius:8px;color:#fff;cursor:pointer;font-size:11px;font-weight:800;margin-top:10px;padding:10px 16px}.dv-out{font-size:11px;line-height:1.7;margin-top:12px}.dv-out .ok{color:#147a5c;font-weight:800}.dv-out .erro{color:#b3261e;font-weight:800}.article-content code{background:#f0f6f2;border-radius:4px;font-size:.95em;padding:1px 4px}</style>
+  </head>
+  <body>
+    <main class="content-page">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+        <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/" aria-current="page">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+      </header>
+
+      <div class="article-shell">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/guias/">Guias</a><span>›</span><span>Dígito verificador da chave</span></nav>
+        <header class="article-hero">
+          <span class="article-kicker">CHAVE DE ACESSO</span>
+          <h1>Dígito verificador da chave de acesso: como calcular e conferir</h1>
+          <p>A última posição da chave de 44 caracteres não é aleatória. Ela é calculada a partir das outras 43 e serve para pegar erros de digitação antes de qualquer consulta. Veja a conta passo a passo, um exemplo resolvido e um validador que roda no seu navegador.</p>
+          <div class="article-meta">Atualizado em 16 de dezembro de 2026 · Leitura de 8 minutos</div>
+        </header>
+
+        <div class="article-layout">
+          <article class="article-content">
+<section><h2>Para que serve o dígito verificador</h2><p>A chave de acesso tem 43 posições de dados (UF, ano e mês, CNPJ do emitente, modelo, série, número, forma de emissão e um código numérico) e uma posição final, o <strong>dígito verificador (DV)</strong>. O DV é o resultado de uma conta feita com as 43 posições anteriores. Se alguém troca um número ao digitar, ou inverte dois algarismos vizinhos, a conta quase sempre deixa de bater, e o sistema percebe o erro na hora, sem precisar consultar a SEFAZ.</p><p>É importante entender o limite dessa conferência: um DV correto só diz que a sequência está bem formada. Ele <strong>não</strong> prova que a nota existe, que foi autorizada ou que não foi cancelada. Para isso é preciso consultar o portal oficial, como explicado em <a href="/guias/nfe-autorizada-como-conferir/">como saber se uma NF-e está autorizada</a>.</p></section>
+            <section><h2>A regra: módulo 11 com pesos de 2 a 9</h2><p>O Manual de Orientação do Contribuinte da NF-e define o cálculo pelo <strong>módulo 11</strong>. A mesma regra vale para NFC-e (modelo 65), CT-e (57), CT-e OS (67) e MDF-e (58), que usam o mesmo formato de chave.</p><ol><li>Pegue as 43 primeiras posições da chave.</li><li>Da direita para a esquerda, multiplique cada algarismo por um peso. O primeiro peso (o do último algarismo) é 2, o seguinte é 3, e assim por diante até 9. Depois do 9, o peso volta para 2.</li><li>Some todos os produtos.</li><li>Divida a soma por 11 e guarde apenas o <strong>resto</strong>.</li><li>Se o resto for 0 ou 1, o DV é <strong>0</strong>. Nos outros casos, o DV é <strong>11 menos o resto</strong>.</li></ol><div class="article-note"><p>Repare que o resultado sempre fica entre 0 e 9. Por isso a chave termina sempre em um algarismo, mesmo quando o CNPJ do emitente tiver letras.</p></div></section>
+            <section><h2>Exemplo resolvido</h2><p>Vamos montar uma chave fictícia de uma NF-e emitida em São Paulo em dezembro de 2026:</p><table class="key-table"><thead><tr><th>Grupo</th><th>Valor</th><th>Significado</th></tr></thead><tbody><tr><td>cUF</td><td>35</td><td>São Paulo (código IBGE)</td></tr><tr><td>AAMM</td><td>2612</td><td>dezembro de 2026</td></tr><tr><td>CNPJ</td><td>11222333000181</td><td>CNPJ fictício do emitente</td></tr><tr><td>Modelo</td><td>55</td><td>NF-e</td></tr><tr><td>Série</td><td>001</td><td>série 1</td></tr><tr><td>Número</td><td>000012345</td><td>nota 12.345</td></tr><tr><td>tpEmis</td><td>1</td><td>emissão normal</td></tr><tr><td>cNF</td><td>12345678</td><td>código numérico</td></tr></tbody></table><p>Juntando tudo temos as 43 posições <code>3526121122233300018155001000012345112345678</code>.</p><p>Começando pela direita: o último algarismo (8) recebe peso 2 e dá 16; o 7 recebe peso 3 e dá 21; o 6 recebe peso 4 e dá 24; o 5 recebe peso 5 e dá 25; o 4 recebe peso 6 e dá 24; o 3 recebe peso 7 e dá 21; o 2 recebe peso 8 e dá 16; o 1 recebe peso 9 e dá 9. Aí o peso volta para 2 e a conta continua até o primeiro algarismo da chave, o 3, que acaba com peso 4.</p><p>A soma de todos os produtos é <strong>538</strong>. Dividindo 538 por 11 temos 48, com resto <strong>10</strong> (48 × 11 = 528). Como o resto não é 0 nem 1, o DV é 11 − 10 = <strong>1</strong>.</p><p>A chave completa fica <code>35261211222333000181550010000123451123456781</code>. Cole essa chave no validador abaixo para ver a mesma conta sendo feita.</p></section>
+            <section><h2>Valide uma chave agora</h2><p>O validador confere o tamanho, separa os grupos e recalcula o DV. A conta é feita no seu navegador, e a chave não é enviada para lugar nenhum.</p><div class="dv-box"><label for="dv-chave">Chave de acesso (pode colar com espaços)</label><input id="dv-chave" inputmode="text" autocomplete="off" spellcheck="false" maxlength="60" placeholder="3526 1211 2223 3300 0181 5500 1000 0123 4511 2345 6781" /><button type="button" id="dv-conferir">Conferir chave</button><div class="dv-out" id="dv-resultado" role="status" aria-live="polite"></div></div></section>
+            <section><h2>E com o CNPJ alfanumérico?</h2><p>A partir de julho de 2026 a Receita Federal passou a emitir CNPJs com letras nas 12 primeiras posições, e a Nota Técnica Conjunta 2025.001 adaptou NF-e, NFC-e, CT-e e MDF-e para isso. Como o CNPJ faz parte da chave, a chave passa a poder ter letras entre a 7ª e a 18ª posição.</p><p>O cálculo continua sendo o módulo 11, com uma etapa a mais: cada caractere é convertido no seu código ASCII menos 48. Para algarismos, nada muda (o "7" continua valendo 7). Para letras, A vale 17, B vale 18, C vale 19 e assim por diante até Z, que vale 42. Depois dessa conversão, a conta é a mesma. O validador desta página já aplica essa regra.</p><div class="article-note"><p>Chaves antigas, com CNPJ só de números, continuam válidas e não mudam. Se um sistema antigo recusar uma chave com letras, o problema é de atualização do sistema, não da nota.</p></div></section>
+            <section><h2>Erros que o DV pega e os que ele não pega</h2><ul><li><strong>Pega:</strong> um algarismo trocado por outro, quase todas as inversões de dois algarismos vizinhos e a maioria das chaves com uma posição faltando ou sobrando (nesse caso o tamanho já denuncia).</li><li><strong>Não pega:</strong> uma chave bem formada de outra nota (por exemplo, quando alguém copia a chave do documento errado), uma nota cancelada ou denegada, ou uma chave inventada por quem conhece a regra.</li></ul><p>Na prática: se o DV não bate, nem adianta consultar; volte ao documento de origem e copie de novo. Se o DV bate mas a consulta não encontra a nota, confira se você está no portal certo (NF-e, CT-e ou NFC-e da UF certa) e se o ambiente é de produção, porque notas de homologação não aparecem na consulta pública.</p></section>
+            <section><h2>Outras informações que a chave entrega</h2><p>Antes de consultar, a própria chave já responde algumas perguntas úteis: o código da UF mostra em que estado a nota foi emitida; o AAMM mostra o mês de emissão; o modelo diz se é NF-e (55), NFC-e (65) ou CT-e (57); e a posição 35 indica a forma de emissão. Valor 1 é emissão normal; valores como 2, 5, 6, 7 e 9 indicam alguma forma de contingência, e 4 indica EPEC. Uma nota em contingência pode ter sido impressa antes de chegar à SEFAZ, então vale conferir com atenção se ela foi autorizada depois.</p></section>
+            <div class="official-sources"><strong>Fontes e referências oficiais</strong><a href="https://www.nfe.fazenda.gov.br/portal/principal.aspx" rel="noopener noreferrer" target="_blank">Portal Nacional da NF-e (Manual de Orientação do Contribuinte, seção da chave de acesso)</a><a href="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf" rel="noopener noreferrer" target="_blank">Receita Federal: perguntas e respostas sobre o CNPJ alfanumérico</a></div>
+            <script>
+(() => {
+  const UF = {11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'};
+  const MODELO = {'55':'NF-e','65':'NFC-e','57':'CT-e','67':'CT-e OS','58':'MDF-e'};
+  const EMISSAO = {'1':'normal','2':'contingência FS-IA','4':'contingência EPEC','5':'contingência FS-DA','6':'contingência SVC-AN','7':'contingência SVC-RS','9':'contingência off-line da NFC-e'};
+  const campo = document.getElementById('dv-chave');
+  const saida = document.getElementById('dv-resultado');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const calcular = (base) => {
+    let soma = 0, peso = 2;
+    for (let i = base.length - 1; i >= 0; i--) {
+      soma += (base.charCodeAt(i) - 48) * peso;
+      peso = peso === 9 ? 2 : peso + 1;
+    }
+    const resto = soma % 11;
+    return { soma, resto, dv: resto < 2 ? 0 : 11 - resto };
+  };
+  const conferir = () => {
+    const chave = campo.value.toUpperCase().replace(/[\s.\-/]/g, '');
+    if (!chave) { saida.innerHTML = ''; return; }
+    if (!/^[0-9A-Z]+$/.test(chave)) { saida.innerHTML = '<span class="erro">A chave só pode ter números e, no trecho do CNPJ, letras maiúsculas.</span>'; return; }
+    if (chave.length !== 44) { saida.innerHTML = `<span class="erro">A chave tem ${chave.length} posições. O certo são 44.</span>`; return; }
+    if (!/^\d{6}[0-9A-Z]{12}\d{26}$/.test(chave)) { saida.innerHTML = '<span class="erro">Só o trecho do CNPJ (posições 7 a 18) pode ter letras.</span>'; return; }
+    const { soma, resto, dv } = calcular(chave.slice(0, 43));
+    const informado = Number(chave[43]);
+    const g = { uf: chave.slice(0, 2), aamm: chave.slice(2, 6), cnpj: chave.slice(6, 20), mod: chave.slice(20, 22), serie: chave.slice(22, 25), num: chave.slice(25, 34), tp: chave[34], cnf: chave.slice(35, 43) };
+    const linhas = [
+      `UF: ${esc(g.uf)}${UF[g.uf] ? ' (' + UF[g.uf] + ')' : ' (código de UF desconhecido)'}`,
+      `Emissão: ${esc(g.aamm.slice(2))}/20${esc(g.aamm.slice(0, 2))}`,
+      `CNPJ/CPF do emitente: ${esc(g.cnpj)}`,
+      `Modelo: ${esc(g.mod)}${MODELO[g.mod] ? ' (' + MODELO[g.mod] + ')' : ' (modelo desconhecido)'}`,
+      `Série ${Number(g.serie)}, número ${Number(g.num).toLocaleString('pt-BR')}`,
+      `Forma de emissão: ${esc(g.tp)}${EMISSAO[g.tp] ? ' (' + EMISSAO[g.tp] + ')' : ''}`,
+      `Conta: soma ${soma}, resto ${resto}, DV calculado ${dv}, DV informado ${informado}`
+    ];
+    const status = dv === informado
+      ? '<span class="ok">Dígito verificador correto.</span> A chave está bem formada; para saber se a nota foi autorizada, consulte o portal oficial.'
+      : `<span class="erro">Dígito verificador não confere.</span> O último caractere deveria ser ${dv}. Copie a chave de novo do documento de origem.`;
+    saida.innerHTML = status + '<br>' + linhas.join('<br>');
+  };
+  document.getElementById('dv-conferir').addEventListener('click', conferir);
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') conferir(); });
+})();
+            </script>
+          </article>
+          <aside class="article-aside"><div class="aside-card"><h2>Tem o XML?</h2><p>Abra o arquivo e gere o DANFE ou o DACTE com a chave já formatada.</p><a class="aside-button" href="/">Abrir ferramenta</a></div><div class="aside-card"><h2>Leia também</h2><a href="/guias/chave-de-acesso-44-digitos/">O que cada grupo da chave identifica</a><a href="/guias/nfe-autorizada-como-conferir/">Como saber se a NF-e está autorizada</a><a href="/guias/erros-comuns-xml/">Erros comuns ao abrir um XML</a></div></aside>
+        </div>
+      </div>
+
+      <footer class="content-footer">
+        <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+        <p>Ferramenta independente. Não possui vínculo com a Receita Federal ou Secretarias da Fazenda.</p>
+        <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/estatisticas/">Estatísticas</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Entrar em contato</a></div>
+      </footer>
+    </main>
+  <script src="/content-nav.js?v=244" defer></script>
+</body>
+</html>
