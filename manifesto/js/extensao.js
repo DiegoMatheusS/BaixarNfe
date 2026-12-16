@@ -85,14 +85,11 @@ function mensagemDeFalha(resposta, toque) {
 
 export async function chamarSefaz(servico, ambiente, corpo) {
   const toque = await pedirCertificado(servico);
-  let resposta = await enviar({ tipo: "soap", servico, ambiente, corpo }, 90_000);
-  // Falha de rede sem status: tenta uma vez, pedindo o certificado de novo nesta aba.
-  if (!resposta.ok && !resposta.status && !resposta.precisaPermissao && toque.ok) {
-    await pedirCertificado(servico, true);
-    resposta = await enviar({ tipo: "soap", servico, ambiente, corpo }, 90_000);
-  }
+  // Sem nova tentativa automática: cada pedido à SEFAZ conta no limite de consumo.
+  const resposta = await enviar({ tipo: "soap", servico, ambiente, corpo }, 90_000);
   if (!resposta.ok) {
-    const segundo = await pedirCertificado(servico);
+    // Na próxima vez, pede o certificado de novo nesta aba (não chama a SEFAZ de verdade).
+    const segundo = await pedirCertificado(servico, !toque.ok);
     const erro = new Error(mensagemDeFalha({ ...resposta, servico }, segundo));
     erro.diagnostico = { servico, status: resposta.status, extensao: resposta.erro, pagina: segundo };
     console.warn("[manifesto] falha ao falar com a SEFAZ", erro.diagnostico, resposta.texto?.slice(0, 500));
