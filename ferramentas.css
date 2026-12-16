@@ -84,13 +84,20 @@
 .currency-meta{color:var(--tl-soft);font-size:14px;line-height:1.6;margin:8px 0 0}
 
 /* QR Code */
-.qr-layout{align-items:start;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 320px}
+.qr-layout{align-items:start;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
 .qr-preview{flex-direction:column;gap:10px}
 .qr-live{margin:0;text-align:center}
+.qr-stage{align-items:center;display:flex;justify-content:center;width:100%}
+.qr-preview canvas{transition:width .2s ease,opacity .2s ease}
+.qr-preview.is-empty canvas{background:repeating-linear-gradient(45deg,#fff,#fff 8px,#eef4f1 8px,#eef4f1 16px);border-style:dashed}
+.qr-preview.is-stale canvas{opacity:.35}
+.qr-size-label{font-weight:700;margin:0;text-align:center}
+.qr-actions[hidden]{display:none}
+.qr-actions{border-top:1px solid var(--tl-line);margin-top:16px;padding-top:16px}
 
 /* Imagens */
 .qr-preview,.image-preview{align-items:center;background:#f5f8f6;border:1.5px dashed #cbdcd4;border-radius:14px;display:flex;justify-content:center;min-height:280px;overflow:hidden;padding:18px}
-.qr-preview canvas{background:#fff;border:1px solid #d8e2dd;height:auto;max-width:100%}
+.qr-preview canvas{aspect-ratio:1/1;background:#fff;border:1px solid #d8e2dd;height:auto;max-width:100%}
 .image-preview img,.image-preview canvas{display:block;height:auto;max-height:480px;max-width:100%;object-fit:contain}
 .image-preview.is-empty{min-height:160px}
 .image-preview.is-empty canvas{display:none}
@@ -146,7 +153,7 @@
   .tool-actions{display:grid}
   .tool-primary,.tool-secondary{width:100%}
 }
-@media(prefers-reduced-motion:reduce){.tool-entry,.tool-primary,.upload-zone{transition:none}.tool-entry:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.tool-entry,.tool-primary,.upload-zone,.qr-preview canvas{transition:none}.tool-entry:hover{transform:none}}
 
 /* Consulta de CNPJ */
 .cnpj-form{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto}

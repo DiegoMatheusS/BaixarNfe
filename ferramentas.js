@@ -168,21 +168,66 @@
     if (!form || !canvas) return;
     const text = $('#qr-text');
     const size = $('#qr-size');
+    const preview = $('#qr-preview');
+    const hint = $('#qr-preview-hint');
+    const sizeLabel = $('#qr-size-label');
+    const actions = $('#qr-actions');
     const download = $('#qr-download');
+    const downloadSvg = $('#qr-download-svg');
+    const print = $('#qr-print');
     const counter = $('#qr-count');
+    const largest = Math.max(...Array.from(size.options, (option) => Number(option.value) || 0));
+    const quiet = 4;
+    // O QR só é gerado no clique; guardamos o que foi gerado para baixar/imprimir.
+    let generated = null;
+
     const updateCount = () => {
       if (counter) counter.textContent = `${text.value.length}/${text.maxLength > 0 ? text.maxLength : 1800}`;
     };
 
-    const draw = () => {
+    // A prévia cresce junto com o tamanho escolhido (o maior tamanho ocupa toda a caixa).
+    const showSize = (px) => {
+      canvas.style.width = `${Math.round((px / largest) * 100)}%`;
+      if (sizeLabel) sizeLabel.textContent = `${px} × ${px} px`;
+    };
+
+    const setActions = (visible) => {
+      if (actions) actions.hidden = !visible;
+    };
+
+    const render = (qr, px) => {
+      const count = qr.getModuleCount();
+      const scale = px / (count + quiet * 2);
+      canvas.width = px;
+      canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = '#000';
+      // Bordas arredondadas por módulo para a imagem ter exatamente o tamanho escolhido sem frestas.
+      const edge = (i) => Math.round((i + quiet) * scale);
+      for (let row = 0; row < count; row += 1) {
+        for (let col = 0; col < count; col += 1) {
+          if (qr.isDark(row, col)) {
+            const x = edge(col);
+            const y = edge(row);
+            ctx.fillRect(x, y, edge(col + 1) - x, edge(row + 1) - y);
+          }
+        }
+      }
+      showSize(px);
+    };
+
+    const generate = () => {
       const value = text.value.trim();
       updateCount();
-      download.disabled = true;
       if (!value) {
+        setActions(false);
         setStatus('Digite um texto ou endereço para gerar o QR Code.', 'error');
         return;
       }
       if (!window.QRCodeMatrix || !window.QRErrorCorrectLevel) {
+        setActions(false);
         setStatus('O gerador de QR Code não carregou corretamente.', 'error');
         return;
       }
@@ -190,43 +235,97 @@
         const qr = new window.QRCodeMatrix(0, window.QRErrorCorrectLevel.M);
         qr.addData(value);
         qr.make();
-        const count = qr.getModuleCount();
-        const quiet = 4;
         const px = Number(size.value) || 320;
-        const total = count + quiet * 2;
-        const scale = Math.max(1, Math.floor(px / total));
-        const actual = total * scale;
-        canvas.width = actual;
-        canvas.height = actual;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, actual, actual);
-        ctx.fillStyle = '#000';
-        for (let row = 0; row < count; row += 1) {
-          for (let col = 0; col < count; col += 1) {
-            if (qr.isDark(row, col)) {
-              ctx.fillRect((col + quiet) * scale, (row + quiet) * scale, scale, scale);
-            }
-          }
-        }
-        download.disabled = false;
-        setStatus('QR Code gerado no seu navegador.', 'success');
+        render(qr, px);
+        generated = { qr, value, px };
+        preview?.classList.remove('is-empty', 'is-stale');
+        if (hint) hint.textContent = 'Leia com o celular antes de imprimir ou compartilhar.';
+        setActions(true);
+        setStatus('QR Code gerado no seu navegador. Agora você pode baixar ou imprimir.', 'success');
       } catch (error) {
         console.error(error);
+        setActions(false);
         setStatus('O conteúdo é grande demais para este QR Code. Reduza o texto e tente novamente.', 'error');
       }
     };
 
-    form.addEventListener('submit', (event) => { event.preventDefault(); draw(); });
-    let timer = 0;
+    const svgMarkup = () => {
+      const { qr, px } = generated;
+      const count = qr.getModuleCount();
+      const total = count + quiet * 2;
+      let path = '';
+      for (let row = 0; row < count; row += 1) {
+        for (let col = 0; col < count; col += 1) {
+          if (qr.isDark(row, col)) path += `M${col + quiet} ${row + quiet}h1v1h-1z`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+    };
+
+    const downloadBlob = (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    };
+
+    // Imprime só o QR Code, numa moldura invisível, sem o restante da página.
+    const printQr = () => {
+      if (!generated) return;
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      document.body.append(frame);
+      const doc = frame.contentDocument;
+      const cssPx = Math.min(generated.px, 680);
+      doc.open();
+      doc.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR Code</title><style>@page{margin:15mm}html,body{margin:0;background:#fff}body{align-items:center;display:flex;justify-content:center;min-height:90vh}img{height:auto;image-rendering:pixelated;max-width:100%;width:${cssPx}px}</style></head><body><img alt="QR Code" src="${canvas.toDataURL('image/png')}"></body></html>`);
+      doc.close();
+      const run = () => {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        setTimeout(() => frame.remove(), 1000);
+      };
+      const img = doc.querySelector('img');
+      if (img.complete) run(); else img.addEventListener('load', run, { once: true });
+    };
+
+    form.addEventListener('submit', (event) => { event.preventDefault(); generate(); });
     text.addEventListener('input', () => {
       updateCount();
-      clearTimeout(timer);
-      timer = setTimeout(draw, 300);
+      if (!generated) return;
+      const changed = text.value.trim() !== generated.value;
+      preview?.classList.toggle('is-stale', changed);
+      setActions(!changed);
+      setStatus(changed ? '' : 'QR Code gerado no seu navegador. Agora você pode baixar ou imprimir.', changed ? '' : 'success');
+      if (hint) hint.textContent = changed
+        ? 'O texto mudou. Clique em Gerar QR Code para atualizar.'
+        : 'Leia com o celular antes de imprimir ou compartilhar.';
     });
-    size.addEventListener('change', draw);
-    download.addEventListener('click', () => downloadCanvas(canvas, 'qrcode.png'));
-    draw();
+    size.addEventListener('change', () => {
+      const px = Number(size.value) || 320;
+      if (!generated) {
+        showSize(px);
+        return;
+      }
+      // Mesmo conteúdo, só muda o tamanho: a prévia acompanha na hora.
+      generated.px = px;
+      render(generated.qr, px);
+    });
+    download.addEventListener('click', () => {
+      if (generated) downloadCanvas(canvas, `qrcode-${generated.px}px.png`);
+    });
+    downloadSvg?.addEventListener('click', () => {
+      if (generated) downloadBlob(new Blob([svgMarkup()], { type: 'image/svg+xml' }), `qrcode-${generated.px}px.svg`);
+    });
+    print?.addEventListener('click', printQr);
+    updateCount();
+    showSize(Number(size.value) || 320);
+    setActions(false);
   }
 
   function loadImageFile(file) {
