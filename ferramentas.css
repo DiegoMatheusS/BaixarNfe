@@ -84,13 +84,20 @@
 .currency-meta{color:var(--tl-soft);font-size:14px;line-height:1.6;margin:8px 0 0}
 
 /* QR Code */
-.qr-layout{align-items:start;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 320px}
+.qr-layout{align-items:start;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,440px)}
 .qr-preview{flex-direction:column;gap:10px}
 .qr-live{margin:0;text-align:center}
+.qr-stage{align-items:center;display:flex;justify-content:center;width:100%}
+.qr-preview canvas{transition:width .2s ease,opacity .2s ease}
+.qr-preview.is-empty canvas{background:repeating-linear-gradient(45deg,#fff,#fff 8px,#eef4f1 8px,#eef4f1 16px);border-style:dashed}
+.qr-preview.is-stale canvas{opacity:.35}
+.qr-size-label{font-weight:700;margin:0;text-align:center}
+.qr-actions[hidden]{display:none}
+.qr-actions{border-top:1px solid var(--tl-line);margin-top:16px;padding-top:16px}
 
 /* Imagens */
 .qr-preview,.image-preview{align-items:center;background:#f5f8f6;border:1.5px dashed #cbdcd4;border-radius:14px;display:flex;justify-content:center;min-height:280px;overflow:hidden;padding:18px}
-.qr-preview canvas{background:#fff;border:1px solid #d8e2dd;height:auto;max-width:100%}
+.qr-preview canvas{aspect-ratio:1/1;background:#fff;border:1px solid #d8e2dd;height:auto;max-width:100%}
 .image-preview img,.image-preview canvas{display:block;height:auto;max-height:480px;max-width:100%;object-fit:contain}
 .image-preview.is-empty{min-height:160px}
 .image-preview.is-empty canvas{display:none}
@@ -146,7 +153,7 @@
   .tool-actions{display:grid}
   .tool-primary,.tool-secondary{width:100%}
 }
-@media(prefers-reduced-motion:reduce){.tool-entry,.tool-primary,.upload-zone{transition:none}.tool-entry:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.tool-entry,.tool-primary,.upload-zone,.qr-preview canvas{transition:none}.tool-entry:hover{transform:none}}
 
 /* Consulta de CNPJ */
 .cnpj-form{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) auto}
@@ -291,3 +298,14 @@
 .tax-sources{color:var(--tl-soft);font-size:13px;line-height:1.6;margin:18px 4px 0}
 .tax-sources a{color:var(--tl-green-dark)}
 @media(max-width:560px){.tax-tabs button{font-size:14px;padding:8px 10px}.tax-article{padding:20px}.tax-table{font-size:13px}.tax-table th:nth-child(1),.tax-table td:nth-child(1){display:none}}
+
+/* Como usar + perguntas frequentes (conteúdo de apoio das ferramentas) */
+.tool-guide{align-items:start;display:grid;gap:22px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);margin:26px 0 40px}
+.tool-guide>div{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:14px;padding:22px}
+.tool-guide h2{font-size:20px;margin:0 0 12px}
+.tool-guide ol{color:var(--tl-soft);font-size:14px;line-height:1.65;margin:0;padding-left:20px}
+.tool-guide ol li+li{margin-top:8px}
+.tool-guide .faq-list{margin-top:0}
+.tool-guide .faq-list summary{font-size:14px}
+.tool-guide .faq-list details p{font-size:14px;padding-bottom:16px}
+@media(max-width:800px){.tool-guide{grid-template-columns:1fr}}
