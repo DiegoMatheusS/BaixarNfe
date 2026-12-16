@@ -10,8 +10,8 @@
     <title>Manifesto de NF-e — notas emitidas contra o seu CNPJ | ProcurandoNFe</title>
     <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css" />
     <link rel="stylesheet" href="/conteudo.css?v=241" />
-    <link rel="stylesheet" href="/manifesto/manifesto.css?v=3" />
-    <script type="module" src="/manifesto/js/app.js?v=2"></script>
+    <link rel="stylesheet" href="/manifesto/manifesto.css?v=4" />
+    <script type="module" src="/manifesto/js/app.js?v=3"></script>
   </head>
   <body>
     <main class="content-page manifesto-page">
@@ -20,101 +20,113 @@
         <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
       </header>
 
-      <section class="mf-hero">
-        <div class="mf-shell">
-          <span class="mf-kicker">Manifesto de NF-e <em>prévia</em></span>
-          <h1>Todas as notas emitidas contra o seu CNPJ, num só lugar.</h1>
-          <p>Use o seu certificado digital para ver as NF-e que fornecedores emitiram para a sua empresa, dar ciência e baixar o XML ou o DANFE. Grátis e sem cadastro.</p>
-          <ol class="mf-passos" aria-label="Como funciona">
-            <li id="passo-certificado"><b>1</b><span>Abra o certificado</span></li>
-            <li><b>2</b><span>Busque as notas na SEFAZ</span></li>
-            <li><b>3</b><span>Baixe XML ou DANFE</span></li>
-          </ol>
-        </div>
-      </section>
-
       <div class="mf-shell mf-app">
-        <section class="mf-card" aria-labelledby="titulo-cert">
-          <div class="mf-card-head">
-            <h2 id="titulo-cert">Certificado digital</h2>
-            <span class="mf-privado">🔒 Fica só neste navegador</span>
-          </div>
-
-          <div id="cert-form-wrap">
-            <form id="cert-form" class="mf-cert-form" autocomplete="off">
-              <fieldset class="mf-tipo">
-                <legend>Que tipo de certificado você usa?</legend>
-                <label><input type="radio" name="tipo-cert" value="a1" checked /> <span><b>A1</b> arquivo .pfx ou .p12</span></label>
-                <label><input type="radio" name="tipo-cert" value="a3" /> <span><b>A3</b> token ou cartão</span></label>
-              </fieldset>
-
-              <div id="bloco-a1" class="mf-bloco">
-                <label class="mf-arquivo">
-                  <input id="cert-arquivo" type="file" accept=".pfx,.p12,application/x-pkcs12" />
-                  <span class="mf-arquivo-botao">Escolher certificado</span>
-                  <span id="cert-arquivo-nome" class="mf-arquivo-nome">Nenhum arquivo escolhido</span>
-                </label>
-                <label class="mf-campo">
-                  <span>Senha do certificado</span>
-                  <input id="cert-senha" type="password" autocomplete="off" />
-                </label>
-                <button class="mf-botao mf-botao-primario" type="submit" data-precisa-livre>Abrir certificado</button>
-                <p class="mf-nota">O arquivo e a senha são lidos aqui mesmo, no seu computador. Não são enviados ao ProcurandoNFe nem guardados: ao fechar a aba, somem.</p>
-                <p class="mf-nota">Para buscar notas, o mesmo certificado também precisa estar <b>instalado no Windows</b> (dois cliques no .pfx e avançar): é ele que o Chrome usa para conversar com a SEFAZ.</p>
-              </div>
-            </form>
-
-            <form id="a3-form" class="mf-cert-form">
-              <div id="bloco-a3" class="mf-bloco" hidden>
-                <label class="mf-campo">
-                  <span>CNPJ do certificado</span>
-                  <input id="a3-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" />
-                </label>
-                <button class="mf-botao mf-botao-primario" type="submit" data-precisa-livre>Continuar com token A3</button>
-                <p class="mf-nota">Com A3, o Chrome usa o token (e pede o PIN) para buscar as notas. A ciência da operação precisa ser dada no seu sistema, porque o token não deixa páginas assinarem.</p>
-              </div>
-            </form>
-
-            <p class="mf-demo-linha">Só quer conhecer? <button id="ver-demo" class="mf-link" type="button">Ver demonstração com dados fictícios</button></p>
-          </div>
-
-          <div id="cert-card" class="mf-cert-card" hidden>
-            <div class="mf-cert-icone" aria-hidden="true">✓</div>
-            <div class="mf-cert-dados">
-              <span id="cert-tipo" class="mf-tag"></span>
-              <strong id="cert-nome"></strong>
-              <span id="cert-doc"></span>
-              <small id="cert-validade"></small>
+        <section class="mf-card mf-tela" aria-labelledby="titulo-tela">
+          <div class="mf-lista-topo">
+            <h1 id="titulo-tela">NF-e recebidas <span class="mf-previa">prévia</span></h1>
+            <div class="mf-periodos" role="group" aria-label="Período de emissão">
+              <button type="button" data-periodo="tudo" class="is-on">Tudo</button>
+              <button type="button" data-periodo="hoje">Hoje</button>
+              <button type="button" data-periodo="mes">Mês atual</button>
+              <button type="button" data-periodo="anterior">Mês anterior</button>
+              <button type="button" data-periodo="personalizado">Data personalizada</button>
             </div>
-            <button id="trocar-cert" class="mf-botao" type="button">Trocar certificado</button>
+          </div>
+
+          <div class="mf-conta" aria-label="Certificado e busca na SEFAZ">
+            <div id="cert-form-wrap" class="mf-conta-linha">
+              <fieldset class="mf-segmento" form="cert-form">
+                <legend class="sr-only">Tipo de certificado</legend>
+                <label><input type="radio" name="tipo-cert" value="a1" form="cert-form" checked /> <span>A1 (arquivo)</span></label>
+                <label><input type="radio" name="tipo-cert" value="a3" form="cert-form" /> <span>A3 (token)</span></label>
+              </fieldset>
+              <form id="cert-form" class="mf-conta-form" autocomplete="off">
+                <div id="bloco-a1" class="mf-conta-form">
+                  <label class="mf-arquivo">
+                    <input id="cert-arquivo" type="file" accept=".pfx,.p12,application/x-pkcs12" />
+                    <span class="mf-arquivo-botao">Certificado .pfx</span>
+                    <span id="cert-arquivo-nome" class="mf-arquivo-nome">Nenhum arquivo</span>
+                  </label>
+                  <label class="mf-grupo mf-grupo-curto"><span>Senha</span><input id="cert-senha" type="password" autocomplete="off" /></label>
+                  <button class="mf-botao mf-botao-primario" type="submit" data-precisa-livre>Abrir</button>
+                </div>
+              </form>
+              <form id="a3-form" class="mf-conta-form">
+                <div id="bloco-a3" class="mf-conta-form" hidden>
+                  <label class="mf-grupo mf-grupo-curto"><span>CNPJ</span><input id="a3-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00" /></label>
+                  <button class="mf-botao mf-botao-primario" type="submit" data-precisa-livre>Continuar</button>
+                </div>
+              </form>
+              <button id="ver-demo" class="mf-link mf-conta-demo" type="button">Ver demonstração</button>
+              <p class="mf-nota mf-conta-nota">🔒 O certificado e a senha ficam só neste navegador. Para buscar na SEFAZ, o mesmo certificado precisa estar instalado no Windows (A1: dois cliques no .pfx) ou o token conectado.</p>
+            </div>
+
+            <div id="cert-card" class="mf-conta-linha" hidden>
+              <div class="mf-cert-chip">
+                <span class="mf-cert-icone" aria-hidden="true">✓</span>
+                <span id="cert-tipo" class="mf-tag"></span>
+                <strong id="cert-nome"></strong>
+                <span id="cert-doc"></span>
+                <small id="cert-validade"></small>
+                <button id="trocar-cert" class="mf-link" type="button">Trocar</button>
+              </div>
+              <div id="painel-busca" class="mf-conta-acoes">
+                <label class="mf-grupo mf-grupo-curto"><span>UF</span><select id="uf"></select></label>
+                <button id="buscar" class="mf-botao mf-botao-primario" type="button" data-precisa-livre>Buscar na SEFAZ</button>
+                <label class="mf-botao mf-importar">
+                  <input id="importar" type="file" accept=".xml,text/xml,application/xml" multiple />
+                  Importar XMLs
+                </label>
+              </div>
+              <p class="mf-conta-status"><span id="status-extensao" class="status"></span> <small id="ultima-busca" class="mf-nota"></small></p>
+            </div>
           </div>
           <p id="aviso-a3" class="mf-alerta" hidden>Token A3: busca e download funcionam para notas que já têm ciência. Para as demais, dê a ciência no seu sistema ou use a <a href="/">consulta por chave</a>.</p>
           <p id="aviso-demo" class="mf-alerta mf-alerta-info" hidden>Demonstração: as notas são fictícias e nada é enviado à SEFAZ.</p>
-        </section>
 
-        <section id="painel-busca" class="mf-card mf-busca" hidden aria-label="Buscar notas">
-          <div class="mf-busca-linha">
-            <label class="mf-campo mf-campo-uf">
-              <span>UF da empresa</span>
-              <select id="uf"></select>
-            </label>
-            <button id="buscar" class="mf-botao mf-botao-primario mf-botao-grande" type="button" data-precisa-livre>Buscar notas na SEFAZ</button>
-            <label class="mf-botao mf-importar">
-              <input id="importar" type="file" accept=".xml,text/xml,application/xml" multiple />
-              Importar XMLs
-            </label>
+          <div id="painel-lista" class="mf-lista" aria-label="Notas fiscais">
+          <div id="periodo-personalizado" class="mf-filtros-linha" hidden>
+            <label class="mf-grupo"><span>De</span><input id="filtro-de" type="date" /></label>
+            <label class="mf-grupo"><span>Até</span><input id="filtro-ate" type="date" /></label>
           </div>
-          <p id="status-extensao" class="status"></p>
-          <small id="ultima-busca" class="mf-nota"></small>
-        </section>
 
-        <section id="painel-lista" class="mf-card mf-lista" hidden aria-label="Notas fiscais">
-          <div class="mf-abas" role="tablist">
-            <button class="aba" role="tab" data-aba="contra">Contra mim <span id="conta-contra">0</span></button>
-            <button class="aba" role="tab" data-aba="outras">Outras em que apareço <span id="conta-outras">0</span></button>
-            <button class="aba" role="tab" data-aba="importada">Importadas <span id="conta-importada">0</span></button>
-            <button class="aba" role="tab" data-aba="todas">Todas <span id="conta-todas">0</span></button>
-          </div>
+          <form id="form-filtros" class="mf-filtros" role="search">
+            <div class="mf-filtros-linha">
+              <label class="mf-grupo">
+                <span>Tipo</span>
+                <select id="filtro-tipo">
+                  <option value="contra">Emitidas contra mim</option>
+                  <option value="outras">Outras em que apareço</option>
+                  <option value="importada">Importadas</option>
+                  <option value="todas">Todas</option>
+                </select>
+              </label>
+              <label class="mf-grupo">
+                <span>Situação</span>
+                <select id="filtro-manifestacao">
+                  <option value="">Todas as situações</option>
+                  <option value="sem">Sem manifestação</option>
+                  <option value="210210">Ciência</option>
+                  <option value="210200">Confirmada</option>
+                  <option value="210220">Desconhecida</option>
+                  <option value="210240">Não realizada</option>
+                  <option value="cancelada">Cancelada pelo emitente</option>
+                </select>
+              </label>
+            </div>
+            <div class="mf-filtros-linha">
+              <label class="mf-grupo mf-grupo-busca">
+                <span>Emitente</span>
+                <input id="filtro-texto" type="search" placeholder="Nome, CNPJ/CPF ou chave de acesso" />
+                <button type="submit" class="mf-lupa" aria-label="Pesquisar"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+              </label>
+              <label class="mf-grupo mf-grupo-busca">
+                <span>Número</span>
+                <input id="filtro-numero" type="search" inputmode="numeric" placeholder="Número da nota" />
+                <button type="submit" class="mf-lupa" aria-label="Pesquisar"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+              </label>
+            </div>
+          </form>
 
           <div class="mf-kpis">
             <div><span>Notas</span><strong id="kpi-qtd">0</strong></div>
@@ -123,41 +135,39 @@
             <div><span>Com XML completo</span><strong id="kpi-xml">0</strong></div>
           </div>
 
-          <div class="mf-filtros">
-            <label class="mf-busca-texto">
-              <span class="sr-only">Buscar</span>
-              <input id="filtro-texto" type="search" placeholder="Buscar por fornecedor, CNPJ, número ou chave" />
-            </label>
-            <div class="mf-periodos" role="group" aria-label="Período">
-              <button type="button" data-periodo="7">7 dias</button>
-              <button type="button" data-periodo="30">30 dias</button>
-              <button type="button" data-periodo="90">90 dias</button>
-              <button type="button" data-periodo="0" class="is-on">Tudo</button>
-            </div>
-            <label class="mf-campo mf-campo-data"><span>De</span><input id="filtro-de" type="date" /></label>
-            <label class="mf-campo mf-campo-data"><span>Até</span><input id="filtro-ate" type="date" /></label>
-            <label class="mf-campo">
-              <span>Manifestação</span>
-              <select id="filtro-manifestacao">
-                <option value="">Todas</option>
-                <option value="sem">Sem manifestação</option>
-                <option value="210210">Ciência</option>
-                <option value="210200">Confirmada</option>
-                <option value="210220">Desconhecida</option>
-                <option value="210240">Não realizada</option>
-              </select>
-            </label>
-          </div>
-
           <div id="barra-selecao" class="mf-selecao" hidden>
             <span id="selecao-qtd"></span>
             <div>
               <button id="acao-xml" class="mf-botao mf-botao-primario" type="button" data-precisa-livre>Baixar XML</button>
               <button id="acao-danfe" class="mf-botao mf-botao-primario" type="button" data-precisa-livre>Baixar DANFE</button>
+              <button id="acao-imprimir" class="mf-botao" type="button" data-precisa-livre>Imprimir DANFE</button>
               <button id="acao-manifestar" class="mf-botao" type="button" data-precisa-livre data-so-a1>Manifestar…</button>
               <button id="acao-limpar" class="mf-link" type="button">Limpar seleção</button>
             </div>
           </div>
+
+          <div id="dialogo-manifestar" class="mf-manifestar" hidden>
+            <form id="dialogo-form">
+              <p class="mf-manifestar-titulo"><b>Manifestar</b> <span id="dialogo-qtd"></span></p>
+              <div class="mf-manifestar-opcoes">
+                <label class="mf-opcao"><input type="radio" name="tpEvento" value="210210" checked /> <span><b>Ciência da operação</b> recebi a nota, ainda vou conferir</span></label>
+                <label class="mf-opcao"><input type="radio" name="tpEvento" value="210200" /> <span><b>Confirmação da operação</b> a compra aconteceu</span></label>
+                <label class="mf-opcao"><input type="radio" name="tpEvento" value="210220" /> <span><b>Desconhecimento da operação</b> não reconheço esta nota</span></label>
+                <label class="mf-opcao"><input type="radio" name="tpEvento" value="210240" /> <span><b>Operação não realizada</b> a compra foi cancelada ou devolvida</span></label>
+              </div>
+              <label id="campo-justificativa" class="mf-campo" hidden>
+                <span>Justificativa (mínimo 15 caracteres)</span>
+                <textarea id="dialogo-justificativa" rows="2" maxlength="255"></textarea>
+              </label>
+              <div class="mf-dialogo-acoes">
+                <span class="mf-nota">Confirmação, desconhecimento e operação não realizada são definitivos na SEFAZ.</span>
+                <button id="dialogo-cancelar" class="mf-botao" type="button">Cancelar</button>
+                <button class="mf-botao mf-botao-primario" type="submit">Registrar na SEFAZ</button>
+              </div>
+            </form>
+          </div>
+
+          <p id="lista-vazia" class="mf-vazio" hidden></p>
 
           <div class="mf-tabela-wrap">
             <table class="mf-tabela">
@@ -180,13 +190,14 @@
             <button id="exportar" class="mf-link" type="button">Exportar planilha (CSV)</button>
             <button id="apagar" class="mf-link mf-link-perigo" type="button">Apagar dados deste navegador</button>
           </div>
+          </div>
         </section>
 
         <section class="mf-faq" aria-labelledby="titulo-faq">
           <h2 id="titulo-faq">Perguntas rápidas</h2>
           <details><summary>Meu certificado é enviado para algum servidor?</summary><p>Não. O arquivo .pfx e a senha são abertos só neste navegador, para descobrir o CNPJ e assinar a ciência. A conversa com a SEFAZ é feita pelo próprio Chrome, direto com os endereços oficiais. As notas ficam guardadas apenas neste computador, e você pode apagá-las quando quiser.</p></details>
           <details><summary>Por que preciso dar ciência para baixar o XML?</summary><p>É regra da SEFAZ: antes da manifestação, ela entrega só um resumo da nota (emitente, valor, data e chave). Depois da ciência da operação, o XML completo é liberado. A página faz isso sozinha quando você pede o XML ou o DANFE.</p></details>
-          <details><summary>Quais notas aparecem em "Contra mim"?</summary><p>As NF-e em que o seu CNPJ é o destinatário. Em "Outras em que apareço" ficam as notas em que você é transportador ou foi autorizado a baixar o XML.</p></details>
+          <details><summary>Quais notas aparecem em "Emitidas contra mim"?</summary><p>As NF-e em que o seu CNPJ é o destinatário. Em "Outras em que apareço" ficam as notas em que você é transportador ou foi autorizado a baixar o XML.</p></details>
           <details><summary>Até quando a SEFAZ guarda as notas?</summary><p>Cerca de 3 meses. Por isso a página guarda o histórico neste navegador: busque com frequência para não perder nenhuma nota.</p></details>
           <details><summary>Por que às vezes preciso esperar 1 hora?</summary><p>A SEFAZ bloqueia por 1 hora quem consulta de novo sem haver notas novas. A página respeita esse intervalo para não bloquear o seu CNPJ.</p></details>
           <details><summary>Endereços oficiais usados</summary><pre id="enderecos-sefaz"></pre></details>
@@ -196,25 +207,6 @@
       <div id="progresso" class="mf-progresso" hidden role="status" aria-live="polite"><span class="mf-spinner" aria-hidden="true"></span><span id="progresso-texto"></span></div>
       <div id="avisos" class="mf-avisos" aria-live="polite"></div>
 
-      <dialog id="dialogo-manifestar" class="mf-dialogo">
-        <form id="dialogo-form" method="dialog">
-          <h2>Manifestar notas</h2>
-          <p id="dialogo-qtd"></p>
-          <label class="mf-opcao"><input type="radio" name="tpEvento" value="210210" checked /> <span><b>Ciência da operação</b> recebi a nota, ainda vou conferir</span></label>
-          <label class="mf-opcao"><input type="radio" name="tpEvento" value="210200" /> <span><b>Confirmação da operação</b> a compra aconteceu</span></label>
-          <label class="mf-opcao"><input type="radio" name="tpEvento" value="210220" /> <span><b>Desconhecimento da operação</b> não reconheço esta nota</span></label>
-          <label class="mf-opcao"><input type="radio" name="tpEvento" value="210240" /> <span><b>Operação não realizada</b> a compra foi cancelada ou devolvida</span></label>
-          <label id="campo-justificativa" class="mf-campo" hidden>
-            <span>Justificativa (mínimo 15 caracteres)</span>
-            <textarea id="dialogo-justificativa" rows="3" maxlength="255"></textarea>
-          </label>
-          <p class="mf-nota">Confirmação, desconhecimento e operação não realizada são definitivos na SEFAZ.</p>
-          <div class="mf-dialogo-acoes">
-            <button id="dialogo-cancelar" class="mf-botao" type="button">Cancelar</button>
-            <button class="mf-botao mf-botao-primario" type="submit">Registrar na SEFAZ</button>
-          </div>
-        </form>
-      </dialog>
 
       <footer class="content-footer">
         <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>

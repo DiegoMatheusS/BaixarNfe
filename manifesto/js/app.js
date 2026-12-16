@@ -19,7 +19,7 @@ const estado = {
   notas: [],
   aba: "contra",
   selecionadas: new Set(),
-  filtros: { texto: "", de: "", ate: "", manifestacao: "" },
+  filtros: { texto: "", numero: "", de: "", ate: "", manifestacao: "" },
   ordem: { campo: "emissao", desc: true },
   ocupado: false,
 };
@@ -79,12 +79,13 @@ function ocupado(sim, texto = "") {
 
 function mostrarTitular() {
   const t = estado.titular;
-  $("#passo-certificado").classList.toggle("is-done", Boolean(t));
   $("#cert-form-wrap").hidden = Boolean(t);
   $("#cert-card").hidden = !t;
-  $("#painel-busca").hidden = !t;
-  $("#painel-lista").hidden = !t;
-  if (!t) return;
+  if (!t) {
+    $("#aviso-a3").hidden = true;
+    $("#aviso-demo").hidden = true;
+    return;
+  }
   const tipo = { a1: "Certificado A1", a3: "Token A3", demo: "Demonstração" }[t.modo];
   $("#cert-tipo").textContent = tipo;
   $("#cert-nome").textContent = t.nome || "Titular";
@@ -94,7 +95,7 @@ function mostrarTitular() {
   const vencido = validade && validade < new Date();
   $("#cert-validade").classList.toggle("is-bad", Boolean(vencido));
   $("#aviso-a3").hidden = t.modo !== "a3";
-  $("#aviso-demo").hidden = t.modo !== "demo";
+  $("#aviso-demo").hidden = true; // o status da busca já avisa
 }
 
 async function usarTitular(titular) {
@@ -336,17 +337,86 @@ async function baixarXml(notas = selecionadasOuAviso()) {
   }
 }
 
-async function baixarDanfe(notas = selecionadasOuAviso()) {
+/** Gera os DANFEs no gerador do site, aberto num quadro invisível desta mesma página. */
+function gerarDanfes(xmls) {
+  return new Promise((resolve, reject) => {
+    const quadro = document.createElement("iframe");
+    quadro.className = "mf-quadro-oculto";
+    quadro.setAttribute("aria-hidden", "true");
+    quadro.tabIndex = -1;
+    const fim = (fn, valor) => {
+      clearTimeout(timer);
+      window.removeEventListener("message", ouvir);
+      quadro.remove();
+      fn(valor);
+    };
+    const ouvir = (e) => {
+      if (e.origin !== window.location.origin || e.source !== quadro.contentWindow || e.data?.tipo !== "procurandonfe-danfe") return;
+      if (e.data.erro || !e.data.pdfs?.length) fim(reject, new Error(e.data.erro || "Não foi possível gerar o DANFE."));
+      else fim(resolve, e.data.pdfs);
+    };
+    const timer = setTimeout(() => fim(reject, new Error("O gerador de DANFE demorou demais. Tente com menos notas.")), 120_000);
+    window.addEventListener("message", ouvir);
+    banco.entregarParaDanfe(xmls).then(() => {
+      quadro.src = "/#danfe-manifesto-quadro";
+      document.body.append(quadro);
+    }, (erro) => fim(reject, erro));
+  });
+}
+
+function imprimirPdf(blob) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const quadro = document.createElement("iframe");
+    quadro.className = "mf-quadro-oculto";
+    quadro.setAttribute("aria-hidden", "true");
+    quadro.onload = () => {
+      setTimeout(() => {
+        try {
+          quadro.contentWindow.focus();
+          quadro.contentWindow.print();
+        } catch {
+          baixarBlob(blob, "DANFE.pdf");
+        }
+        // O diálogo de impressão segura o quadro; remove depois, com folga.
+        setTimeout(() => { quadro.remove(); URL.revokeObjectURL(url); }, 60_000);
+        resolve();
+      }, 300);
+    };
+    quadro.src = url;
+    document.body.append(quadro);
+  });
+}
+
+/** modo "baixar": um PDF (ou ZIP); modo "imprimir": abre a impressão do Chrome nesta aba. */
+async function baixarDanfe(notas = selecionadasOuAviso(), modo = "baixar") {
   if (!notas.length) return;
   ocupado(true, "Preparando DANFE…");
   try {
     const { prontas } = await obterXmlCompleto(notas);
     if (!prontas.length) return;
-    await banco.entregarParaDanfe(prontas.map((n) => ({ nome: nomeArquivo(n, "xml"), xml: n.xml })));
-    $("#progresso-texto").textContent = "Abrindo o gerador de DANFE…";
-    window.location.href = "/#danfe-manifesto";
+    $("#progresso-texto").textContent = `Gerando ${prontas.length === 1 ? "o DANFE" : `${prontas.length} DANFEs`}…`;
+    const pdfs = await gerarDanfes(prontas.map((n) => ({ nome: nomeArquivo(n, "xml"), xml: n.xml })));
+    if (modo === "imprimir") {
+      for (const pdf of pdfs) await imprimirPdf(pdf.blob);
+    } else if (pdfs.length === 1) {
+      baixarBlob(pdfs[0].blob, pdfs[0].nome);
+    } else {
+      const JSZip = await carregarJsZip();
+      const zip = new JSZip();
+      const usados = new Set();
+      for (const { nome, blob } of pdfs) {
+        let unico = nome;
+        for (let i = 2; usados.has(unico); i += 1) unico = nome.replace(/\.pdf$/, ` (${i}).pdf`);
+        usados.add(unico);
+        zip.file(unico, blob);
+      }
+      baixarBlob(await zip.generateAsync({ type: "blob" }), `DANFE ${fmtData(new Date().toISOString())}.zip`.replace(/\//g, "-"));
+    }
+    if (modo !== "imprimir") aviso(`${pdfs.length} DANFE(s) baixado(s).`, "ok");
   } catch (erro) {
     aviso(erro.message, "erro", 0);
+  } finally {
     ocupado(false);
     await recarregar();
   }
@@ -409,7 +479,10 @@ function filtradas() {
     if (f.de && dia < f.de) return false;
     if (f.ate && dia > f.ate) return false;
     if (f.manifestacao === "sem" && n.manifestacao) return false;
-    if (f.manifestacao && f.manifestacao !== "sem" && String(n.manifestacao) !== f.manifestacao) return false;
+    if (f.manifestacao === "cancelada" && n.situacao !== "cancelada") return false;
+    if (/^\d+$/.test(f.manifestacao) && String(n.manifestacao) !== f.manifestacao) return false;
+    const numero = f.numero.replace(/\D/g, "");
+    if (numero && String(Number(n.numero || 0)) !== String(Number(numero))) return false;
     if (texto) {
       const alvo = `${n.emitenteNome} ${n.numero}`.toLowerCase();
       const alvoNum = `${n.emitenteDoc}${n.chave}`;
@@ -434,15 +507,24 @@ function seloManifestacao(n) {
   return `<span class="selo ${cls}">${esc(EVENTOS[n.manifestacao].nome)}</span>`;
 }
 
+const ROTULO_TIPO = { contra: "Emitidas contra mim", outras: "Outras em que apareço", importada: "Importadas", todas: "Todas" };
+
 function renderizar() {
-  if (!estado.titular) return;
-  const contagem = { contra: 0, outras: 0, importada: 0 };
-  for (const n of estado.notas) contagem[papelDa(n)] += 1;
-  $("#conta-contra").textContent = contagem.contra;
-  $("#conta-outras").textContent = contagem.outras;
-  $("#conta-importada").textContent = contagem.importada;
-  $("#conta-todas").textContent = estado.notas.length;
-  $$(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === estado.aba)));
+  const contagem = { contra: 0, outras: 0, importada: 0, todas: 0 };
+  if (estado.titular) for (const n of estado.notas) contagem[papelDa(n)] += 1;
+  contagem.todas = estado.titular ? estado.notas.length : 0;
+  for (const op of $("#filtro-tipo").options) op.textContent = `${ROTULO_TIPO[op.value]} (${contagem[op.value]})`;
+  $("#filtro-tipo").value = estado.aba;
+  if (!estado.titular) {
+    for (const id of ["kpi-qtd", "kpi-pendentes"]) $(`#${id}`).textContent = "0";
+    $("#kpi-valor").textContent = moeda.format(0);
+    $("#kpi-xml").textContent = "0";
+    $("#barra-selecao").hidden = true;
+    $(".mf-tabela-wrap").hidden = true;
+    $("#lista-vazia").hidden = false;
+    $("#lista-vazia").innerHTML = "Abra o seu certificado acima para buscar as notas, ou veja a demonstração.";
+    return;
+  }
 
   const lista = filtradas();
   const ativas = lista.filter((n) => n.situacao !== "cancelada");
@@ -452,10 +534,13 @@ function renderizar() {
   $("#kpi-xml").textContent = `${lista.filter((n) => n.completa).length} de ${lista.length}`;
 
   const corpo = $("#tabela-corpo");
+  $("#lista-vazia").hidden = lista.length > 0;
+  $(".mf-tabela-wrap").hidden = !lista.length;
   if (!lista.length) {
-    corpo.innerHTML = `<tr><td colspan="7" class="vazio">${estado.notas.length
-      ? "Nenhuma nota com estes filtros."
-      : "Nenhuma nota ainda. Clique em <b>Buscar notas na SEFAZ</b> ou importe XMLs."}</td></tr>`;
+    corpo.innerHTML = "";
+    $("#lista-vazia").innerHTML = estado.notas.length
+      ? "Nenhuma nota encontrada com estes filtros."
+      : "Nenhuma nota ainda. Clique em <b>Buscar na SEFAZ</b> ou importe XMLs.";
   } else {
     corpo.innerHTML = lista.map((n) => `
       <tr data-chave="${esc(n.chave)}" class="${n.situacao === "cancelada" ? "is-cancelada" : ""}">
@@ -471,7 +556,8 @@ function renderizar() {
         </td>
         <td class="col-acoes">
           <button type="button" class="icone" data-acao="xml" title="Baixar XML" aria-label="Baixar XML">XML</button>
-          <button type="button" class="icone" data-acao="danfe" title="Gerar DANFE" aria-label="Gerar DANFE">PDF</button>
+          <button type="button" class="icone" data-acao="danfe" title="Baixar DANFE (PDF)" aria-label="Baixar DANFE em PDF">PDF</button>
+          <button type="button" class="icone" data-acao="imprimir" title="Imprimir DANFE" aria-label="Imprimir DANFE"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
           <button type="button" class="icone" data-acao="copiar" title="Copiar chave de acesso" aria-label="Copiar chave de acesso">⧉</button>
         </td>
       </tr>`).join("");
@@ -530,7 +616,8 @@ function abrirDialogoManifestacao() {
   $("#dialogo-justificativa").value = "";
   $("#campo-justificativa").hidden = true;
   $$('input[name="tpEvento"]', dialogo).forEach((r) => { r.checked = r.value === "210210"; });
-  dialogo.showModal();
+  dialogo.hidden = false;
+  dialogo.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 async function confirmarManifestacao(evento) {
@@ -541,7 +628,7 @@ async function confirmarManifestacao(evento) {
   if (EVENTOS[tp]?.justificativa && just.trim().length < 15) {
     return aviso("Escreva uma justificativa com pelo menos 15 caracteres.", "erro");
   }
-  dialogo.close();
+  dialogo.hidden = true;
   const notas = estado.notas.filter((n) => estado.selecionadas.has(n.chave));
   ocupado(true, "Registrando manifestação…");
   try {
@@ -600,17 +687,25 @@ function ligar() {
     atualizarBusca();
   });
 
-  $$(".aba").forEach((b) => b.addEventListener("click", () => { estado.aba = b.dataset.aba; renderizar(); }));
+  $("#filtro-tipo").addEventListener("change", (e) => { estado.aba = e.target.value; renderizar(); });
+  $("#form-filtros").addEventListener("submit", (e) => { e.preventDefault(); renderizar(); });
+  $("#filtro-numero").addEventListener("input", (e) => { estado.filtros.numero = e.target.value; renderizar(); });
   $("#filtro-texto").addEventListener("input", (e) => { estado.filtros.texto = e.target.value; renderizar(); });
   $("#filtro-de").addEventListener("change", (e) => { estado.filtros.de = e.target.value; renderizar(); });
   $("#filtro-ate").addEventListener("change", (e) => { estado.filtros.ate = e.target.value; renderizar(); });
   $("#filtro-manifestacao").addEventListener("change", (e) => { estado.filtros.manifestacao = e.target.value; renderizar(); });
   $$("[data-periodo]").forEach((b) => b.addEventListener("click", () => {
-    const dias = Number(b.dataset.periodo);
+    const p = b.dataset.periodo;
     const hoje = new Date();
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    estado.filtros.de = dias ? iso(new Date(hoje.getTime() - dias * 86_400_000)) : "";
-    estado.filtros.ate = dias ? iso(hoje) : "";
+    const faixas = {
+      tudo: ["", ""],
+      hoje: [iso(hoje), iso(hoje)],
+      mes: [iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), iso(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0))],
+      anterior: [iso(new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1)), iso(new Date(hoje.getFullYear(), hoje.getMonth(), 0))],
+    };
+    $("#periodo-personalizado").hidden = p !== "personalizado";
+    if (p !== "personalizado") [estado.filtros.de, estado.filtros.ate] = faixas[p];
     $("#filtro-de").value = estado.filtros.de;
     $("#filtro-ate").value = estado.filtros.ate;
     $$("[data-periodo]").forEach((x) => x.classList.toggle("is-on", x === b));
@@ -639,6 +734,7 @@ function ligar() {
     const acao = e.target.closest("[data-acao]")?.dataset.acao;
     if (acao === "xml") return baixarXml([nota]);
     if (acao === "danfe") return baixarDanfe([nota]);
+    if (acao === "imprimir") return baixarDanfe([nota], "imprimir");
     if (acao === "copiar") {
       await navigator.clipboard?.writeText(chave).catch(() => {});
       return aviso("Chave de acesso copiada.", "ok", 2500);
@@ -652,10 +748,11 @@ function ligar() {
 
   $("#acao-xml").addEventListener("click", () => baixarXml());
   $("#acao-danfe").addEventListener("click", () => baixarDanfe());
+  $("#acao-imprimir").addEventListener("click", () => baixarDanfe(undefined, "imprimir"));
   $("#acao-manifestar").addEventListener("click", abrirDialogoManifestacao);
   $("#acao-limpar").addEventListener("click", () => { estado.selecionadas.clear(); renderizar(); });
   $("#dialogo-form").addEventListener("submit", confirmarManifestacao);
-  $("#dialogo-cancelar").addEventListener("click", () => $("#dialogo-manifestar").close());
+  $("#dialogo-cancelar").addEventListener("click", () => { $("#dialogo-manifestar").hidden = true; });
   $$('input[name="tpEvento"]').forEach((r) => r.addEventListener("change", () => {
     $("#campo-justificativa").hidden = $('input[name="tpEvento"]:checked').value !== "210240";
   }));
@@ -666,3 +763,4 @@ function ligar() {
 
 ligar();
 mostrarTitular();
+renderizar();
