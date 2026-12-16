@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Calculadora de impostos grátis: Simples Nacional com alíquota efetiva por anexo e faixa, ICMS por dentro e por fora, PIS/COFINS cumulativo e não cumulativo e ISS. Com exemplos e explicações." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/calculadora-impostos/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Calculadora de impostos: Simples Nacional, ICMS, PIS/COFINS e ISS | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=304" />
+</head>
+<body data-tool="taxes">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Calculadora de impostos</span></nav><section class="tools-hero"><span class="tools-kicker">CALCULADORA DE IMPOSTOS</span><h1>Calcule Simples Nacional, ICMS, PIS/COFINS e ISS.</h1><p>Informe os valores e veja na hora quanto de imposto incide, com a conta aberta passo a passo. Tudo é calculado no seu navegador: nenhum valor é enviado para servidor.</p></section></div></section><div class="tools-shell tools-body">
+<section class="tool-workspace">
+<div class="tax-tabs" role="tablist" aria-label="Escolha o imposto">
+<button type="button" role="tab" id="tab-simples" aria-controls="painel-simples" aria-selected="true" data-tab="simples">Simples Nacional</button>
+<button type="button" role="tab" id="tab-icms" aria-controls="painel-icms" aria-selected="false" tabindex="-1" data-tab="icms">ICMS</button>
+<button type="button" role="tab" id="tab-pis-cofins" aria-controls="painel-pis-cofins" aria-selected="false" tabindex="-1" data-tab="pis-cofins">PIS/COFINS</button>
+<button type="button" role="tab" id="tab-iss" aria-controls="painel-iss" aria-selected="false" tabindex="-1" data-tab="iss">ISS</button>
+</div>
+
+<!-- Simples Nacional -->
+<section class="tax-panel" id="painel-simples" role="tabpanel" aria-labelledby="tab-simples">
+<h2>Simples Nacional: alíquota efetiva e valor do DAS</h2>
+<p class="tool-intro">A alíquota do Simples não é a da tabela: ela depende da receita bruta dos últimos 12 meses (RBT12). Escolha o anexo da sua atividade e informe os valores.</p>
+<form class="tool-form-grid" id="simples-form" autocomplete="off" novalidate>
+<label class="tool-field full"><span>Anexo da atividade</span><select id="sn-anexo">
+<option value="I">Anexo I: comércio</option>
+<option value="II">Anexo II: indústria</option>
+<option value="III" selected>Anexo III: serviços (ex.: manutenção, agências de viagem, academias)</option>
+<option value="IV">Anexo IV: serviços (ex.: construção civil, vigilância, limpeza, advocacia)</option>
+<option value="V">Anexo V: serviços (ex.: auditoria, tecnologia, engenharia, publicidade)</option>
+<option value="R">Anexo III ou V pelo fator r (calcular pela folha de salários)</option>
+</select></label>
+<label class="tool-field"><span>Receita bruta dos últimos 12 meses (RBT12)</span><input id="sn-rbt12" type="text" inputmode="decimal" placeholder="Ex.: 420.000,00" value="420.000,00" /></label>
+<label class="tool-field"><span>Faturamento do mês a apurar</span><input id="sn-mes" type="text" inputmode="decimal" placeholder="Ex.: 40.000,00" value="40.000,00" /></label>
+<label class="tool-field" id="sn-folha-field" hidden><span>Folha de salários dos últimos 12 meses (com pró-labore e encargos)</span><input id="sn-folha" type="text" inputmode="decimal" placeholder="Ex.: 130.000,00" /></label>
+<label class="tool-field"><span>Ano-calendário da apuração</span><select id="sn-ano">
+<option value="2026" selected>2026</option>
+<option value="2027">2027 e 2028</option>
+<option value="2029">2029 em diante</option>
+</select></label>
+</form>
+<p id="sn-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="tax-result" id="sn-result" aria-live="polite"></div>
+<details class="tax-table-wrap"><summary>Ver a tabela do anexo escolhido</summary><div id="sn-table"></div></details>
+</section>
+
+<!-- ICMS -->
+<section class="tax-panel" id="painel-icms" role="tabpanel" aria-labelledby="tab-icms" hidden>
+<h2>ICMS por dentro e por fora</h2>
+<p class="tool-intro">O ICMS integra a própria base de cálculo. Escolha se o valor informado já tem o imposto embutido ou se você quer descobrir o preço com o ICMS incluído.</p>
+<form class="tool-form-grid" id="icms-form" autocomplete="off" novalidate>
+<label class="tool-field"><span>Valor da operação</span><input id="icms-valor" type="text" inputmode="decimal" placeholder="Ex.: 1.000,00" value="1.000,00" /></label>
+<label class="tool-field"><span>Alíquota de ICMS (%)</span><input id="icms-aliq" type="text" inputmode="decimal" list="icms-aliquotas" placeholder="Ex.: 18" value="18" /></label>
+<datalist id="icms-aliquotas"><option value="4"></option><option value="7"></option><option value="12"></option><option value="17"></option><option value="18"></option><option value="19"></option><option value="19,5"></option><option value="20"></option><option value="20,5"></option><option value="21"></option><option value="22"></option><option value="23"></option></datalist>
+<label class="tool-field"><span>Redução da base de cálculo (%) <small class="tool-counter">opcional</small></span><input id="icms-reducao" type="text" inputmode="decimal" placeholder="Ex.: 0" /></label>
+<fieldset class="tax-choice tool-field full"><legend>Como está o valor informado?</legend>
+<label class="tool-check"><input type="radio" name="icms-modo" value="dentro" checked /><span><b>Já inclui o ICMS (por dentro)</b>Mostra quanto do valor é ICMS. É o caso do preço que aparece na nota fiscal.</span></label>
+<label class="tool-check"><input type="radio" name="icms-modo" value="fora" /><span><b>Ainda sem ICMS (por fora)</b>Calcula o preço de venda para que, depois do ICMS, sobre o valor informado.</span></label>
+</fieldset>
+</form>
+<p id="icms-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="tax-result" id="icms-result" aria-live="polite"></div>
+</section>
+
+<!-- PIS/COFINS -->
+<section class="tax-panel" id="painel-pis-cofins" role="tabpanel" aria-labelledby="tab-pis-cofins" hidden>
+<h2>PIS e COFINS cumulativo e não cumulativo</h2>
+<p class="tool-intro">No regime cumulativo (em geral, Lucro Presumido) as alíquotas são menores e não há créditos. No não cumulativo (em geral, Lucro Real) as alíquotas são maiores, mas as compras que dão direito a crédito reduzem o valor a pagar.</p>
+<form class="tool-form-grid" id="pc-form" autocomplete="off" novalidate>
+<fieldset class="tax-choice tool-field full"><legend>Regime</legend>
+<label class="tool-check"><input type="radio" name="pc-regime" value="cumulativo" checked /><span><b>Cumulativo</b>PIS 0,65% e COFINS 3%, sem créditos.</span></label>
+<label class="tool-check"><input type="radio" name="pc-regime" value="nao-cumulativo" /><span><b>Não cumulativo</b>PIS 1,65% e COFINS 7,6%, com créditos sobre compras.</span></label>
+</fieldset>
+<label class="tool-field"><span>Receita bruta do mês</span><input id="pc-receita" type="text" inputmode="decimal" placeholder="Ex.: 100.000,00" value="100.000,00" /></label>
+<label class="tool-field"><span>ICMS destacado nas vendas <small class="tool-counter">opcional</small></span><input id="pc-icms" type="text" inputmode="decimal" placeholder="Sai da base (Tema 69 do STF)" /></label>
+<label class="tool-field" id="pc-creditos-field" hidden><span>Compras e despesas que geram crédito</span><input id="pc-creditos" type="text" inputmode="decimal" placeholder="Ex.: 40.000,00" /></label>
+</form>
+<p id="pc-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="tax-result" id="pc-result" aria-live="polite"></div>
+</section>
+
+<!-- ISS -->
+<section class="tax-panel" id="painel-iss" role="tabpanel" aria-labelledby="tab-iss" hidden>
+<h2>ISS sobre serviços</h2>
+<p class="tool-intro">Cada município define a alíquota do ISS na própria lei, entre o mínimo de 2% e o máximo de 5%. Confira a alíquota do seu serviço no site da prefeitura.</p>
+<form class="tool-form-grid" id="iss-form" autocomplete="off" novalidate>
+<label class="tool-field"><span>Valor do serviço</span><input id="iss-valor" type="text" inputmode="decimal" placeholder="Ex.: 5.000,00" value="5.000,00" /></label>
+<label class="tool-field"><span>Alíquota do município (%)</span><input id="iss-aliq" type="text" inputmode="decimal" placeholder="De 2 a 5" value="5" /></label>
+<label class="tool-field"><span>Deduções da base <small class="tool-counter">opcional</small></span><input id="iss-deducoes" type="text" inputmode="decimal" placeholder="Ex.: materiais na construção civil" /></label>
+<label class="tool-check"><input id="iss-retido" type="checkbox" /><span><b>ISS retido pelo tomador</b>Quem contrata desconta o ISS do pagamento e recolhe à prefeitura.</span></label>
+</form>
+<p id="iss-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="tax-result" id="iss-result" aria-live="polite"></div>
+</section>
+
+<div class="tool-note"><b>Estimativa.</b> Os resultados servem para conferência e planejamento e não substituem a orientação de um contador. Regimes especiais, substituição tributária, monofásicos, benefícios fiscais e regras do seu estado ou município podem mudar o valor devido.</div>
+</section>
+
+<section class="tool-info"><article><h3>Conta aberta</h3><p>Cada resultado mostra a fórmula usada, para você conferir com a sua guia ou com o seu contador.</p></article><article><h3>Tabelas da lei</h3><p>As faixas do Simples Nacional seguem os Anexos I a V da Lei Complementar 123/2006, inclusive as alterações previstas para 2027.</p></article><article><h3>Sem envio de dados</h3><p>A calculadora roda inteira no navegador. Os valores digitados não saem do seu computador.</p></article></section>
+
+<article class="tax-article">
+<h2>Como funciona cada cálculo</h2>
+
+<h3 id="como-simples">Simples Nacional</h3>
+<p>No Simples Nacional a empresa paga vários tributos (IRPJ, CSLL, PIS, COFINS, CPP e, conforme a atividade, ICMS ou ISS) numa única guia, o DAS. A lei não usa uma alíquota fixa: cada anexo tem seis faixas de receita, e cada faixa tem uma <b>alíquota nominal</b> e uma <b>parcela a deduzir</b>. Com elas se chega à <b>alíquota efetiva</b>, pela fórmula do art. 18, § 1º-A, da Lei Complementar 123/2006:</p>
+<p class="tax-formula">Alíquota efetiva = (RBT12 × alíquota nominal − parcela a deduzir) ÷ RBT12</p>
+<p>A RBT12 é a receita bruta acumulada nos 12 meses anteriores ao mês da apuração, sem contar o próprio mês. O valor do DAS é o faturamento do mês multiplicado pela alíquota efetiva. Por isso duas empresas no mesmo anexo e na mesma faixa pagam percentuais diferentes: quanto mais perto do topo da faixa, maior a alíquota efetiva.</p>
+<p><b>Exemplo:</b> uma prestadora de serviços do Anexo III com RBT12 de R$ 420.000,00 está na 3ª faixa (13,50% e parcela a deduzir de R$ 17.640,00). A alíquota efetiva é (420.000 × 13,5% − 17.640) ÷ 420.000 = 9,30%. Se ela faturar R$ 40.000,00 no mês, o DAS será de R$ 3.720,00.</p>
+<p><b>Fator r.</b> Algumas atividades intelectuais (como desenvolvimento de software, engenharia e consultoria) ficam no Anexo V, mas passam para o Anexo III quando a folha de salários dos últimos 12 meses, incluindo pró-labore e encargos, é igual ou maior que 28% da RBT12 (art. 18, §§ 5º-J e 5º-M). Escolha a opção "fator r" no campo de anexo para a calculadora decidir.</p>
+<p><b>Empresa com menos de 12 meses.</b> No primeiro mês de atividade, a RBT12 é o faturamento do mês multiplicado por 12. Nos meses seguintes, até completar um ano, usa-se a média dos meses anteriores multiplicada por 12 (art. 18, §§ 2º e 3º). Se você deixar a RBT12 em branco, a calculadora considera o primeiro mês.</p>
+<p><b>Acima de R$ 3,6 milhões.</b> Quando a RBT12 passa do sublimite de R$ 3.600.000,00, o ICMS e o ISS deixam de ser pagos no DAS e passam a ser recolhidos pelas regras normais do estado e do município (art. 13-A). Acima de R$ 4.800.000,00 a empresa sai do Simples. Nesses casos, o valor mostrado é só uma referência.</p>
+
+<h3 id="como-icms">ICMS por dentro e por fora</h3>
+<p>O ICMS é calculado "por dentro": o próprio imposto faz parte da base de cálculo (Lei Complementar 87/1996, art. 13, § 1º, I). Na prática, quando a nota mostra um produto de R$ 1.000,00 com ICMS de 18%, R$ 180,00 desse preço são imposto e R$ 820,00 ficam para a empresa.</p>
+<p>O cálculo "por fora" responde à pergunta inversa: se eu quero receber R$ 1.000,00 limpos, por quanto preciso vender? A conta é dividir o valor por (1 − alíquota). Com 18%, o preço fica em R$ 1.219,51, e o ICMS de R$ 219,51 representa 21,95% sobre o valor sem imposto. Essa é a carga real de uma alíquota nominal de 18%.</p>
+<p class="tax-formula">Por dentro: ICMS = valor × alíquota &nbsp;·&nbsp; Por fora: preço = valor ÷ (1 − alíquota)</p>
+<p>Quando há redução de base de cálculo, o percentual de redução é aplicado antes da alíquota. Operações com IPI, frete ou substituição tributária têm bases próprias que esta calculadora não cobre.</p>
+
+<h3 id="como-pis-cofins">PIS e COFINS</h3>
+<p>No <b>regime cumulativo</b> (Lei 9.718/1998), comum no Lucro Presumido, aplica-se 0,65% de PIS e 3% de COFINS sobre a receita bruta, total de 3,65%, sem descontar nada das compras. No <b>regime não cumulativo</b> (Leis 10.637/2002 e 10.833/2003), obrigatório para a maior parte das empresas do Lucro Real, as alíquotas são 1,65% e 7,6% (9,25%), mas a empresa desconta créditos calculados com as mesmas alíquotas sobre insumos, mercadorias para revenda, energia, aluguéis e outros itens previstos em lei.</p>
+<p>Desde o julgamento do Tema 69 pelo STF, o ICMS destacado na nota não faz parte da base de PIS e COFINS. Informe esse valor para a calculadora tirá-lo da base.</p>
+<p><b>Exemplo:</b> receita de R$ 100.000,00 e compras com crédito de R$ 40.000,00 no regime não cumulativo: débitos de R$ 9.250,00, créditos de R$ 3.700,00, a pagar R$ 5.550,00. No cumulativo, a mesma receita gera R$ 3.650,00.</p>
+
+<h3 id="como-iss">ISS</h3>
+<p>O ISS é o imposto municipal sobre serviços. A Lei Complementar 116/2003 fixa a alíquota máxima em 5% (art. 8º, II) e a mínima em 2% (art. 8º-A). A base é o preço do serviço; deduções, como materiais fornecidos na construção civil, só valem quando a lei local permite. Quando o ISS é retido, quem contrata paga ao prestador o valor menos o imposto e recolhe o ISS em nome dele.</p>
+<p><b>Exemplo:</b> um serviço de R$ 5.000,00 num município com alíquota de 5% gera ISS de R$ 250,00. Se houver retenção, o prestador recebe R$ 4.750,00.</p>
+<p>Empresas do Simples Nacional pagam o ISS dentro do DAS, com a alíquota que vem da partilha do anexo, e não pela alíquota do município (exceto quando há retenção ou quando a RBT12 passa do sublimite).</p>
+</article>
+
+<section class="tax-article tax-faq" aria-labelledby="faq-titulo">
+<h2 id="faq-titulo">Perguntas frequentes</h2>
+<details><summary>Qual a diferença entre alíquota nominal e alíquota efetiva no Simples?</summary><p>A nominal é a porcentagem da tabela para a faixa. A efetiva é a que realmente incide sobre o faturamento, depois de descontar a parcela a deduzir. Ela é sempre menor ou igual à nominal, e é a que vai para o DAS.</p></details>
+<details><summary>Como sei em qual anexo minha empresa está?</summary><p>O anexo depende da atividade (CNAE) e está definido no art. 18 da LC 123/2006 e na Resolução CGSN 140/2018. Comércio é Anexo I, indústria é Anexo II, e os serviços se dividem entre os Anexos III, IV e V. Uma mesma empresa pode ter receitas em mais de um anexo; nesse caso, cada parte é calculada separadamente usando a RBT12 total. Você pode ver as atividades de um CNPJ na nossa <a href="/ferramentas/consulta-cnpj/">consulta de CNPJ</a>.</p></details>
+<details><summary>O valor do DAS calculado aqui é exatamente o da guia?</summary><p>Fica muito próximo para empresas com uma só atividade, sem substituição tributária, sem retenções e sem receitas de exportação. O PGDAS-D desconta do DAS os tributos que já foram pagos de outra forma (por exemplo, ICMS-ST ou PIS/COFINS monofásico), então a guia real pode ser menor.</p></details>
+<details><summary>Por que o ICMS de 18% vira 21,95% no cálculo por fora?</summary><p>Porque o imposto incide sobre um preço que já contém o próprio imposto. Para sobrar 82% do preço para a empresa, o ICMS precisa ser 18% do preço final, o que equivale a 21,95% do valor sem imposto (0,18 ÷ 0,82).</p></details>
+<details><summary>Qual alíquota de ICMS devo usar?</summary><p>Nas operações dentro do estado, a alíquota interna da lei estadual (hoje, em geral, entre 17% e 23%). Nas vendas para outro estado, 7% ou 12% conforme o destino, e 4% para produtos importados (Resolução do Senado 13/2012). Produtos específicos podem ter alíquotas diferentes.</p></details>
+<details><summary>O que muda com a reforma tributária?</summary><p>Em 2026 a CBS e o IBS começaram em fase de teste, com alíquotas de 0,9% e 0,1% destacadas na nota e compensáveis com o PIS e a COFINS. A partir de 2027 a CBS substitui o PIS e a COFINS, e o ICMS e o ISS são reduzidos aos poucos até 2033. No Simples Nacional, a LC 214/2025 mantém o DAS, mas troca a partilha a partir de 2027; a calculadora já usa as alíquotas da 6ª faixa previstas para 2027 em diante.</p></details>
+<details><summary>Os dados que eu digito ficam salvos?</summary><p>Não. Os cálculos são feitos pelo seu navegador e nada é enviado para o site ou para terceiros.</p></details>
+</section>
+
+<p class="tax-sources">Fontes: <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm" rel="noopener" target="_blank">Lei Complementar 123/2006</a> (Anexos I a V, com redação da LC 155/2016 e da <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm" rel="noopener" target="_blank">LC 214/2025</a>), <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp87.htm" rel="noopener" target="_blank">LC 87/1996</a> (ICMS), <a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp116.htm" rel="noopener" target="_blank">LC 116/2003</a> (ISS), <a href="https://www.planalto.gov.br/ccivil_03/leis/l9718compilada.htm" rel="noopener" target="_blank">Lei 9.718/1998</a>, <a href="https://www.planalto.gov.br/ccivil_03/leis/2002/l10637.htm" rel="noopener" target="_blank">Lei 10.637/2002</a> e <a href="https://www.planalto.gov.br/ccivil_03/leis/2003/l10.833.htm" rel="noopener" target="_blank">Lei 10.833/2003</a> (PIS/COFINS). Tabelas conferidas em dezembro de 2026.</p>
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/ferramentas.js?v=304" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>

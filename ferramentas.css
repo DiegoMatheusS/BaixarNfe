@@ -48,7 +48,7 @@
 .tool-field-spaced{margin-top:16px}
 .tool-field>span{align-items:baseline;color:var(--tl-soft);display:flex;font-size:13px;font-weight:700;gap:8px;justify-content:space-between}
 .tool-counter{color:var(--tl-soft);font-size:12px;font-weight:600}
-.tool-field input:not([type=range]):not([type=checkbox]),.tool-field select,.tool-field textarea{background:#fff;border:1.5px solid var(--tl-line);border-radius:10px;color:var(--tl-ink);font:inherit;font-size:16px;min-height:46px;padding:10px 12px;width:100%}
+.tool-field input:not([type=range]):not([type=checkbox]):not([type=radio]),.tool-field select,.tool-field textarea{background:#fff;border:1.5px solid var(--tl-line);border-radius:10px;color:var(--tl-ink);font:inherit;font-size:16px;min-height:46px;padding:10px 12px;width:100%}
 .tool-field textarea{min-height:120px;resize:vertical}
 .tool-field input:focus,.tool-field select:focus,.tool-field textarea:focus{border-color:var(--tl-green);outline:3px solid rgba(19,121,91,.18)}
 .tool-field input[type=range]{accent-color:var(--tl-green);min-height:32px}
@@ -250,3 +250,44 @@
 .ferias-sources li{font-size:15px;margin-bottom:6px}
 @media(max-width:800px){.ferias-grid,.ferias-tables{grid-template-columns:1fr}.tool-article{padding:24px}}
 @media(max-width:560px){.tool-article{border-radius:14px;padding:18px;font-size:15px}.tool-article h2{font-size:21px}.ferias-table td{white-space:normal}}
+/* Calculadora de impostos */
+.tool-field[hidden]{display:none}
+.tax-tabs{border-bottom:1.5px solid var(--tl-line);display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 24px}
+.tax-tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:15px;font-weight:800;margin-bottom:-1.5px;padding:10px 14px}
+.tax-tabs button:hover{color:var(--tl-green-dark)}
+.tax-tabs button[aria-selected=true]{border-bottom-color:var(--tl-green);color:var(--tl-green-dark)}
+.tax-tabs button:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
+.tax-choice{border:0;margin:0;padding:0}
+.tax-choice legend{color:var(--tl-soft);font-size:13px;font-weight:700;margin-bottom:2px;padding:0}
+.tax-choice .tool-check{margin-top:8px}
+.tool-form-grid>.tool-check{align-self:end;margin-top:0}
+.tax-result:empty{display:none}
+.tax-result{background:var(--tl-mint);border:1px solid #cbe7da;border-radius:14px;margin-top:20px;padding:22px}
+.tax-headline small{color:var(--tl-green-dark);display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.tax-headline strong{color:var(--tl-ink);display:block;font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.tax-rows{display:grid;gap:0;margin:16px 0 0}
+.tax-rows div{border-top:1px dashed #c5e0d2;display:flex;gap:12px;justify-content:space-between;padding:8px 0}
+.tax-rows dt{color:var(--tl-soft);font-size:14px}
+.tax-rows dd{font-size:14px;font-variant-numeric:tabular-nums;font-weight:600;margin:0;text-align:right}
+.tax-rows .is-strong dt,.tax-rows .is-strong dd{color:var(--tl-ink);font-weight:800}
+.tax-formula{background:#fff;border:1px solid var(--tl-line);border-radius:10px;color:var(--tl-ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;margin:14px 0 0;overflow-wrap:anywhere;padding:10px 12px}
+.tax-table-wrap{margin-top:16px}
+.tax-table-wrap summary{color:var(--tl-green-dark);cursor:pointer;font-size:14px;font-weight:700}
+.tax-table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:12px;width:100%}
+.tax-table caption{color:var(--tl-soft);font-size:13px;font-weight:700;padding-bottom:6px;text-align:left}
+.tax-table th,.tax-table td{border-bottom:1px solid var(--tl-line);padding:8px 6px;text-align:left}
+.tax-table th{color:var(--tl-soft);font-size:13px}
+.tax-table tr.is-current td{background:var(--tl-mint);font-weight:800}
+.tax-article{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:var(--tl-radius);margin-top:22px;padding:28px}
+.tax-article h2{font-size:22px;font-weight:800;margin:0 0 6px}
+.tax-article h3{font-size:18px;font-weight:800;margin:24px 0 8px}
+.tax-article p{color:#2c4640;font-size:15px;line-height:1.7;margin:0 0 12px}
+.tax-article a{color:var(--tl-green-dark);font-weight:700}
+.tax-article .tax-formula{margin:4px 0 14px}
+.tax-faq details{border-bottom:1px solid var(--tl-line);padding:14px 0}
+.tax-faq details:last-child{border-bottom:0}
+.tax-faq summary{cursor:pointer;font-size:16px;font-weight:700}
+.tax-faq details p{margin:10px 0 0}
+.tax-sources{color:var(--tl-soft);font-size:13px;line-height:1.6;margin:18px 4px 0}
+.tax-sources a{color:var(--tl-green-dark)}
+@media(max-width:560px){.tax-tabs button{font-size:14px;padding:8px 10px}.tax-article{padding:20px}.tax-table{font-size:13px}.tax-table th:nth-child(1),.tax-table td:nth-child(1){display:none}}
