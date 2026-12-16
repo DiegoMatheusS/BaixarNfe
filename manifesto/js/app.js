@@ -471,7 +471,8 @@ async function recarregar() {
 
 function filtradas() {
   const f = estado.filtros;
-  const texto = f.texto.trim().toLowerCase();
+  const semAcento = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const texto = semAcento(f.texto.trim());
   const digitos = texto.replace(/\D/g, "");
   const lista = estado.notas.filter((n) => {
     if (estado.aba !== "todas" && papelDa(n) !== estado.aba) return false;
@@ -484,9 +485,11 @@ function filtradas() {
     const numero = f.numero.replace(/\D/g, "");
     if (numero && String(Number(n.numero || 0)) !== String(Number(numero))) return false;
     if (texto) {
-      const alvo = `${n.emitenteNome} ${n.numero}`.toLowerCase();
+      const alvo = semAcento(`${n.emitenteNome} ${n.numero}`);
       const alvoNum = `${n.emitenteDoc}${n.chave}`;
-      if (!alvo.includes(texto) && !(digitos.length >= 3 && alvoNum.includes(digitos))) return false;
+      const palavras = texto.split(/\s+/).filter(Boolean);
+      const porNome = palavras.every((p) => alvo.includes(p));
+      if (!porNome && !(digitos.length >= 3 && alvoNum.includes(digitos))) return false;
     }
     return true;
   });
