@@ -203,3 +203,14 @@
 .ptax-foot a{color:var(--tl-green-dark);font-weight:700}
 @media(max-width:800px){.ptax-tables{grid-template-columns:1fr}.ptax-strip{padding:18px 20px}}
 @media(max-width:560px){.ptax-strip{border-radius:14px;padding:16px}.ptax-table thead th{font-size:14px}.ptax-table tbody th,.ptax-table tbody td{font-size:14px}}
+
+/* Como usar + perguntas frequentes (conteúdo de apoio das ferramentas) */
+.tool-guide{align-items:start;display:grid;gap:22px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);margin:26px 0 40px}
+.tool-guide>div{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:14px;padding:22px}
+.tool-guide h2{font-size:20px;margin:0 0 12px}
+.tool-guide ol{color:var(--tl-soft);font-size:14px;line-height:1.65;margin:0;padding-left:20px}
+.tool-guide ol li+li{margin-top:8px}
+.tool-guide .faq-list{margin-top:0}
+.tool-guide .faq-list summary{font-size:14px}
+.tool-guide .faq-list details p{font-size:14px;padding-bottom:16px}
+@media(max-width:800px){.tool-guide{grid-template-columns:1fr}}
