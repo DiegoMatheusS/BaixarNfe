@@ -3,8 +3,8 @@ import {
   lerRespostaDist, lerRespostaEvento, montarDistDFeInt, montarEnvelopeEvento,
 } from "./dfe.js";
 import { abrirPfx, assinarEvento, montarEnvEvento } from "./certificado.js";
-import * as banco from "./armazenamento.js";
-import { chamarSefaz, detectarExtensao } from "./extensao.js?v=2";
+import * as banco from "./armazenamento.js?v=2";
+import { chamarSefaz, detectarExtensao } from "./extensao.js?v=3";
 import {
   CNPJ_DEMO, respostaChaveDemonstracao, respostaDemonstracao, respostaEventoDemonstracao,
 } from "./demonstracao.js";
@@ -185,40 +185,89 @@ async function guardarDocumentos(docs) {
   return notas.length;
 }
 
+
 const UMA_HORA = 60 * 60 * 1000;
+const hora = (ms) => new Date(ms).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+let consultaEmAndamento = false;
+
+class BloqueioSefaz extends Error {}
+
+/**
+ * Toda consulta à distribuição passa por aqui:
+ * - nunca duas ao mesmo tempo;
+ * - nada enquanto valer um bloqueio (656) ou a espera de 1 hora depois de "sem notas" (137);
+ * - num 656, guarda o ultNSU que a SEFAZ devolveu e o horário de liberação.
+ */
+async function consultarDist(corpo, extra = {}) {
+  const t = estado.titular;
+  if (t.modo === "demo") return lerRespostaDist(await sefaz("dist", corpo, extra));
+  const est = await banco.lerEstado(t.doc);
+  const ate = extra.porChave ? est.bloqueioSefazAte : Math.max(est.bloqueioSefazAte || 0, est.bloqueadoAte || 0);
+  if (ate && ate > Date.now()) {
+    throw new BloqueioSefaz(extra.porChave
+      ? `A SEFAZ está com a consulta bloqueada para este CNPJ até ${hora(ate)}. Tente depois desse horário.`
+      : `A próxima busca na SEFAZ fica liberada às ${hora(ate)}.`);
+  }
+  if (consultaEmAndamento) throw new Error("Já tem uma consulta à SEFAZ em andamento. Aguarde terminar.");
+  consultaEmAndamento = true;
+  try {
+    const resposta = await lerRespostaDist(await sefaz("dist", corpo, extra));
+    if (resposta.cStat === "656") {
+      const atual = await banco.lerEstado(t.doc);
+      atual.bloqueioSefazAte = Date.now() + UMA_HORA;
+      atual.bloqueadoAte = Math.max(atual.bloqueadoAte || 0, atual.bloqueioSefazAte);
+      // A NT pede para continuar do ultNSU devolvido no 656.
+      if (resposta.ultNSU && Number(resposta.ultNSU) > Number(atual.ultNSU || 0)) atual.ultNSU = resposta.ultNSU;
+      await banco.salvarEstado(atual);
+      throw new BloqueioSefaz(`A SEFAZ bloqueou este CNPJ por 1 hora (consumo indevido). Próxima busca liberada às ${hora(atual.bloqueioSefazAte)}. Se outro sistema (ERP, contador) também consulta as notas deste CNPJ, o limite é dividido com ele.`);
+    }
+    return resposta;
+  } finally {
+    consultaEmAndamento = false;
+  }
+}
 
 async function buscarNotasNovas() {
   const t = estado.titular;
-  const est = await banco.lerEstado(t.doc);
-  if (est.bloqueadoAte && est.bloqueadoAte > Date.now() && t.modo !== "demo") {
-    return aviso(`A SEFAZ pede 1 hora entre buscas sem notas novas. Tente depois das ${new Date(est.bloqueadoAte).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`, "erro");
-  }
+  if (estado.ocupado) return;
   ocupado(true, "Buscando notas na SEFAZ…");
   let novas = 0;
+  let salvar = true;
+  let est = await banco.lerEstado(t.doc);
   try {
     for (let volta = 0; volta < 20; volta += 1) {
       const corpo = montarDistDFeInt({ cUFAutor: UFS[estado.uf], cnpj: t.doc, ultNSU: est.ultNSU });
-      const resposta = await lerRespostaDist(await sefaz("dist", corpo));
-      if (resposta.cStat === "656") {
-        est.bloqueadoAte = Date.now() + UMA_HORA;
-        throw new Error("A SEFAZ bloqueou por 1 hora (consumo indevido). A página vai liberar a próxima busca sozinha.");
+      let resposta;
+      try {
+        resposta = await consultarDist(corpo);
+      } catch (erro) {
+        // O 656 já gravou o próprio estado; não sobrescrever com o antigo.
+        if (erro instanceof BloqueioSefaz) { salvar = volta > 0; if (salvar) { const b = await banco.lerEstado(t.doc); est = { ...est, bloqueioSefazAte: b.bloqueioSefazAte, bloqueadoAte: b.bloqueadoAte, ultNSU: b.ultNSU }; } }
+        throw erro;
       }
       if (resposta.cStat !== "137" && resposta.cStat !== "138") throw new Error(`SEFAZ: ${resposta.cStat} ${resposta.xMotivo}`);
       novas += await guardarDocumentos(resposta.docs);
+      const anterior = est.ultNSU;
       est.ultNSU = resposta.ultNSU || est.ultNSU;
       est.maxNSU = resposta.maxNSU || est.maxNSU;
+      est.ultimaBusca = Date.now();
+      await banco.salvarEstado(est); // a cada volta: se a aba fechar, o próximo pedido continua do NSU certo
       $("#progresso-texto").textContent = `Buscando notas na SEFAZ… ${novas} encontradas`;
       if (resposta.cStat === "137" || Number(est.ultNSU) >= Number(est.maxNSU)) {
         est.bloqueadoAte = Date.now() + UMA_HORA;
         break;
       }
+      // Pedir de novo o mesmo NSU é o que a SEFAZ chama de consumo indevido.
+      if (Number(est.ultNSU) <= Number(anterior)) {
+        est.bloqueadoAte = Date.now() + UMA_HORA;
+        break;
+      }
     }
-    est.ultimaBusca = Date.now();
-    aviso(novas ? `${novas} nota(s) recebida(s) da SEFAZ.` : "Nenhuma nota nova desde a última busca.", "ok");
+    aviso(novas ? `${novas} nota(s) recebida(s) da SEFAZ.` : `Nenhuma nota nova. A SEFAZ só aceita outra busca depois de 1 hora (às ${hora(est.bloqueadoAte || Date.now() + UMA_HORA)}).`, "ok", novas ? 4000 : 0);
   } catch (erro) {
     aviso(erro.message, "erro", 0);
   } finally {
-    await banco.salvarEstado(est);
+    if (salvar) await banco.salvarEstado(est);
     ocupado(false);
     await recarregar();
     atualizarBusca();
@@ -274,9 +323,13 @@ async function obterXmlCompleto(notas) {
     $("#progresso-texto").textContent = `Baixando XML completo… ${i + 1} de ${faltando.length}`;
     try {
       const corpo = montarDistDFeInt({ cUFAutor: UFS[estado.uf], cnpj: t.doc, chNFe: nota.chave });
-      const resposta = await lerRespostaDist(await sefaz("dist", corpo, { nota: atual }));
+      const resposta = await consultarDist(corpo, { nota: atual, porChave: true });
       await guardarDocumentos(resposta.docs);
     } catch (erro) {
+      if (erro instanceof BloqueioSefaz) {
+        aviso(erro.message, "erro", 0);
+        break;
+      }
       aviso(`Nota ${dadosDaChave(nota.chave).numero}: ${erro.message}`, "erro", 0);
     }
   }
@@ -604,9 +657,21 @@ async function atualizarBusca() {
     botao.disabled = estado.ocupado || !estado.extensao;
   }
   const est = await banco.lerEstado(t.doc);
-  $("#ultima-busca").textContent = est.ultimaBusca
-    ? `Última busca: ${new Date(est.ultimaBusca).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
+  const ultima = est.ultimaBusca
+    ? `Última busca: ${new Date(est.ultimaBusca).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.`
     : "Ainda não buscou nesta máquina.";
+  const ate = t.modo === "demo" ? 0 : Math.max(est.bloqueadoAte || 0, est.bloqueioSefazAte || 0);
+  const esperando = ate > Date.now();
+  $("#ultima-busca").textContent = esperando ? `${ultima} Próxima busca liberada às ${hora(ate)}.` : ultima;
+  if (esperando) {
+    botao.dataset.bloqueado = "1";
+    botao.disabled = true;
+    botao.title = `A SEFAZ só aceita nova busca às ${hora(ate)}.`;
+    clearTimeout(atualizarBusca.timer);
+    atualizarBusca.timer = setTimeout(atualizarBusca, Math.min(ate - Date.now() + 1000, 2 ** 31 - 1));
+  } else {
+    botao.title = "";
+  }
 }
 
 /* ---------- diálogo de manifestação ---------- */
@@ -735,6 +800,7 @@ function ligar() {
     const chave = linha.dataset.chave;
     const nota = estado.notas.find((n) => n.chave === chave);
     const acao = e.target.closest("[data-acao]")?.dataset.acao;
+    if (estado.ocupado && acao && acao !== "copiar") return;
     if (acao === "xml") return baixarXml([nota]);
     if (acao === "danfe") return baixarDanfe([nota]);
     if (acao === "imprimir") return baixarDanfe([nota], "imprimir");

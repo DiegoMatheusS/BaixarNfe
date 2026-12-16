@@ -84,7 +84,7 @@ export async function apagarTudo(titular) {
   const notas = tx.objectStore("notas");
   const chaves = await req(notas.index("titular").getAllKeys(titular));
   for (const k of chaves) notas.delete(k);
-  tx.objectStore("estado").delete(titular);
+  // O estado (ultNSU, bloqueios) fica: recomeçar do NSU 0 é motivo de bloqueio na SEFAZ.
   await new Promise((resolve, reject) => {
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
