@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Guia da NFS-e Padrão Nacional: Emissor Nacional, ADN, chave de acesso de 50 posições, como baixar XML e DANFSe de notas emitidas e recebidas, e diferenças para a NF-e." />
+    <meta name="google-adsense-account" content="ca-pub-5674140399014280" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://procurandodanfe.com.br/guias/nfse-padrao-nacional/" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>NFS-e Padrão Nacional: o que mudou, chave de 50 posições, XML e DANFSe | ProcurandoNFe</title>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5674140399014280" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css" />
+    <link rel="stylesheet" href="/conteudo.css?v=241" />
+  </head>
+  <body>
+    <main class="content-page">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+        <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/" aria-current="page">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+      </header>
+
+      <div class="article-shell">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/guias/">Guias</a><span>›</span><span>NFS-e Padrão Nacional</span></nav>
+        <header class="article-hero">
+          <span class="article-kicker">NFS-e</span>
+          <h1>NFS-e Padrão Nacional: o que mudou e como baixar XML e DANFSe</h1>
+          <p>Desde 2026 todos os municípios precisam emitir a nota de serviço no padrão nacional, seja pelo emissor gratuito do governo, seja por um sistema próprio integrado. Para quem presta ou contrata serviços, isso muda onde a nota fica, como ela é identificada e como o PDF é gerado.</p>
+          <div class="article-meta">Atualizado em 16 de dezembro de 2026 · Leitura de 9 minutos</div>
+        </header>
+
+        <div class="article-layout">
+          <article class="article-content">
+<section><h2>Antes e depois</h2><p>Durante anos, cada prefeitura teve o seu próprio sistema de nota fiscal de serviço, com leiaute, login e PDF diferentes. Uma empresa que presta serviço em três cidades precisava conhecer três portais. A <strong>NFS-e Padrão Nacional</strong> unifica isso: o leiaute do XML é o mesmo para todo o país, as notas ficam reunidas em um ambiente nacional e o documento auxiliar impresso, o <strong>DANFSe</strong>, segue um modelo único.</p><p>Os microempreendedores individuais (MEI) foram os primeiros: desde setembro de 2023 o MEI emite NFS-e pelo Emissor Nacional. Com a reforma tributária do consumo, a Lei Complementar 214/2025 tornou o padrão nacional obrigatório para todos os municípios a partir de janeiro de 2026, porque a nota de serviço passa a levar também as informações do IBS e da CBS. O município pode usar o emissor gratuito da plataforma nacional ou manter um sistema próprio, desde que ele envie as notas ao ambiente nacional.</p></section>
+            <section><h2>As peças do sistema</h2><ul><li><strong>Emissor Nacional:</strong> o portal (e o aplicativo) gratuito onde o prestador emite, consulta e cancela notas, entrando com certificado digital ou conta gov.br.</li><li><strong>Sefin Nacional:</strong> a API que recebe e autoriza as notas emitidas por sistemas, usada por softwares de gestão.</li><li><strong>ADN (Ambiente de Dados Nacional):</strong> o repositório onde ficam todas as NFS-e do padrão nacional, inclusive as emitidas por sistemas municipais integrados. É ali que um tomador consegue encontrar as notas de serviço emitidas contra o seu CNPJ.</li></ul></section>
+            <section><h2>A chave de acesso tem 50 posições</h2><p>Na NF-e a chave tem 44 posições. Na NFS-e nacional ela tem <strong>50</strong>, e a montagem é outra:</p><table class="key-table"><thead><tr><th>Posições</th><th>Tamanho</th><th>Conteúdo</th></tr></thead><tbody><tr><td>1 a 7</td><td>7</td><td>Código IBGE do município emissor</td></tr><tr><td>8</td><td>1</td><td>Ambiente gerador da nota</td></tr><tr><td>9</td><td>1</td><td>Tipo de inscrição do emitente (CPF ou CNPJ)</td></tr><tr><td>10 a 23</td><td>14</td><td>Inscrição federal do emitente</td></tr><tr><td>24 a 36</td><td>13</td><td>Número da NFS-e</td></tr><tr><td>37 a 40</td><td>4</td><td>Ano e mês de emissão (AAMM)</td></tr><tr><td>41 a 49</td><td>9</td><td>Código numérico aleatório</td></tr><tr><td>50</td><td>1</td><td>Dígito verificador</td></tr></tbody></table><p>Duas dicas práticas saem daí. Primeiro, o número da nota está nas posições 24 a 36, então dá para renomear arquivos como "Fornecedor - NFSe 1234" sem abrir o XML. Segundo, uma chave de 50 posições colada num campo de NF-e vai ser recusada, e o contrário também: confira o tipo de documento antes de concluir que a chave está errada.</p></section>
+            <section><h2>XML e DANFSe: qual vale</h2><p>Assim como na NF-e, o documento fiscal é o <strong>XML</strong> assinado. O DANFSe é uma representação para leitura e impressão. Para a contabilidade, o arquivo que importa guardar e enviar é o XML, porque é dele que os sistemas leem valores, retenções e tributos.</p><p>O DANFSe nacional tem um leiaute definido em nota técnica: cabeçalho com a chave e o QR Code de consulta, dados do prestador e do tomador, descrição do serviço, valores, retenções e, desde 2026, o grupo de tributação do IBS e da CBS. Como o modelo é público, sistemas podem gerar o DANFSe a partir do XML com o mesmo visual do oficial.</p></section>
+            <section><h2>Como baixar notas emitidas e recebidas</h2><ol><li>Entre no Emissor Nacional com o certificado digital ou a conta gov.br vinculada ao CNPJ.</li><li>Abra "Notas Emitidas" ou "Notas Recebidas" e filtre o período. A busca do portal aceita no máximo 30 dias por consulta.</li><li>Em cada nota, use os botões de download do XML e do PDF. O portal pode pedir uma verificação contra robôs (captcha) a cada download.</li><li>Para muitas notas, use um software de gestão integrado à API ou a extensão <a href="/extensao-nfse/">NFS-e em Lote</a>, que lista as notas do período e baixa XML e PDF em um ZIP, nomeando cada arquivo pelo fornecedor e número.</li></ol><div class="article-note"><p>Notas emitidas pelo sistema próprio de uma prefeitura integrada também chegam ao ambiente nacional, mas podem demorar um pouco mais para aparecer. Se a nota não estiver lá, peça o XML ao prestador ou consulte o portal do município.</p></div></section>
+            <section><h2>Diferenças rápidas entre NF-e e NFS-e nacional</h2><table class="key-table"><thead><tr><th></th><th>NF-e (modelo 55)</th><th>NFS-e Padrão Nacional</th></tr></thead><tbody><tr><td>Para que serve</td><td>Circulação de mercadorias</td><td>Prestação de serviços</td></tr><tr><td>Quem autoriza</td><td>SEFAZ do estado</td><td>Sefin Nacional ou sistema municipal integrado</td></tr><tr><td>Chave</td><td>44 posições</td><td>50 posições</td></tr><tr><td>Documento auxiliar</td><td>DANFE</td><td>DANFSe</td></tr><tr><td>Imposto principal até 2026</td><td>ICMS (e IPI)</td><td>ISS</td></tr></tbody></table></section>
+            <section><h2>Cuidados comuns</h2><ul><li>Cancelamento e substituição seguem prazos e regras do município de incidência; não basta apagar o PDF.</li><li>Se o tomador precisa reter ISS, INSS ou IR, confira se a retenção está no XML: é o XML que vai para a escrituração.</li><li>Guarde os XMLs por pelo menos cinco anos, o prazo geral para o fisco revisar lançamentos.</li></ul></section>
+            <div class="official-sources"><strong>Fontes e referências oficiais</strong><a href="https://www.gov.br/nfse/pt-br" rel="noopener noreferrer" target="_blank">Portal da NFS-e Nacional (documentação técnica e notas técnicas)</a><a href="https://www.contabeis.com.br/noticias/71679/nfs-e-nacional-sera-obrigatoria-para-municipios-a-partir-de-2026/" rel="noopener noreferrer" target="_blank">Contábeis: NFS-e Nacional obrigatória para municípios a partir de 2026</a></div>
+          </article>
+          <aside class="article-aside"><div class="aside-card"><h2>Muitas notas para baixar?</h2><p>A extensão gratuita NFS-e em Lote baixa XML e PDF de notas emitidas e recebidas no Emissor Nacional.</p><a class="aside-button" href="/extensao-nfse/">Conhecer a extensão</a></div><div class="aside-card"><h2>Leia também</h2><a href="/guias/xml-ou-danfe/">XML ou DANFE: qual é a diferença?</a><a href="/guias/digito-verificador-chave-de-acesso/">Dígito verificador da chave da NF-e</a><a href="/guias/segunda-via-nota-fiscal/">Como conseguir a segunda via</a></div></aside>
+        </div>
+      </div>
+
+      <footer class="content-footer">
+        <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+        <p>Ferramenta independente. Não possui vínculo com a Receita Federal ou Secretarias da Fazenda.</p>
+        <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/estatisticas/">Estatísticas</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Entrar em contato</a></div>
+      </footer>
+    </main>
+  <script src="/content-nav.js?v=244" defer></script>
+</body>
+</html>
