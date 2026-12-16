@@ -4,7 +4,7 @@ import {
 } from "./dfe.js";
 import { abrirPfx, assinarEvento, montarEnvEvento } from "./certificado.js";
 import * as banco from "./armazenamento.js";
-import { chamarSefaz, detectarExtensao } from "./extensao.js";
+import { chamarSefaz, detectarExtensao } from "./extensao.js?v=2";
 import {
   CNPJ_DEMO, respostaChaveDemonstracao, respostaDemonstracao, respostaEventoDemonstracao,
 } from "./demonstracao.js";
@@ -509,7 +509,7 @@ async function atualizarBusca() {
     estado.extensao = await detectarExtensao();
     status.className = `status ${estado.extensao ? "status-ok" : "status-alerta"}`;
     status.innerHTML = estado.extensao
-      ? `Extensão conectada (versão ${esc(estado.extensao)}). O Chrome vai pedir para escolher o certificado na primeira busca.`
+      ? `Extensão conectada (versão ${esc(estado.extensao)}). Na primeira busca o Chrome abre a janela para escolher o certificado: escolha o da empresa.${t.modo === "a1" ? " O A1 precisa estar instalado no Windows (dois cliques no .pfx)." : ""}`
       : 'A busca na SEFAZ usa a extensão <a href="/extensao-nfse/">NFS-e em Lote</a> (versão 1.5.0 ou mais nova). Instale ou atualize para liberar. Enquanto isso, importe XMLs ou veja a demonstração.';
     botao.dataset.bloqueado = estado.extensao ? "0" : "1";
     botao.disabled = estado.ocupado || !estado.extensao;
