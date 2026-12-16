@@ -1544,6 +1544,18 @@ function enhanceSiteLinks() {
       guides.textContent = "Guias";
       footerLinks.prepend(guides);
     }
+    // Privacidade e Cookies agora são páginas estáticas; Termos fica ao lado delas.
+    footerLinks.querySelectorAll('a[href="/privacidade"], a[href="/cookies"]').forEach((link) => {
+      link.href = `${link.getAttribute("href")}/`;
+    });
+    if (!footerLinks.querySelector('[href="/termos/"]')) {
+      const terms = document.createElement("a");
+      terms.href = "/termos/";
+      terms.textContent = "Termos de uso";
+      const cookies = footerLinks.querySelector('[href="/cookies/"]');
+      if (cookies) cookies.after(terms);
+      else footerLinks.append(terms);
+    }
     if (!footerLinks.querySelector('[href="/ferramentas/"]')) {
       const tools = document.createElement("a");
       tools.href = "/ferramentas/";

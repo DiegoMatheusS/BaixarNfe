@@ -1922,3 +1922,19 @@ a {
   padding: 25px;
   text-align: center;
 }
+
+.dashboard-footer .dashboard-footer-links {
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.dashboard-footer .dashboard-footer-links a {
+  color: #c9c4b3;
+  font-size: 9px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dashboard-footer .dashboard-footer-links a:hover {
+  color: #fff;
+}
