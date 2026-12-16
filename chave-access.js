@@ -960,6 +960,7 @@ async function downloadBatchPdf(panel, compatibilityMode = false) {
       : "PDF gerado e baixado com sucesso.";
   } catch (error) {
     message.textContent = error instanceof Error ? error.message : "Não foi possível gerar o PDF.";
+    avisarManifesto({ erro: message.textContent });
   } finally {
     button.firstChild.textContent = originalText;
     button.disabled = false;
@@ -1996,8 +1997,16 @@ function readManifestoHandoff() {
   });
 }
 
+/* Modo quadro: a página /manifesto/ abre esta página num iframe invisível e
+   recebe os PDFs por postMessage (mesma origem), sem trocar de tela. */
+const MANIFESTO_QUADRO = window.location.hash === "#danfe-manifesto-quadro" && window.parent !== window;
+
+function avisarManifesto(dados) {
+  if (MANIFESTO_QUADRO) window.parent.postMessage({ tipo: "procurandonfe-danfe", ...dados }, window.location.origin);
+}
+
 async function consumeManifestoHandoff() {
-  if (manifestoHandoffDone || window.location.hash !== "#danfe-manifesto") return;
+  if (manifestoHandoffDone || !["#danfe-manifesto", "#danfe-manifesto-quadro"].includes(window.location.hash)) return;
   if (!document.querySelector("#batch-panel") || !document.querySelector(".tool-panel .file-input")) return;
   manifestoHandoffDone = true;
   history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -2006,10 +2015,18 @@ async function consumeManifestoHandoff() {
   const files = fresh
     ? (handoff.arquivos || []).map((item) => new File([item.xml], item.nome, { type: "application/xml" }))
     : [];
-  if (!files.length) return;
-  await processBatchFiles(files);
-  const panel = document.querySelector("#batch-panel");
-  if (panel && batchDocuments.length) await downloadManifestoPdfs(panel);
+  if (!files.length) {
+    avisarManifesto({ erro: "Os XMLs não chegaram ao gerador de DANFE. Tente de novo." });
+    return;
+  }
+  try {
+    await processBatchFiles(files);
+    const panel = document.querySelector("#batch-panel");
+    if (panel && batchDocuments.length) await downloadManifestoPdfs(panel);
+    else avisarManifesto({ erro: "Não consegui montar o DANFE destes XMLs." });
+  } catch (error) {
+    avisarManifesto({ erro: error instanceof Error ? error.message : "Não foi possível gerar o DANFE." });
+  }
 }
 
 /* Um PDF por nota, com o nome do XML ("Fornecedor - NFe 123.pdf").
@@ -2034,6 +2051,10 @@ async function downloadManifestoPdfs(panel) {
       }
       pdfs.push({ name: String(file?.name || `documento-${index + 1}.xml`).replace(/\.[^.]+$/, "") + ".pdf", pdf });
       await new Promise((resolve) => window.setTimeout(resolve, 0));
+    }
+    if (MANIFESTO_QUADRO) {
+      avisarManifesto({ pdfs: pdfs.map(({ name, pdf }) => ({ nome: name, blob: pdf.output("blob") })) });
+      return;
     }
     if (pdfs.length === 1) {
       pdfs[0].pdf.save(pdfs[0].name);
