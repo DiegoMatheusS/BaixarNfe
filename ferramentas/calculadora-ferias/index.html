@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Calculadora de férias CLT 2026: valor bruto e líquido com 1/3 constitucional, venda de 10 dias (abono), faltas, médias de horas extras, INSS e IRRF com a nova redução do IR." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/calculadora-ferias/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Calculadora de férias 2026: valor líquido com INSS e IR | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=307" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {"@type": "Question", "name": "Quanto recebo de férias?", "acceptedAnswer": {"@type": "Answer", "text": "Você recebe o salário dos dias de descanso mais um terço desse valor (o 1/3 constitucional). Se vender 10 dias, recebe também o abono pecuniário com o seu próprio 1/3. Do total saem o INSS e o Imposto de Renda, que incidem só sobre as férias gozadas e o 1/3 delas."}},
+    {"@type": "Question", "name": "Vender 10 dias de férias vale a pena?", "acceptedAnswer": {"@type": "Answer", "text": "Financeiramente, sim: o abono pecuniário e o 1/3 sobre ele não têm INSS nem Imposto de Renda, e você trabalha esses 10 dias recebendo salário normal no mês seguinte. A desvantagem é descansar menos."}},
+    {"@type": "Question", "name": "Quando as férias devem ser pagas?", "acceptedAnswer": {"@type": "Answer", "text": "Até 2 dias antes do início do descanso, conforme o artigo 145 da CLT."}},
+    {"@type": "Question", "name": "Faltas diminuem as férias?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, apenas as faltas injustificadas. Até 5 faltas no período aquisitivo mantêm 30 dias; de 6 a 14, 24 dias; de 15 a 23, 18 dias; de 24 a 32, 12 dias; acima de 32 o empregado perde o direito às férias daquele período (CLT, art. 130)."}},
+    {"@type": "Question", "name": "Posso dividir as férias em mais de um período?", "acceptedAnswer": {"@type": "Answer", "text": "Sim, em até três períodos, se o empregado concordar. Um deles precisa ter pelo menos 14 dias corridos e os outros no mínimo 5 dias cada (CLT, art. 134)."}},
+    {"@type": "Question", "name": "O desconto de Imposto de Renda nas férias mudou em 2026?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. Com a Lei 15.270/2025, rendimentos tributáveis de até R$ 5.000 por mês têm o imposto zerado e, entre R$ 5.000,01 e R$ 7.350, o imposto recebe uma redução que diminui conforme a renda aumenta. As férias e o 1/3 são tributados separadamente do salário do mês."}}
+  ]
+}
+</script>
+</head>
+<body data-tool="ferias">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Calculadora de férias</span></nav><section class="tools-hero"><span class="tools-kicker">CALCULADORA DE FÉRIAS · TABELAS 2026</span><h1>Quanto você vai receber de férias?</h1><p>Informe o salário e veja o valor bruto, os descontos de INSS e Imposto de Renda e o líquido. Considera 1/3 constitucional, venda de 10 dias, faltas, médias de horas extras e férias divididas. Tudo é calculado no seu navegador.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace"><h2>Dados das férias</h2><p class="tool-intro">Só o salário é obrigatório. Os outros campos ajustam o cálculo ao seu caso.</p>
+<form id="ferias-form" autocomplete="off" novalidate>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Salário bruto mensal (R$)</span><input id="f-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.500,00" /></label>
+<label class="tool-field"><span>Média de horas extras, comissões e adicionais (R$) <small class="tool-counter">opcional</small></span><input id="f-media" type="text" inputmode="decimal" placeholder="0,00" aria-describedby="f-media-hint" /></label>
+<label class="tool-field"><span>Faltas injustificadas no período aquisitivo <small class="tool-counter">opcional</small></span><input id="f-faltas" type="number" min="0" max="365" step="1" inputmode="numeric" placeholder="0" /></label>
+<label class="tool-field"><span>Dependentes para o Imposto de Renda <small class="tool-counter">opcional</small></span><input id="f-dependentes" type="number" min="0" max="20" step="1" inputmode="numeric" placeholder="0" /></label>
+<label class="tool-field"><span>Dias de férias que vai tirar agora <small class="tool-counter">vazio = todos</small></span><input id="f-dias" type="number" min="5" max="30" step="1" inputmode="numeric" placeholder="30" aria-describedby="f-dias-hint" /></label>
+<label class="tool-field"><span>Início das férias <small class="tool-counter">opcional</small></span><input id="f-inicio" type="date" /></label>
+</div>
+<p id="f-media-hint" class="tool-hint">Na média entram valores variáveis recebidos com frequência nos últimos 12 meses (horas extras, comissões, adicional noturno, insalubridade calculada sobre o salário etc.). Some tudo e divida por 12.</p>
+<label class="tool-check"><input id="f-vender" type="checkbox" /><span><b>Vender 1/3 das férias (abono pecuniário)</b>Troca 10 dias de descanso por dinheiro, sem desconto de INSS e IR. Precisa ser pedido até 15 dias antes do fim do período aquisitivo.</span></label>
+<p id="f-dias-hint" class="tool-hint" aria-live="polite"></p>
+<div class="tool-actions"><button class="tool-primary" type="submit">Calcular</button><button class="tool-secondary" type="reset">Limpar</button></div>
+</form>
+<p id="tool-status" class="tool-status" role="status" aria-live="polite"></p>
+<div id="ferias-result" class="ferias-result" aria-live="polite" hidden></div>
+<div class="tool-note"><strong>Isto é uma estimativa.</strong> O recibo da empresa pode ter diferenças por arredondamento, convenção coletiva, pensão alimentícia, adiantamento do 13º, adicionais calculados de outro jeito ou pelo INSS somado ao salário dos outros dias do mês. Para valores oficiais, confira com o RH ou o contador.</div>
+</section>
+
+<section class="tool-info"><article><h3>Tabelas de 2026</h3><p>INSS da Portaria Interministerial MPS/MF nº 13/2026 e IRRF com a redução da Lei 15.270/2025, que zera o imposto até R$ 5.000.</p></article><article><h3>Venda de férias</h3><p>Mostra quanto o abono de 10 dias acrescenta, já sem os descontos que não incidem sobre ele.</p></article><article><h3>Nada é enviado</h3><p>O cálculo acontece no seu navegador. O site não recebe nem guarda o salário informado.</p></article></section>
+
+<article class="tool-article">
+<h2>Como o valor das férias é calculado</h2>
+<p>Todo empregado com carteira assinada ganha 30 dias de férias a cada 12 meses de trabalho (o <em>período aquisitivo</em>). A empresa tem os 12 meses seguintes (o <em>período concessivo</em>) para conceder o descanso. O pagamento é feito antes de sair, e não no fim do mês. A calculadora segue estes passos:</p>
+<ol>
+<li><strong>Remuneração de referência.</strong> Salário do mês das férias mais a média das parcelas variáveis (horas extras, comissões, adicionais). Se o salário é por hora ou tarefa, use a média do período aquisitivo.</li>
+<li><strong>Dias de direito.</strong> Começam em 30 e caem conforme as faltas injustificadas: até 5 faltas, 30 dias; de 6 a 14, 24 dias; de 15 a 23, 18 dias; de 24 a 32, 12 dias; mais de 32, sem férias naquele período (CLT, art. 130). Faltas justificadas, como atestado médico, não contam.</li>
+<li><strong>Valor das férias.</strong> Remuneração ÷ 30 × dias de descanso.</li>
+<li><strong>1/3 constitucional.</strong> Um terço a mais sobre o valor das férias, garantido pelo art. 7º, XVII, da Constituição.</li>
+<li><strong>Abono pecuniário (opcional).</strong> Quem vende 1/3 das férias recebe esses dias em dinheiro, também com o acréscimo de 1/3 (CLT, art. 143). Com 30 dias de direito, são 10 dias vendidos e 20 de descanso.</li>
+<li><strong>INSS.</strong> Incide sobre as férias gozadas e o 1/3, pela tabela progressiva: cada faixa do valor paga a sua alíquota.</li>
+<li><strong>Imposto de Renda.</strong> Calculado separado do salário do mês. Da base saem o INSS e R$ 189,59 por dependente, ou o desconto simplificado de R$ 607,20 se for maior. Depois de aplicar a tabela, entra a redução criada pela Lei 15.270/2025.</li>
+<li><strong>Líquido.</strong> Bruto (férias + 1/3 + abono + 1/3 do abono) menos INSS e IR. O abono e o seu 1/3 não sofrem nenhum desses descontos.</li>
+</ol>
+
+<h2>Tabelas usadas no cálculo (2026)</h2>
+<div class="ferias-tables">
+<div><h3>INSS do empregado</h3>
+<table class="ferias-table ferias-ref"><thead><tr><th>Salário de contribuição</th><th>Alíquota</th></tr></thead><tbody>
+<tr><td>Até R$ 1.621,00</td><td>7,5%</td></tr>
+<tr><td>De R$ 1.621,01 a R$ 2.902,84</td><td>9%</td></tr>
+<tr><td>De R$ 2.902,85 a R$ 4.354,27</td><td>12%</td></tr>
+<tr><td>De R$ 4.354,28 a R$ 8.475,55</td><td>14%</td></tr>
+</tbody></table>
+<p class="ferias-src">Teto de contribuição R$ 8.475,55 (desconto máximo de R$ 988,09). Fonte: Portaria Interministerial MPS/MF nº 13, de 9 de janeiro de 2026.</p></div>
+<div><h3>IRRF mensal</h3>
+<table class="ferias-table ferias-ref"><thead><tr><th>Base de cálculo</th><th>Alíquota</th><th>Deduzir</th></tr></thead><tbody>
+<tr><td>Até R$ 2.428,80</td><td>isento</td><td>—</td></tr>
+<tr><td>De R$ 2.428,81 a R$ 2.826,65</td><td>7,5%</td><td>R$ 182,16</td></tr>
+<tr><td>De R$ 2.826,66 a R$ 3.751,05</td><td>15%</td><td>R$ 394,16</td></tr>
+<tr><td>De R$ 3.751,06 a R$ 4.664,68</td><td>22,5%</td><td>R$ 675,49</td></tr>
+<tr><td>Acima de R$ 4.664,68</td><td>27,5%</td><td>R$ 908,73</td></tr>
+</tbody></table>
+<p class="ferias-src">Redução (Lei 15.270/2025), pelo rendimento tributável bruto: até R$ 5.000, até R$ 312,89 (zera o imposto); de R$ 5.000,01 a R$ 7.350, R$ 978,62 − 0,133145 × rendimento; acima disso, nenhuma. Dependente: R$ 189,59. Desconto simplificado: R$ 607,20.</p></div>
+</div>
+
+<h2>Exemplos de cálculo</h2>
+<div class="ferias-examples">
+<section><h3>1. Salário de R$ 3.000, 30 dias</h3>
+<p>Férias de R$ 3.000,00 + 1/3 de R$ 1.000,00 = <strong>R$ 4.000,00 brutos</strong>. O INSS sobre R$ 4.000 dá R$ 368,60 pela tabela progressiva. No IR, o desconto simplificado (R$ 607,20) é maior que o INSS, então a base fica em R$ 3.392,80, com imposto de R$ 114,76. Como o rendimento não passa de R$ 5.000, a redução zera o IR. Líquido: <strong>R$ 3.631,40</strong>.</p></section>
+<section><h3>2. Salário de R$ 6.000, vendendo 10 dias</h3>
+<p>São 20 dias de descanso (R$ 4.000,00 + 1/3 de R$ 1.333,33) e 10 dias vendidos (R$ 2.000,00 + 1/3 de R$ 666,67). Bruto: <strong>R$ 8.000,00</strong>. INSS e IR incidem só sobre R$ 5.333,33: INSS de R$ 548,18; IR de R$ 390,96 menos a redução de R$ 268,51 (978,62 − 0,133145 × 5.333,33) = R$ 122,45. Líquido: <strong>R$ 7.329,37</strong>. Sem vender, o líquido seria R$ 6.040,64.</p></section>
+<section><h3>3. Salário de R$ 4.200 com 8 faltas</h3>
+<p>Oito faltas injustificadas reduzem o direito para 24 dias. Férias de R$ 3.360,00 + 1/3 de R$ 1.120,00 = <strong>R$ 4.480,00</strong>. INSS de R$ 428,71 e IR zerado pela redução. Líquido: <strong>R$ 4.051,29</strong>.</p></section>
+</div>
+
+<h2>Perguntas frequentes</h2>
+<div class="ferias-faq">
+<details><summary>Quando a empresa precisa pagar as férias?</summary><p>Até 2 dias antes do início do descanso (CLT, art. 145). Se informar a data de início, a calculadora mostra o prazo e o dia da volta ao trabalho. Pagar fora do prazo pode gerar multa administrativa e discussão na Justiça do Trabalho.</p></details>
+<details><summary>Vender 10 dias de férias vale a pena?</summary><p>No bolso, sim. O abono pecuniário e o 1/3 sobre ele não têm INSS nem IR, e você continua recebendo salário pelos 10 dias trabalhados. O preço é descansar só 20 dias. A venda é um direito do empregado: basta pedir por escrito até 15 dias antes de terminar o período aquisitivo. Nas férias coletivas, depende de acordo coletivo.</p></details>
+<details><summary>Por que o líquido das férias parece menor no contracheque do mês seguinte?</summary><p>Porque o salário dos dias de férias foi pago adiantado. No fim do mês você recebe só os dias trabalhados, e às vezes a empresa ainda ajusta o INSS somando férias e salário do mês. Por isso o mês seguinte às férias costuma ter um contracheque menor.</p></details>
+<details><summary>Posso dividir as férias?</summary><p>Sim, em até três períodos, com a sua concordância. Um deles precisa ter pelo menos 14 dias corridos e cada um dos outros, no mínimo 5 (CLT, art. 134, §1º). Em cada período você recebe o valor proporcional mais o 1/3. Para simular, preencha o campo “dias de férias que vai tirar agora”.</p></details>
+<details><summary>Em que dia as férias podem começar?</summary><p>Não podem começar nos 2 dias que antecedem um feriado ou o dia de repouso semanal remunerado (CLT, art. 134, §3º). Para quem folga no domingo, isso exclui sextas e sábados e também as vésperas de feriado.</p></details>
+<details><summary>Atestado médico conta como falta?</summary><p>Não. Faltas justificadas por lei, como atestado médico, licença-maternidade, casamento (3 dias), falecimento de familiar próximo (2 dias) e doação de sangue, não reduzem as férias. Só as faltas injustificadas entram na tabela do art. 130.</p></details>
+<details><summary>O que acontece se a empresa não der as férias no prazo?</summary><p>Se o descanso não começar dentro dos 12 meses do período concessivo, a empresa paga as férias em dobro, inclusive o 1/3 (CLT, art. 137). Desde 2022, o STF entendeu que o simples atraso no pagamento, com o descanso no prazo, não gera a dobra automaticamente (ADPF 501).</p></details>
+<details><summary>Como entram horas extras e comissões?</summary><p>Pela média dos últimos 12 meses do período aquisitivo. Some o que recebeu de variáveis em cada mês e divida por 12 (alguns acordos coletivos usam outros critérios, como os 6 meses mais recentes). Informe o resultado no campo de média.</p></details>
+<details><summary>O que mudou no Imposto de Renda em 2026?</summary><p>A Lei 15.270/2025 criou uma redução mensal do IR. Para rendimento tributável de até R$ 5.000, o imposto é zerado; entre R$ 5.000,01 e R$ 7.350, a redução é de R$ 978,62 − 0,133145 × rendimento, chegando a zero em R$ 7.350. Como as férias são tributadas separadas do salário, a calculadora aplica a redução sobre férias + 1/3.</p></details>
+<details><summary>E as férias na rescisão do contrato?</summary><p>Na demissão, as férias vencidas e as proporcionais (1/12 por mês trabalhado ou fração de 15 dias ou mais) são pagas com o 1/3, e não têm desconto de INSS nem de IR quando indenizadas. Esta calculadora trata das férias gozadas durante o contrato.</p></details>
+</div>
+
+<h2>Fontes oficiais</h2>
+<ul class="ferias-sources">
+<li><a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452.htm" rel="noopener" target="_blank">CLT, arts. 129 a 145</a> (direito, faltas, fracionamento, abono e pagamento)</li>
+<li><a href="https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal" rel="noopener" target="_blank">INSS: tabela de contribuição mensal</a> (Portaria Interministerial MPS/MF nº 13/2026)</li>
+<li><a href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026" rel="noopener" target="_blank">Receita Federal: tabelas do Imposto de Renda 2026</a></li>
+<li><a href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm" rel="noopener" target="_blank">Lei nº 15.270/2025</a> (redução do IR até R$ 7.350)</li>
+</ul>
+<p class="ferias-src">Tabelas conferidas em dezembro de 2026. Quando o governo publicar os valores de 2027, a calculadora será atualizada.</p>
+</article>
+
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/ferramentas.js?v=307" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>
