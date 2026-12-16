@@ -203,3 +203,50 @@
 .ptax-foot a{color:var(--tl-green-dark);font-weight:700}
 @media(max-width:800px){.ptax-tables{grid-template-columns:1fr}.ptax-strip{padding:18px 20px}}
 @media(max-width:560px){.ptax-strip{border-radius:14px;padding:16px}.ptax-table thead th{font-size:14px}.ptax-table tbody th,.ptax-table tbody td{font-size:14px}}
+
+/* Calculadora de férias */
+.ferias-result{border-top:1px solid var(--tl-line);margin-top:22px;padding-top:22px}
+.ferias-total{background:var(--tl-mint);border:1px solid #cbe7da;border-radius:14px;padding:20px 22px}
+.ferias-total small{color:var(--tl-green-dark);display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.ferias-total strong{display:block;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.ferias-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.ferias-box{background:#f8fbf9;border:1px solid var(--tl-line);border-radius:14px;padding:16px 18px}
+.ferias-box h4{color:var(--tl-green-dark);font-size:12px;font-weight:800;letter-spacing:.06em;margin:0 0 8px;text-transform:uppercase}
+.ferias-table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+.ferias-table th,.ferias-table td{border-bottom:1px dashed var(--tl-line);font-size:14px;line-height:1.4;padding:8px 0;text-align:left;vertical-align:top}
+.ferias-table td{font-weight:700;padding-left:12px;text-align:right;white-space:nowrap}
+.ferias-table tbody th{color:var(--tl-soft);font-weight:500}
+.ferias-table tr.is-total th,.ferias-table tr.is-total td{border-bottom:0;color:var(--tl-ink);font-weight:800}
+.ferias-notes{color:var(--tl-soft);font-size:14px;line-height:1.6;margin:14px 0 0;padding-left:20px}
+.ferias-notes li+li{margin-top:4px}
+.tool-hint b{color:var(--tl-ink)}
+
+/* Texto explicativo das calculadoras */
+.tool-article{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:var(--tl-radius);box-shadow:var(--tl-shadow);color:var(--tl-ink);font-size:16px;line-height:1.7;margin-top:22px;padding:32px}
+.tool-article h2{font-family:inherit;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin:36px 0 12px}
+.tool-article h2:first-child{margin-top:0}
+.tool-article h3{font-size:17px;font-weight:800;margin:0 0 8px}
+.tool-article p,.tool-article li{color:#34504a}
+.tool-article p{margin:0 0 12px}
+.tool-article ol{margin:0;padding-left:22px}
+.tool-article ol li{margin-bottom:10px;padding-left:4px}
+.tool-article a{color:var(--tl-green-dark);font-weight:700}
+.ferias-tables{display:grid;gap:22px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ferias-ref thead th{border-bottom:2px solid var(--tl-line);color:var(--tl-ink);font-size:13px;font-weight:800;padding-left:0;text-align:left}
+.ferias-ref thead th+th{text-align:right}
+.ferias-ref td{font-weight:500}
+.ferias-ref td:first-child{padding-left:0;text-align:left;white-space:normal}
+.ferias-src{color:var(--tl-soft);font-size:13px!important;line-height:1.6;margin-top:10px!important}
+.ferias-examples{display:grid;gap:14px}
+.ferias-examples section{background:#f8fbf9;border:1px solid var(--tl-line);border-radius:14px;padding:18px 20px}
+.ferias-examples p{font-size:15px;margin:0}
+.ferias-faq{display:grid;gap:10px}
+.ferias-faq details{border:1px solid var(--tl-line);border-radius:12px;padding:0 18px}
+.ferias-faq details[open]{background:#f8fbf9}
+.ferias-faq summary{cursor:pointer;font-size:16px;font-weight:800;padding:15px 0}
+.ferias-faq summary:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
+.ferias-faq details p{font-size:15px;margin:0;padding:0 0 16px}
+.ferias-sources{margin:0 0 8px;padding-left:20px}
+.ferias-sources li{font-size:15px;margin-bottom:6px}
+@media(max-width:800px){.ferias-grid,.ferias-tables{grid-template-columns:1fr}.tool-article{padding:24px}}
+@media(max-width:560px){.tool-article{border-radius:14px;padding:18px;font-size:15px}.tool-article h2{font-size:21px}.ferias-table td{white-space:normal}}

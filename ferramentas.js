@@ -896,10 +896,220 @@
     });
   }
 
+  // ---------- Calculadora de férias (CLT) ----------
+  // Tabelas de 2026. Fontes: Portaria Interministerial MPS/MF nº 13/2026 (INSS) e
+  // Lei nº 15.270/2025 + tabela progressiva mensal da Receita Federal (IRRF).
+  // Ao virar o ano, troque os valores abaixo e o texto "2026" da página.
+  const FERIAS_TABELAS = {
+    ano: 2026,
+    inss: [ // [limite da faixa, alíquota]
+      [1621.00, 0.075],
+      [2902.84, 0.09],
+      [4354.27, 0.12],
+      [8475.55, 0.14],
+    ],
+    irrf: [ // [limite da faixa, alíquota, parcela a deduzir]
+      [2428.80, 0, 0],
+      [2826.65, 0.075, 182.16],
+      [3751.05, 0.15, 394.16],
+      [4664.68, 0.225, 675.49],
+      [Infinity, 0.275, 908.73],
+    ],
+    dependente: 189.59,
+    simplificado: 607.20,
+    reducao: { ate: 5000, maxima: 312.89, fim: 7350, a: 978.62, b: 0.133145 },
+  };
+
+  const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+  // CLT art. 130: faltas injustificadas no período aquisitivo reduzem os dias de direito.
+  const feriasDireito = (faltas) => {
+    if (faltas <= 5) return 30;
+    if (faltas <= 14) return 24;
+    if (faltas <= 23) return 18;
+    if (faltas <= 32) return 12;
+    return 0;
+  };
+
+  const calcInss = (base, t = FERIAS_TABELAS) => {
+    let total = 0;
+    let piso = 0;
+    for (const [limite, aliq] of t.inss) {
+      if (base <= piso) break;
+      total += (Math.min(base, limite) - piso) * aliq;
+      piso = limite;
+    }
+    return round2(total);
+  };
+
+  const calcIrrf = (tributavel, inss, dependentes, t = FERIAS_TABELAS) => {
+    const legais = inss + dependentes * t.dependente;
+    const usaSimplificado = t.simplificado > legais;
+    const deducao = usaSimplificado ? t.simplificado : legais;
+    const base = Math.max(0, round2(tributavel - deducao));
+    const faixa = t.irrf.find(([limite]) => base <= limite);
+    const imposto = Math.max(0, round2(base * faixa[1] - faixa[2]));
+    const r = t.reducao;
+    let reducao = 0;
+    if (tributavel <= r.ate) reducao = Math.min(imposto, r.maxima);
+    else if (tributavel <= r.fim) reducao = Math.max(0, Math.min(imposto, round2(r.a - r.b * tributavel)));
+    return { base, deducao, usaSimplificado, aliquota: faixa[1], imposto, reducao, valor: round2(imposto - reducao) };
+  };
+
+  const calcFerias = ({ salario, media = 0, faltas = 0, vender = false, dias = null, dependentes = 0 }) => {
+    const direito = feriasDireito(faltas);
+    const diasAbono = vender ? Math.floor(direito / 3) : 0;
+    const maxGozo = direito - diasAbono;
+    const diasGozo = dias == null ? maxGozo : dias;
+    const remuneracao = round2(salario + media);
+    const ferias = round2(remuneracao / 30 * diasGozo);
+    const terco = round2(ferias / 3);
+    const abono = round2(remuneracao / 30 * diasAbono);
+    const tercoAbono = round2(abono / 3);
+    const bruto = round2(ferias + terco + abono + tercoAbono);
+    const tributavel = round2(ferias + terco);
+    const inss = calcInss(tributavel);
+    const ir = calcIrrf(tributavel, inss, dependentes);
+    const liquido = round2(bruto - inss - ir.valor);
+    return { direito, diasAbono, maxGozo, diasGozo, remuneracao, ferias, terco, abono, tercoAbono, bruto, tributavel, inss, ir, liquido };
+  };
+
+  function setupFerias() {
+    const form = $('#ferias-form');
+    if (!form) return;
+    const out = $('#ferias-result');
+    const fields = {
+      salario: $('#f-salario'), media: $('#f-media'), faltas: $('#f-faltas'),
+      vender: $('#f-vender'), dias: $('#f-dias'), dependentes: $('#f-dependentes'), inicio: $('#f-inicio'),
+    };
+    const diasHint = $('#f-dias-hint');
+    const brl = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const pct = (n) => `${(n * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+    const fmtDia = (d) => d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+    const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+    const intOf = (input, fallback = 0) => {
+      const n = parseInt(String(input.value).replace(/\D/g, ''), 10);
+      return Number.isFinite(n) ? n : fallback;
+    };
+
+    const row = (tbody, label, value, cls = '') => {
+      const tr = el('tr', cls);
+      tr.append(el('th', '', label), el('td', '', value));
+      tbody.append(tr);
+    };
+
+    const render = () => {
+      setStatus('');
+      out.hidden = true;
+      out.replaceChildren();
+      const salario = parseAmount(fields.salario.value);
+      if (!fields.salario.value.trim()) return;
+      if (!Number.isFinite(salario) || salario <= 0) { setStatus('Informe um salário válido, por exemplo 3.500,00.', 'error'); return; }
+      const mediaRaw = fields.media.value.trim();
+      const media = mediaRaw ? parseAmount(mediaRaw) : 0;
+      if (!Number.isFinite(media) || media < 0) { setStatus('A média de variáveis precisa ser um valor em reais, ou fique em branco.', 'error'); return; }
+      const faltas = intOf(fields.faltas);
+      const dependentes = Math.min(intOf(fields.dependentes), 20);
+      const vender = fields.vender.checked;
+
+      const direito = feriasDireito(faltas);
+      const maxGozo = direito - (vender ? Math.floor(direito / 3) : 0);
+      fields.dias.max = String(maxGozo);
+      fields.dias.placeholder = String(maxGozo);
+      if (direito === 0) {
+        setStatus(`Com ${faltas} faltas injustificadas no período aquisitivo, a CLT (art. 130) tira o direito às férias desse período.`, 'error');
+        diasHint.textContent = '';
+        return;
+      }
+      const diasRaw = fields.dias.value.trim();
+      const dias = diasRaw ? intOf(fields.dias) : maxGozo;
+      if (dias > maxGozo) { setStatus(`Você tem direito a ${maxGozo} dias de descanso neste cálculo. Ajuste os dias de férias.`, 'error'); return; }
+      if (dias < 5) { setStatus('Nenhum período de férias pode ter menos de 5 dias corridos (CLT, art. 134).', 'error'); return; }
+
+      const resto = maxGozo - dias;
+      let aviso = '';
+      if (resto > 0 && resto < 5) aviso = `Sobrariam ${resto} dias, menos que o mínimo de 5 para um período. Prefira ${maxGozo} dias de uma vez ou deixe ao menos 5 para depois.`;
+      else if (resto > 0 && dias < 14 && resto < 14) aviso = 'Quando as férias são divididas, um dos períodos precisa ter pelo menos 14 dias. Com essa divisão nenhum período chega a 14.';
+      else if (resto > 0) aviso = `Férias fracionadas: este cálculo cobre ${dias} dias. Os ${resto} dias restantes são pagos quando você tirar o próximo período, em até mais dois períodos.`;
+      diasHint.textContent = aviso;
+
+      const r = calcFerias({ salario, media, faltas, vender, dias, dependentes });
+
+      const head = el('div', 'ferias-total');
+      head.append(el('small', '', 'Valor líquido estimado'), el('strong', '', brl(r.liquido)),
+        el('p', 'currency-meta', `Bruto ${brl(r.bruto)} − descontos ${brl(r.inss + r.ir.valor)} · tabelas de ${FERIAS_TABELAS.ano}`));
+      out.append(head);
+
+      const grid = el('div', 'ferias-grid');
+      const box = (title) => {
+        const wrap = el('div', 'ferias-box');
+        wrap.append(el('h4', '', title));
+        const table = el('table', 'ferias-table');
+        const tbody = el('tbody');
+        table.append(tbody);
+        wrap.append(table);
+        grid.append(wrap);
+        return tbody;
+      };
+
+      const prov = box('Proventos');
+      row(prov, `Férias (${r.diasGozo} dias × ${brl(r.remuneracao / 30)})`, brl(r.ferias));
+      row(prov, '1/3 constitucional das férias', brl(r.terco));
+      if (r.diasAbono) {
+        row(prov, `Abono pecuniário (${r.diasAbono} dias vendidos)`, brl(r.abono));
+        row(prov, '1/3 sobre o abono', brl(r.tercoAbono));
+      }
+      row(prov, 'Total bruto', brl(r.bruto), 'is-total');
+
+      const desc = box('Descontos');
+      row(desc, `INSS sobre ${brl(r.tributavel)}`, brl(r.inss));
+      const irLabel = r.ir.imposto === 0
+        ? `IRRF (base ${brl(r.ir.base)}, faixa isenta)`
+        : `IRRF (base ${brl(r.ir.base)}, alíquota ${pct(r.ir.aliquota)})`;
+      row(desc, irLabel, brl(r.ir.imposto));
+      if (r.ir.reducao > 0) row(desc, 'Redução do IR (Lei 15.270/2025)', `− ${brl(r.ir.reducao)}`);
+      row(desc, 'Total de descontos', brl(r.inss + r.ir.valor), 'is-total');
+      out.append(grid);
+
+      const notes = el('ul', 'ferias-notes');
+      const note = (t) => notes.append(el('li', '', t));
+      note(`Direito: ${r.direito} dias${faltas > 5 ? ` (reduzido por ${faltas} faltas injustificadas)` : ''}${r.diasAbono ? `, dos quais ${r.diasAbono} vendidos e ${r.maxGozo} de descanso` : ''}.`);
+      if (media > 0) note(`Remuneração usada: salário ${brl(salario)} + média de variáveis ${brl(media)} = ${brl(r.remuneracao)}.`);
+      note(r.ir.usaSimplificado
+        ? `No IR foi usado o desconto simplificado de ${brl(FERIAS_TABELAS.simplificado)}, que neste caso é maior que INSS${dependentes ? ' + dependentes' : ''}.`
+        : `No IR foram deduzidos o INSS${dependentes ? ` e ${dependentes} dependente(s) × ${brl(FERIAS_TABELAS.dependente)}` : ''}, total ${brl(r.ir.deducao)}.`);
+      if (r.diasAbono) note('O abono pecuniário e o 1/3 sobre ele não têm desconto de INSS nem de Imposto de Renda.');
+
+      const inicioRaw = fields.inicio.value;
+      if (inicioRaw) {
+        const inicio = new Date(`${inicioRaw}T00:00:00Z`);
+        if (!Number.isNaN(inicio.getTime())) {
+          note(`Pagamento até ${fmtDia(addDays(inicio, -2))} (2 dias antes do início, CLT art. 145). Último dia de férias: ${fmtDia(addDays(inicio, r.diasGozo - 1))}; volta ao trabalho em ${fmtDia(addDays(inicio, r.diasGozo))}.`);
+          const dow = inicio.getUTCDay();
+          if (dow === 5 || dow === 6) note('Atenção: as férias não podem começar nos 2 dias que antecedem feriado ou o repouso semanal (CLT art. 134 §3º). Para quem folga no domingo, sexta e sábado não são permitidos.');
+        }
+      }
+      out.append(notes);
+      out.hidden = false;
+    };
+
+    // Formata o salário como moeda ao sair do campo, sem atrapalhar a digitação.
+    [fields.salario, fields.media].forEach((input) => input.addEventListener('blur', () => {
+      const n = parseAmount(input.value);
+      if (input.value.trim() && Number.isFinite(n) && n >= 0) input.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }));
+    form.addEventListener('input', render);
+    form.addEventListener('change', render);
+    form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+    form.addEventListener('reset', () => setTimeout(() => { diasHint.textContent = ''; render(); }, 0));
+    render();
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();
   if (tool === 'cnpj') setupCnpj();
+  if (tool === 'ferias') setupFerias();
 })();
