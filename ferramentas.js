@@ -896,10 +896,302 @@
     });
   }
 
+  // Calculadora de impostos: Simples Nacional, ICMS, PIS/COFINS e ISS (tudo local).
+  // Faixas: LC 123/2006, Anexos I a V (redação da LC 155/2016; 6ª faixa de 2027 em diante pela LC 214/2025).
+  const SIMPLES_LIMITES = [180000, 360000, 720000, 1800000, 3600000, 4800000];
+  const SIMPLES_ANEXOS = {
+    I: { nome: 'Anexo I (comércio)', aliq: [4, 7.3, 9.5, 10.7, 14.3, 19], ded: [0, 5940, 13860, 22500, 87300, 378000], sexta2027: 18.9 },
+    II: { nome: 'Anexo II (indústria)', aliq: [4.5, 7.8, 10, 11.2, 14.7, 30], ded: [0, 5940, 13860, 22500, 85500, 720000], sexta2027: 29.9 },
+    III: { nome: 'Anexo III (serviços)', aliq: [6, 11.2, 13.5, 16, 21, 33], ded: [0, 9360, 17640, 35640, 125640, 648000], sexta2027: 32.9 },
+    IV: { nome: 'Anexo IV (serviços)', aliq: [4.5, 9, 10.2, 14, 22, 33], ded: [0, 8100, 12420, 39780, 183780, 828000], sexta2027: 32.9 },
+    V: { nome: 'Anexo V (serviços)', aliq: [15.5, 18, 19.5, 20.5, 23, 30.5], ded: [0, 4500, 9900, 17100, 62100, 540000], sexta2027: 30.4 }
+  };
+
+  const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const money = (value) => brl.format(Math.round((value + Number.EPSILON) * 100) / 100);
+  const pct = (value, digits = 2) => `${(value * 100).toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+  const pctNum = (value) => `${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+  const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // Lê um campo de valor; vazio vira `empty` (padrão 0). Retorna NaN se inválido.
+  const readValue = (id, empty = 0) => {
+    const node = document.getElementById(id);
+    const raw = node ? node.value.trim() : '';
+    if (!raw) return empty;
+    const value = parseAmount(raw);
+    return Number.isFinite(value) && value >= 0 ? value : NaN;
+  };
+
+  const setTaxStatus = (id, text, type = '') => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    node.textContent = text || '';
+    node.className = `tool-status${type ? ` is-${type}` : ''}`;
+  };
+
+  // rows: [rótulo, valor, destaque?]
+  const renderResult = (id, headline, label, rows, formula) => {
+    const node = document.getElementById(id);
+    if (!node) return;
+    if (!rows) { node.innerHTML = ''; return; }
+    node.innerHTML = `<div class="tax-headline"><small>${escapeHtml(label)}</small><strong>${escapeHtml(headline)}</strong></div>`
+      + `<dl class="tax-rows">${rows.map(([k, v, strong]) => `<div${strong ? ' class="is-strong"' : ''}><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>`
+      + (formula ? `<p class="tax-formula">${escapeHtml(formula)}</p>` : '');
+  };
+
+  const simplesTabela = (anexoKey, ano) => {
+    const base = SIMPLES_ANEXOS[anexoKey];
+    const aliq = base.aliq.slice();
+    if (ano === '2027') aliq[5] = base.sexta2027;
+    return { nome: base.nome, aliq, ded: base.ded };
+  };
+
+  // Retorna a alíquota efetiva (fração) e a faixa (0 a 5) para uma RBT12.
+  const simplesEfetiva = (tabela, rbt12) => {
+    let faixa = SIMPLES_LIMITES.findIndex((limite) => rbt12 <= limite);
+    if (faixa < 0) faixa = 5;
+    const nominal = tabela.aliq[faixa] / 100;
+    const efetiva = faixa === 0 ? nominal : (rbt12 * nominal - tabela.ded[faixa]) / rbt12;
+    return { faixa, nominal, efetiva };
+  };
+
+  function setupTaxes() {
+    // Abas
+    const tabs = Array.from(document.querySelectorAll('.tax-tabs [role=tab]'));
+    const selectTab = (name, focus = false) => {
+      tabs.forEach((tab) => {
+        const on = tab.dataset.tab === name;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+        if (on && focus) tab.focus();
+      });
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => {
+        selectTab(tab.dataset.tab);
+        history.replaceState(null, '', `#${tab.dataset.tab}`);
+      });
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        selectTab(next.dataset.tab, true);
+        history.replaceState(null, '', `#${next.dataset.tab}`);
+      });
+    });
+    const fromHash = () => {
+      const name = location.hash.replace('#', '');
+      if (tabs.some((tab) => tab.dataset.tab === name)) selectTab(name);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+
+    // Simples Nacional
+    const snAnexo = $('#sn-anexo');
+    const snAno = $('#sn-ano');
+    const snFolhaField = $('#sn-folha-field');
+    const calcSimples = () => {
+      const fatorR = snAnexo.value === 'R';
+      snFolhaField.hidden = !fatorR;
+      const ano = snAno.value;
+      const mes = readValue('sn-mes', NaN);
+      let rbt12 = readValue('sn-rbt12', 0);
+      const folha = readValue('sn-folha', NaN);
+      const notes = [];
+      if (!Number.isFinite(mes) || Number.isNaN(rbt12)) {
+        setTaxStatus('sn-status', 'Informe o faturamento do mês e a receita dos últimos 12 meses com números, por exemplo 40.000,00.', 'error');
+        renderResult('sn-result');
+        return;
+      }
+      if (rbt12 === 0) {
+        rbt12 = mes * 12;
+        notes.push('Sem RBT12, foi considerado o primeiro mês de atividade (faturamento do mês × 12).');
+      }
+      if (rbt12 <= 0) {
+        setTaxStatus('sn-status', 'Informe um faturamento maior que zero.', 'error');
+        renderResult('sn-result');
+        return;
+      }
+      if (rbt12 > 4800000) {
+        setTaxStatus('sn-status', 'Com RBT12 acima de R$ 4.800.000,00 a empresa ultrapassa o limite do Simples Nacional e deve ser excluída do regime (LC 123/2006, art. 3º, II).', 'error');
+        renderResult('sn-result');
+        return;
+      }
+      let anexoKey = snAnexo.value;
+      let r = null;
+      if (fatorR) {
+        if (!Number.isFinite(folha) || folha <= 0) {
+          setTaxStatus('sn-status', 'Para o fator r, informe a folha de salários dos últimos 12 meses (salários, pró-labore, FGTS e INSS patronal).', 'error');
+          renderResult('sn-result');
+          return;
+        }
+        r = folha / rbt12;
+        anexoKey = r >= 0.28 ? 'III' : 'V';
+        notes.push(`Fator r de ${pct(r)}: ${r >= 0.28 ? 'igual ou acima' : 'abaixo'} de 28%, então a atividade vai para o ${anexoKey === 'III' ? 'Anexo III' : 'Anexo V'}.`);
+      }
+      if (rbt12 > 3600000) notes.push('RBT12 acima do sublimite de R$ 3.600.000,00: o ICMS ou o ISS sai do DAS e é pago à parte. O DAS real fica menor que o valor abaixo.');
+      const tabela = simplesTabela(anexoKey, ano);
+      const { faixa, nominal, efetiva } = simplesEfetiva(tabela, rbt12);
+      const das = mes * efetiva;
+      setTaxStatus('sn-status', notes.join(' '));
+      renderResult('sn-result', money(das), `DAS estimado · ${tabela.nome}`, [
+        ['Faixa', `${faixa + 1}ª faixa`],
+        ['Alíquota nominal', pctNum(tabela.aliq[faixa])],
+        ['Parcela a deduzir', money(tabela.ded[faixa])],
+        ['Alíquota efetiva', pct(efetiva, 4), true],
+        ['Faturamento do mês', money(mes)],
+        ['Valor do DAS', money(das), true]
+      ], faixa === 0
+        ? `Na 1ª faixa a alíquota efetiva é a própria nominal: ${money(mes)} × ${pct(efetiva, 4)} = ${money(das)}`
+        : `(${money(rbt12)} × ${pctNum(tabela.aliq[faixa])} − ${money(tabela.ded[faixa])}) ÷ ${money(rbt12)} = ${pct(efetiva, 4)}  →  ${money(mes)} × ${pct(efetiva, 4)} = ${money(das)}`);
+      const faixas = ['Até R$ 180.000,00', 'De R$ 180.000,01 a R$ 360.000,00', 'De R$ 360.000,01 a R$ 720.000,00', 'De R$ 720.000,01 a R$ 1.800.000,00', 'De R$ 1.800.000,01 a R$ 3.600.000,00', 'De R$ 3.600.000,01 a R$ 4.800.000,00'];
+      $('#sn-table').innerHTML = `<table class="tax-table"><caption>${escapeHtml(tabela.nome)} · ${ano === '2027' ? '2027 e 2028' : ano === '2029' ? '2029 em diante' : ano}</caption><thead><tr><th scope="col">Faixa</th><th scope="col">Receita bruta em 12 meses</th><th scope="col">Alíquota</th><th scope="col">Parcela a deduzir</th></tr></thead><tbody>${faixas.map((texto, i) => `<tr${i === faixa ? ' class="is-current"' : ''}><td>${i + 1}ª</td><td>${texto}</td><td>${pctNum(tabela.aliq[i])}</td><td>${i ? money(tabela.ded[i]) : '–'}</td></tr>`).join('')}</tbody></table>`;
+    };
+
+    // ICMS
+    const calcIcms = () => {
+      const valor = readValue('icms-valor', NaN);
+      const aliqPct = readValue('icms-aliq', NaN);
+      const reducaoPct = readValue('icms-reducao', 0);
+      const modo = $('input[name=icms-modo]:checked').value;
+      if (!Number.isFinite(valor) || !Number.isFinite(aliqPct) || !Number.isFinite(reducaoPct)) {
+        setTaxStatus('icms-status', 'Informe o valor e a alíquota com números, por exemplo 1.000,00 e 18.', 'error');
+        renderResult('icms-result');
+        return;
+      }
+      if (aliqPct <= 0 || aliqPct >= 100 || reducaoPct >= 100) {
+        setTaxStatus('icms-status', 'A alíquota deve ficar entre 0% e 100%, e a redução da base abaixo de 100%.', 'error');
+        renderResult('icms-result');
+        return;
+      }
+      setTaxStatus('icms-status', '');
+      const aliq = aliqPct / 100;
+      const fatorBase = 1 - reducaoPct / 100;
+      const cargaSobrePreco = aliq * fatorBase; // ICMS ÷ preço final
+      const reducaoTxt = reducaoPct ? ` × ${pctNum(100 - reducaoPct)} da base` : '';
+      if (modo === 'dentro') {
+        const base = valor * fatorBase;
+        const icms = base * aliq;
+        renderResult('icms-result', money(icms), 'ICMS contido no valor', [
+          ['Valor da operação (com ICMS)', money(valor)],
+          ['Base de cálculo', money(base)],
+          ['ICMS', money(icms), true],
+          ['Valor sem o ICMS', money(valor - icms)],
+          ['Carga sobre o valor sem ICMS', pct(icms / (valor - icms || 1))]
+        ], `ICMS = ${money(valor)}${reducaoTxt} × ${pctNum(aliqPct)} = ${money(icms)}`);
+      } else {
+        const preco = valor / (1 - cargaSobrePreco);
+        const base = preco * fatorBase;
+        const icms = base * aliq;
+        renderResult('icms-result', money(preco), 'Preço com ICMS incluído', [
+          ['Valor desejado (sem ICMS)', money(valor)],
+          ['Preço de venda', money(preco), true],
+          ['Base de cálculo', money(base)],
+          ['ICMS', money(icms), true],
+          ['Carga sobre o valor sem ICMS', pct(icms / valor)]
+        ], `Preço = ${money(valor)} ÷ (1 − ${pct(cargaSobrePreco)}) = ${money(preco)}`);
+      }
+    };
+
+    // PIS/COFINS
+    const pcCreditosField = $('#pc-creditos-field');
+    const calcPisCofins = () => {
+      const regime = $('input[name=pc-regime]:checked').value;
+      const naoCumulativo = regime === 'nao-cumulativo';
+      pcCreditosField.hidden = !naoCumulativo;
+      const receita = readValue('pc-receita', NaN);
+      const icms = readValue('pc-icms', 0);
+      const creditos = naoCumulativo ? readValue('pc-creditos', 0) : 0;
+      if (!Number.isFinite(receita) || !Number.isFinite(icms) || !Number.isFinite(creditos)) {
+        setTaxStatus('pc-status', 'Informe os valores com números, por exemplo 100.000,00.', 'error');
+        renderResult('pc-result');
+        return;
+      }
+      if (icms > receita) {
+        setTaxStatus('pc-status', 'O ICMS destacado não pode ser maior que a receita.', 'error');
+        renderResult('pc-result');
+        return;
+      }
+      const pisAliq = naoCumulativo ? 0.0165 : 0.0065;
+      const cofinsAliq = naoCumulativo ? 0.076 : 0.03;
+      const base = receita - icms;
+      const pisDeb = base * pisAliq;
+      const cofinsDeb = base * cofinsAliq;
+      const pisCred = creditos * pisAliq;
+      const cofinsCred = creditos * cofinsAliq;
+      const pis = Math.max(0, pisDeb - pisCred);
+      const cofins = Math.max(0, cofinsDeb - cofinsCred);
+      const saldo = (pisCred - pisDeb) + (cofinsCred - cofinsDeb);
+      setTaxStatus('pc-status', saldo > 0 ? `Os créditos superam os débitos. Sobra ${money(saldo)} de crédito para os próximos meses.` : '');
+      const rows = [
+        ['Base de cálculo', money(base)],
+        [`PIS (${pct(pisAliq)})`, money(pisDeb)],
+        [`COFINS (${pct(cofinsAliq)})`, money(cofinsDeb)]
+      ];
+      if (naoCumulativo) {
+        rows.push(['Créditos de PIS', `− ${money(pisCred)}`], ['Créditos de COFINS', `− ${money(cofinsCred)}`]);
+      }
+      rows.push(['PIS a pagar', money(pis), true], ['COFINS a pagar', money(cofins), true], ['Carga sobre a receita', pct(receita ? (pis + cofins) / receita : 0)]);
+      renderResult('pc-result', money(pis + cofins), `PIS + COFINS ${naoCumulativo ? 'não cumulativo' : 'cumulativo'}`, rows,
+        naoCumulativo
+          ? `(${money(base)} − ${money(creditos)}) × ${pct(pisAliq + cofinsAliq)} = ${money(pis + cofins)}`
+          : `${money(base)} × ${pct(pisAliq + cofinsAliq)} = ${money(pis + cofins)}`);
+    };
+
+    // ISS
+    const calcIss = () => {
+      const valor = readValue('iss-valor', NaN);
+      const aliqPct = readValue('iss-aliq', NaN);
+      const deducoes = readValue('iss-deducoes', 0);
+      const retido = $('#iss-retido').checked;
+      if (!Number.isFinite(valor) || !Number.isFinite(aliqPct) || !Number.isFinite(deducoes)) {
+        setTaxStatus('iss-status', 'Informe o valor do serviço e a alíquota com números, por exemplo 5.000,00 e 5.', 'error');
+        renderResult('iss-result');
+        return;
+      }
+      if (deducoes > valor) {
+        setTaxStatus('iss-status', 'As deduções não podem ser maiores que o valor do serviço.', 'error');
+        renderResult('iss-result');
+        return;
+      }
+      if (aliqPct < 2 || aliqPct > 5) {
+        setTaxStatus('iss-status', 'Pela LC 116/2003 a alíquota do ISS fica entre 2% e 5%. Confira a lei do município.', 'error');
+        renderResult('iss-result');
+        return;
+      }
+      setTaxStatus('iss-status', '');
+      const base = valor - deducoes;
+      const iss = base * (aliqPct / 100);
+      const rows = [['Valor do serviço', money(valor)]];
+      if (deducoes) rows.push(['Deduções', `− ${money(deducoes)}`]);
+      rows.push(['Base de cálculo', money(base)], [`ISS (${pctNum(aliqPct)})`, money(iss), true]);
+      rows.push(retido
+        ? ['Prestador recebe (valor − ISS retido)', money(valor - iss), true]
+        : ['Prestador recebe e recolhe o ISS', money(valor)]);
+      renderResult('iss-result', money(iss), retido ? 'ISS retido pelo tomador' : 'ISS a recolher', rows,
+        `ISS = ${money(base)} × ${pctNum(aliqPct)} = ${money(iss)}`);
+    };
+
+    const bind = (formId, fn) => {
+      const form = document.getElementById(formId);
+      form.addEventListener('input', fn);
+      form.addEventListener('change', fn);
+      form.addEventListener('submit', (event) => { event.preventDefault(); fn(); });
+      fn();
+    };
+    bind('simples-form', calcSimples);
+    bind('icms-form', calcIcms);
+    bind('pc-form', calcPisCofins);
+    bind('iss-form', calcIss);
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();
   if (tool === 'cnpj') setupCnpj();
+  if (tool === 'taxes') setupTaxes();
 })();
