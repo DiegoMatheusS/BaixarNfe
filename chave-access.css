@@ -3134,3 +3134,75 @@ body.batch-print-mode > :not(#batch-print-container){
 .fiscal-sheet.fiscal-landscape .official-additional .fiscal-field > b{
   font-weight: 400 !important;
 }
+
+/* DANFE no leiaute da NT 2026.010 (XML com grupos IBSCBS).
+   Escopo próprio (.danfe-nt-2026-010) para não alterar o DANFE antigo. */
+.danfe-nt-2026-010 .official-nt-totals{
+  border-left: 0.12mm solid #999;
+  border-top: 0.12mm solid #999;
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+}
+.danfe-nt-2026-010 .official-nt-totals .fiscal-field{
+  min-height: 6.7mm;
+}
+.danfe-nt-2026-010 .official-nt-totals .nt-number > b{
+  text-align: right;
+}
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(1){ width: 27% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(2){ width: 7% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(3){ width: 7% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(4){ width: 7% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(5){ width: 7% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(6){ width: 13% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(7){ width: 16% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th:nth-child(8){ width: 16% !important; }
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th,
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt td{
+  font-size: 5.8pt !important;
+  line-height: 1.12 !important;
+  overflow-wrap: normal !important;
+  white-space: normal !important;
+  word-break: normal !important;
+}
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt th{
+  font-size: 5.35pt !important;
+}
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt td.nt-description{
+  font-size: 6.3pt !important;
+  overflow-wrap: anywhere !important;
+  text-align: left !important;
+}
+.danfe-nt-2026-010 .official-products-nt td.nt-description i,
+.danfe-nt-2026-010 .official-products-nt td.nt-description small{
+  display: block;
+  font-size: inherit;
+}
+.danfe-print.danfe-nt-2026-010 table.official-products.official-products-nt td:nth-child(n+2){
+  text-align: right !important;
+}
+.danfe-nt-2026-010 .official-products-nt td.nt-center{
+  text-align: center !important;
+}
+.danfe-nt-2026-010 .official-products-nt .nt-line{
+  display: flex;
+  gap: 0.6mm;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.danfe-nt-2026-010 .official-products-nt .nt-line > b{
+  font-weight: 400;
+}
+.danfe-nt-2026-010 .official-products-nt .nt-pairs{
+  display: grid;
+  gap: 0 0.8mm;
+  grid-template-columns: 1fr 1fr;
+}
+.danfe-nt-2026-010 .official-products-nt .nt-pairs > div + div{
+  border-left: 0.12mm solid #999;
+  padding-left: 0.6mm;
+}
+.danfe-print.danfe-nt-2026-010 .fiscal-landscape table.official-products.official-products-nt td,
+.danfe-print.danfe-nt-2026-010.fiscal-landscape-print table.official-products.official-products-nt td{
+  font-size: 5.4pt !important;
+}
