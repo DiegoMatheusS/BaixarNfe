@@ -37,10 +37,10 @@
               <h2>O DANFE de exemplo no leiaute novo</h2>
               <p>Este é um DANFE retrato, em A4, de uma venda de embalagens dentro de São Paulo, com quatro itens, ICMS de 18%, IPI em um dos itens e os valores de teste de IBS e CBS de 2026. Ele foi gerado a partir de um XML de NF-e versão 4.00 com os grupos da reforma tributária (<code>IBSCBS</code> em cada item e <code>IBSCBSTot</code> no total), seguindo a Nota Técnica 2026.010.</p>
               <figure class="danfe-fig">
-                <a href="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.pdf"><img src="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.webp" width="1241" height="1754" alt="DANFE de NF-e modelo 55 no leiaute da NT 2026.010, com canhoto, quadro do emitente, código de barras da chave de acesso, destinatário, fatura, totais de ICMS/IPI e de IBS/CBS/IS, transportador, itens e dados adicionais. Dados fictícios com marca d'água SEM VALOR FISCAL." loading="eager" /></a>
+                <a href="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.pdf?v=20261218b"><img src="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.webp?v=20261218b" width="1241" height="1754" alt="DANFE de NF-e modelo 55 no leiaute da NT 2026.010, com canhoto, quadro do emitente, código de barras da chave de acesso, destinatário, fatura, totais de ICMS/IPI e de IBS/CBS/IS, transportador, itens e dados adicionais. Dados fictícios com marca d'água SEM VALOR FISCAL." loading="eager" /></a>
                 <figcaption>DANFE fictício no leiaute da NT 2026.010. Clique na imagem para abrir o PDF.</figcaption>
               </figure>
-              <div class="danfe-downloads"><a href="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.pdf" download>Baixar o PDF do exemplo</a><a class="sec" href="/guias/danfe-novo-leiaute-ibs-cbs/nfe-exemplo-ficticia.xml" download>Baixar o XML fictício</a></div>
+              <div class="danfe-downloads"><a href="/guias/danfe-novo-leiaute-ibs-cbs/danfe-exemplo-nt-2026-010.pdf?v=20261218b" download>Baixar o PDF do exemplo</a><a class="sec" href="/guias/danfe-novo-leiaute-ibs-cbs/nfe-exemplo-ficticia.xml?v=20261218b" download>Baixar o XML fictício</a></div>
               <p>O XML do exemplo não tem assinatura digital, porque não foi enviado a nenhuma Sefaz. Ele serve para estudar a estrutura e para testar sistemas que leem NF-e.</p>
             </section>
 
@@ -73,24 +73,24 @@
 
             <section>
               <h2>Emitente: CRT e regime de apuração</h2>
-              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-emitente.webp" width="1187" height="108" alt="Recorte do DANFE novo com natureza da operação, protocolo, inscrição estadual, CNPJ, código do regime tributário 3 - Regime Normal e o campo Tipo de regime de apuração do IBS e da CBS em branco." loading="lazy" /><figcaption>A linha nova com o código do regime tributário e o campo reservado para o regime de apuração do IBS e da CBS.</figcaption></figure>
+              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-emitente.webp?v=20261218b" width="1187" height="108" alt="Recorte do DANFE novo com natureza da operação, protocolo, inscrição estadual, CNPJ, código do regime tributário 3 - Regime Normal e o campo Tipo de regime de apuração do IBS e da CBS em branco." loading="lazy" /><figcaption>A linha nova com o código do regime tributário e o campo reservado para o regime de apuração do IBS e da CBS.</figcaption></figure>
               <p>O <strong>código do regime tributário</strong> vem da tag <code>CRT</code> do emitente: 1 para Simples Nacional, 2 para Simples com excesso de sublimite, 3 para regime normal e 4 para MEI. O campo <strong>tipo de regime de apuração do IBS e da CBS</strong> existe no desenho, mas a própria NT manda deixá-lo em branco até que uma nota técnica futura defina de qual tag do XML ele vem.</p>
             </section>
 
             <section>
               <h2>Totais: agora em três quadros</h2>
-              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-totais.webp" width="1187" height="198" alt="Recorte do DANFE novo com os quadros Total dos produtos e total da nota, Total do ICMS / IPI e Total do IBS / CBS / IS." loading="lazy" /><figcaption>Leiaute novo: totais divididos em três quadros.</figcaption></figure>
+              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-totais.webp?v=20261218b" width="1187" height="198" alt="Recorte do DANFE novo com os quadros Total dos produtos e total da nota, Total do ICMS / IPI e Total do IBS / CBS / IS." loading="lazy" /><figcaption>Leiaute novo: totais divididos em três quadros.</figcaption></figure>
               <p class="compare-label">Como era no leiaute antigo</p>
-              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-antigo-calculo.webp" width="1187" height="93" alt="Recorte do DANFE antigo com o quadro único Cálculo do imposto." loading="lazy" /><figcaption>Leiaute antigo: um único quadro "Cálculo do imposto" com a mesma nota.</figcaption></figure>
+              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-antigo-calculo.webp?v=20261218b" width="1187" height="93" alt="Recorte do DANFE antigo com o quadro único Cálculo do imposto." loading="lazy" /><figcaption>Leiaute antigo: um único quadro "Cálculo do imposto" com a mesma nota.</figcaption></figure>
               <p>No primeiro quadro, o <strong>valor total da nota</strong> ocupa uma caixa do mesmo tamanho do valor total dos produtos, logo acima, e o resto da linha fica vazio. O quadro <strong>Total do IBS / CBS / IS</strong> mostra o valor da CBS, do IBS estadual (IBS UF), do IBS municipal e do Imposto Seletivo. Quando a nota tem tributação monofásica (combustíveis, por exemplo), aparece uma segunda linha com IBS e CBS monofásicos e por retenção.</p>
               <p>No exemplo, a CBS é de R$ 35,94 e o IBS UF de R$ 4,00, mas o <strong>valor total da nota</strong> continua R$ 5.440,60 (produtos mais IPI). Isso acontece porque 2026 é o ano de teste da reforma: a CBS é destacada a 0,9% e o IBS a 0,1%, sem recolhimento para quem cumpre as obrigações acessórias, e esses valores não são somados ao total da nota.</p>
             </section>
 
             <section>
               <h2>Itens: CST / CFOP juntos e NCM na descrição</h2>
-              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-itens.webp" width="1187" height="258" alt="Recorte da tabela de itens do DANFE novo com as colunas Descrição, CST / CFOP, QTD / UN, Vlr unit, Vlr total, Bases de cálculo, Alíquotas e Valor dos tributos." loading="lazy" /><figcaption>Tabela de itens no leiaute novo.</figcaption></figure>
+              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-novo-itens.webp?v=20261218b" width="1187" height="258" alt="Recorte da tabela de itens do DANFE novo com as colunas Descrição, CST / CFOP, QTD / UN, Vlr unit, Vlr total, Bases de cálculo, Alíquotas e Valor dos tributos." loading="lazy" /><figcaption>Tabela de itens no leiaute novo.</figcaption></figure>
               <p class="compare-label">Como era no leiaute antigo</p>
-              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-antigo-itens.webp" width="1187" height="125" alt="Recorte da tabela de itens do DANFE antigo com colunas Código, Descrição, NCM/SH, CST, CFOP, UN, Qtd, V. unit, V. total, BC ICMS, V. ICMS, V. IPI, % ICMS e % IPI." loading="lazy" /><figcaption>A mesma nota no leiaute antigo.</figcaption></figure>
+              <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-antigo-itens.webp?v=20261218b" width="1187" height="125" alt="Recorte da tabela de itens do DANFE antigo com colunas Código, Descrição, NCM/SH, CST, CFOP, UN, Qtd, V. unit, V. total, BC ICMS, V. ICMS, V. IPI, % ICMS e % IPI." loading="lazy" /><figcaption>A mesma nota no leiaute antigo.</figcaption></figure>
               <p>A tabela nova tem oito colunas:</p>
               <ol>
                 <li><strong>Descrição do produto / serviço</strong>: código do produto, descrição, informações adicionais do item (lote, validade) e, em uma linha própria no final, o <code>[NCM]</code> do item e o <code>[cClassTrib]</code>, a classificação tributária do item para IBS e CBS.</li>
