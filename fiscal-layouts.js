@@ -188,6 +188,60 @@ function referencedNfeNotes(info, additionalInfo) {
     .join(" | ");
 }
 
+/* NT 2026.010: dados do item para o DANFE do leiaute novo
+   (CST/CFOP, NCM + cClassTrib na descrição, bases, alíquotas e valores). */
+function reformRate(group, tag) {
+  const reduction = element(group, "gRed");
+  return reduction ? text(reduction, "pAliqEfet") : text(group, tag);
+}
+
+function reformItem(detail, product, tax, icms, icmsCode, isCsosn) {
+  const reformNode = directElement(tax, "IBSCBS");
+  const reformGroup = element(reformNode, "gIBSCBS");
+  const selectiveNode = directElement(tax, "IS");
+  const ipiNode = element(element(tax, "IPI"), "IPITrib");
+  const stateGroup = element(reformGroup, "gIBSUF");
+  const cityGroup = element(reformGroup, "gIBSMun");
+  const federalGroup = element(reformGroup, "gCBS");
+  const fiscalIds = [`[NCM ${text(product, "NCM")}]`];
+  ["cClassTrib", "cBenef", "cCredPresumido"].forEach((tag) => {
+    const code = text(detail, tag);
+    if (code) fiscalIds.push(`[${tag} ${code}]`);
+  });
+  const bases = [];
+  if (icms && text(icms, "vBC")) bases.push(["ICMS", text(icms, "vBC")]);
+  if (reformGroup && text(reformGroup, "vBC")) bases.push(["IBS / CBS", directText(reformGroup, "vBC")]);
+  if (selectiveNode && text(selectiveNode, "vBCIS")) bases.push(["IS", text(selectiveNode, "vBCIS")]);
+  if (ipiNode && text(ipiNode, "vBC")) bases.push(["IPI", text(ipiNode, "vBC")]);
+  const pairs = (list) => list.filter(([, rate, value]) => rate || value);
+  const left = pairs([
+    ...(icms ? [["ICMS", text(icms, "pICMS"), text(icms, "vICMS")]] : []),
+    ...(reformGroup ? [
+      ["IBS UF", reformRate(stateGroup, "pIBSUF"), text(stateGroup, "vIBSUF")],
+      ["IBS MUN", reformRate(cityGroup, "pIBSMun"), text(cityGroup, "vIBSMun")],
+    ] : []),
+  ]);
+  const right = pairs([
+    ...(reformGroup ? [["CBS", reformRate(federalGroup, "pCBS"), text(federalGroup, "vCBS")]] : []),
+    ...(ipiNode ? [["IPI", text(ipiNode, "pIPI"), text(ipiNode, "vIPI")]] : []),
+    ...(selectiveNode ? [["IS", text(selectiveNode, "pIS"), text(selectiveNode, "vIS")]] : []),
+  ]);
+  return {
+    hasIbsCbs: Boolean(reformNode),
+    hasIs: Boolean(selectiveNode),
+    fiscalIds: fiscalIds.join(" "),
+    cstLabel: isCsosn ? "CSOSN" : "CST",
+    cst: icmsCode,
+    reformCst: text(reformNode, "CST"),
+    additional: text(detail, "infAdProd"),
+    name: text(product, "xProd"),
+    commercialUnit: text(product, "uCom"),
+    bases,
+    left,
+    right,
+  };
+}
+
 function parseNfe(documentNode) {
   const info = element(documentNode, "infNFe");
   const ide = element(info, "ide");
@@ -240,8 +294,10 @@ function parseNfe(documentNode) {
       ipi: text(tax, "vIPI"),
       icmsRate: text(icms, "pICMS"),
       ipiRate: text(tax, "pIPI"),
+      reform: reformItem(detail, product, tax, icms, icmsCode, csosn && !/^\d{2}$/.test(cst)),
     };
   });
+  const reformLayout = Boolean(ibsCbsTotals) || items.some((item) => item.reform.hasIbsCbs || item.reform.hasIs);
 
   const duplicates = elements(info, "dup").map((dup) => ({
     number: text(dup, "nDup"),
@@ -255,6 +311,8 @@ function parseNfe(documentNode) {
 
   return {
     kind: "nfe",
+    reformLayout,
+    taxRegime: directText(emitterNode, "CRT"),
     accessKey,
     number: text(ide, "nNF") || "—",
     series: text(ide, "serie") || "—",
@@ -296,6 +354,21 @@ function parseNfe(documentNode) {
       other: text(totalsNode, "vOutro"),
       estimatedTaxes: text(totalsNode, "vTotTrib"),
       invoice: text(totalsNode, "vNF"),
+      /* NT 2026.010 v1.10: com vNFTot no XML, o total impresso é ele. */
+      invoiceWithTaxes: text(element(info, "total"), "vNFTot"),
+      fcpUfDest: text(totalsNode, "vFCPUFDest"),
+      icmsUfDest: text(totalsNode, "vICMSUFDest"),
+      icmsMono: text(totalsNode, "vICMSMono"),
+      icmsMonoBase: text(totalsNode, "qBCMono"),
+      icmsMonoRet: text(totalsNode, "vICMSMonoReten"),
+      icmsMonoRetBase: text(totalsNode, "qBCMonoReten"),
+      selectiveTax: text(element(info, "ISTot"), "vIS"),
+      reformMono: element(ibsCbsTotals, "gMono") ? {
+        ibs: text(element(ibsCbsTotals, "gMono"), "vIBSMono"),
+        cbs: text(element(ibsCbsTotals, "gMono"), "vCBSMono"),
+        ibsRet: text(element(ibsCbsTotals, "gMono"), "vIBSMonoReten"),
+        cbsRet: text(element(ibsCbsTotals, "gMono"), "vCBSMonoReten"),
+      } : null,
       reform: ibsCbsTotals ? {
         base: directText(ibsCbsTotals, "vBCIBSCBS"),
         ibsState: text(element(ibsCbsTotals, "gIBSUF"), "vIBSUF"),
@@ -718,6 +791,9 @@ function nfeHeader(data, rendered, page, totalPages) {
       ${field("INSCRIÇÃO ESTADUAL", data.emitter.ie, "span-4")}
       ${field("INSCRIÇÃO ESTADUAL DO SUBST. TRIBUTÁRIO", data.emitter.iesT, "span-4")}
       ${field("CNPJ / CPF", formatDocument(data.emitter.document), "span-4")}
+      ${data.reformLayout ? `
+      ${field("CÓDIGO DO REGIME TRIBUTÁRIO", TAX_REGIMES[data.taxRegime] || data.taxRegime, "span-6")}
+      <div class="fiscal-field span-6"><span>TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS</span><b></b></div>` : ""}
     </div>`;
 }
 
@@ -832,6 +908,135 @@ function productsTable(items) {
     </table>`;
 }
 
+const TAX_REGIMES = {
+  "1": "1 - SIMPLES NACIONAL",
+  "2": "2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE",
+  "3": "3 - REGIME NORMAL",
+  "4": "4 - MEI",
+};
+
+/* NT 2026.010, item 4.1: os totais saem do quadro único "Cálculo do
+   imposto" e vão para três quadros. Valores alinhados à direita. */
+function ntField(label, value, span, extraClass = "") {
+  return `<div class="fiscal-field nt-number ${extraClass}" style="grid-column: span ${span}"><span>${esc(label)}</span><b>${esc(value === "" ? "" : formatNumber(value))}</b></div>`;
+}
+
+function ntBlank(span) {
+  return `<div class="fiscal-field nt-blank" style="grid-column: span ${span}"><span></span><b></b></div>`;
+}
+
+function hasValue(...values) {
+  return values.some((value) => Number(String(value || "0").replace(",", ".")) !== 0);
+}
+
+function ntRow(fields) {
+  const span = 20 / fields.length;
+  return fields.map(([label, value]) => ntField(label, value, span)).join("");
+}
+
+function nfeReformTotals(data) {
+  const totals = data.totals;
+  const reform = totals.reform || {};
+  const invoiceTotal = totals.invoiceWithTaxes || totals.invoice;
+  const secondLine = [ntField("VALOR TOTAL DA NOTA", invoiceTotal, 4, "official-total")];
+  if (hasValue(totals.estimatedTaxes)) secondLine.push(ntField("VALOR APROX. TRIBUTOS", totals.estimatedTaxes, 4));
+  secondLine.push(ntBlank(20 - secondLine.length * 4));
+  const icmsLines = [ntRow([
+    ["BASE DE CÁLCULO DO ICMS", totals.taxBase],
+    ["VALOR DO ICMS", totals.icms],
+    ["BASE DE CÁLCULO DO ICMS ST", totals.stBase],
+    ["VALOR DO ICMS ST", totals.st],
+    ["VALOR DO IPI", totals.ipi],
+  ])];
+  if (hasValue(totals.fcp, totals.fcpSt, totals.icmsUfDest, totals.fcpUfDest)) {
+    icmsLines.push(ntRow([
+      ["VALOR DO FCP", totals.fcp],
+      ["VALOR DO FCP RETIDO POR ST", totals.fcpSt],
+      ["VALOR DO DIFAL NA UF DE DESTINO", totals.icmsUfDest],
+      ["VALOR DO FCP NA UF DE DESTINO", totals.fcpUfDest],
+    ]));
+  }
+  if (hasValue(totals.icmsMonoBase, totals.icmsMono, totals.icmsMonoRetBase, totals.icmsMonoRet)) {
+    icmsLines.push(ntRow([
+      ["BC DO ICMS MONOFÁSICO", totals.icmsMonoBase],
+      ["VALOR DO ICMS MONOFÁSICO", totals.icmsMono],
+      ["BC DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRetBase],
+      ["VALOR DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRet],
+    ]));
+  }
+  const reformLines = [ntRow([
+    ["VALOR DA CBS", reform.cbs],
+    ["VALOR DO IBS UF", reform.ibsState],
+    ["VALOR DO IBS MUNICÍPIO", reform.ibsCity],
+    ["VALOR DO IMPOSTO SELETIVO", totals.selectiveTax],
+  ])];
+  if (totals.reformMono) {
+    reformLines.push(ntRow([
+      ["VALOR DO IBS MONOFÁSICO", totals.reformMono.ibs],
+      ["VALOR DA CBS MONOFÁSICA", totals.reformMono.cbs],
+      ["VALOR DO IBS MONOFÁSICO POR RETENÇÃO", totals.reformMono.ibsRet],
+      ["VALOR DA CBS MONOFÁSICA POR RETENÇÃO", totals.reformMono.cbsRet],
+    ]));
+  }
+  return `
+    <h3 class="official-section-title">TOTAL DOS PRODUTOS E TOTAL DA NOTA</h3>
+    <div class="official-nt-totals">
+      ${ntRow([
+        ["VALOR TOTAL DOS PRODUTOS", totals.products],
+        ["VALOR DO FRETE", totals.freight],
+        ["VALOR DO SEGURO", totals.insurance],
+        ["DESCONTO", totals.discount],
+        ["OUTRAS DESPESAS ACESSÓRIAS", totals.other],
+      ])}
+      ${secondLine.join("")}
+    </div>
+    <h3 class="official-section-title">TOTAL DO ICMS / IPI</h3>
+    <div class="official-nt-totals">${icmsLines.join("")}</div>
+    <h3 class="official-section-title">TOTAL DO IBS / CBS / IS</h3>
+    <div class="official-nt-totals">${reformLines.join("")}</div>`;
+}
+
+function ntLines(list, formatter) {
+  return list.map(([label, value]) => `<div class="nt-line"><span>${esc(label)}</span><b>${esc(formatter(value))}</b></div>`).join("");
+}
+
+function ntRate(value) {
+  return value ? `${formatNumber(value)}%` : "";
+}
+
+function ntPairs(item, index) {
+  const column = (list) => `<div>${ntLines(list.map((entry) => [entry[0], entry[index]]), index === 1 ? ntRate : (value) => (value ? formatNumber(value) : ""))}</div>`;
+  return `<div class="nt-pairs">${column(item.reform.left)}${column(item.reform.right)}</div>`;
+}
+
+/* NT 2026.010, item 4.3: oito colunas; código e NCM/cClassTrib vão para a
+   descrição, CST e CFOP dividem a célula, tributos em bases/alíquotas/valores. */
+function reformProductsTable(items) {
+  const rows = items.map((item) => {
+    const reform = item.reform;
+    return `
+    <tr>
+      <td class="nt-description"><b>${esc(item.code)}:</b> ${esc(reform.name)}${reform.additional ? `<i>${esc(reform.additional)}</i>` : ""}<small>${esc(reform.fiscalIds)}</small></td>
+      <td>${ntLines([...(item.cst ? [[reform.cstLabel, item.cst]] : []), ["CFOP", item.cfop]], (value) => value)}</td>
+      <td class="nt-center">${esc(formatNumber(item.quantity, 4))}<br>${esc(reform.commercialUnit)}</td>
+      <td>${esc(formatNumber(item.unitValue, 4))}</td>
+      <td>${esc(formatNumber(item.total))}</td>
+      <td>${ntLines(reform.bases, (value) => formatNumber(value))}</td>
+      <td>${ntPairs(item, 1)}</td>
+      <td>${ntPairs(item, 2)}</td>
+    </tr>`;
+  }).join("");
+  return `
+    <h3 class="official-section-title">DADOS DOS PRODUTOS / SERVIÇOS</h3>
+    <table class="official-products official-products-nt">
+      <thead><tr><th>DESCRIÇÃO DO PRODUTO / SERVIÇO</th><th>CST / CFOP</th><th>QTD / UN</th><th>VLR UNIT</th><th>VLR TOTAL</th><th>BASES DE CÁLCULO</th><th>ALÍQUOTAS</th><th>VALOR DOS TRIBUTOS</th></tr></thead>
+      <tbody>
+        ${rows || '<tr><td colspan="8">NENHUM ITEM LOCALIZADO NO XML.</td></tr>'}
+        <tr class="official-products-fill" aria-hidden="true">${Array.from({ length: 8 }, () => "<td></td>").join("")}</tr>
+      </tbody>
+    </table>`;
+}
+
 function nfeServiceTaxes(data) {
   const service = data.serviceTaxes || {};
   return `
@@ -941,8 +1146,12 @@ function landscapeReceipt(data, firstPage) {
 
 function buildDanfe(data, rendered) {
   const landscape = data.printType === "2";
-  const firstPageSize = landscape ? 7 : 10;
-  const followingPageSize = landscape ? 18 : 24;
+  const reformLayout = Boolean(data.reformLayout);
+  /* No leiaute da NT 2026.010 cada item ocupa mais linhas (um tributo por linha). */
+  const firstPageSize = reformLayout ? (landscape ? 5 : 8) : (landscape ? 7 : 10);
+  const followingPageSize = reformLayout ? (landscape ? 13 : 20) : (landscape ? 18 : 24);
+  const service = data.serviceTaxes || {};
+  const showServiceTaxes = !reformLayout || hasValue(service.services, service.taxBase, service.issqn);
   const chunks = [];
   let cursor = 0;
   chunks.push(data.items.slice(0, firstPageSize));
@@ -963,9 +1172,9 @@ function buildDanfe(data, rendered) {
       ${data.environment === "HOMOLOGAÇÃO" ? '<div class="official-homologation">SEM VALOR FISCAL — AMBIENTE DE HOMOLOGAÇÃO</div>' : ""}
       ${contingency(data)}
       ${nfeHeader(data, rendered, page, totalPages)}
-      ${first ? `${destination(data)}${billing(data)}${nfeTaxes(data)}${transport(data)}` : ""}
-      <div class="official-products-area">${productsTable(items)}</div>
-      ${last ? `${nfeServiceTaxes(data)}${nfeReformTaxes(data)}${nfeAdditional(data)}` : ""}
+      ${first ? `${destination(data)}${billing(data)}${reformLayout ? nfeReformTotals(data) : nfeTaxes(data)}${transport(data)}` : ""}
+      <div class="official-products-area">${reformLayout ? reformProductsTable(items) : productsTable(items)}</div>
+      ${last ? `${showServiceTaxes ? nfeServiceTaxes(data) : ""}${reformLayout ? "" : nfeReformTaxes(data)}${nfeAdditional(data)}` : ""}
       <footer class="official-document-footer">procurandodanfe.com.br</footer>`;
     return landscape
       ? `<article class="danfe-sheet fiscal-sheet official-danfe-sheet fiscal-landscape">${landscapeReceipt(data, first)}<div class="official-landscape-main">${main}</div></article>`
@@ -973,7 +1182,7 @@ function buildDanfe(data, rendered) {
   }).join("");
 
   const wrapper = document.createElement("section");
-  wrapper.className = `danfe-print fiscal-standard-print ${landscape ? "fiscal-landscape-print" : "fiscal-portrait-print"}`;
+  wrapper.className = `danfe-print fiscal-standard-print ${landscape ? "fiscal-landscape-print" : "fiscal-portrait-print"}${reformLayout ? " danfe-nt-2026-010" : ""}`;
   wrapper.setAttribute("aria-label", "DANFE padrão para impressão");
   wrapper.dataset.accessKey = data.accessKey;
   wrapper.innerHTML = pages;

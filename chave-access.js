@@ -1,4 +1,4 @@
-import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=73";
+import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=74";
 
 const API_URL = "/api/consultar-chave";
 const ACCEPTED_UPLOAD_EXTENSIONS = [".xml", ".txt", ".doc", ".docx"];
@@ -725,7 +725,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
     throw new Error("Não foi possível abrir a área de impressão.");
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=155", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=156", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   const browserClass = printBrowserClass(userAgent);
 
@@ -809,7 +809,7 @@ function ensurePdfCaptureFrame() {
     return Promise.reject(new Error("Não foi possível preparar a página do PDF."));
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=155", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=156", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   frameDocument.open();
   frameDocument.write(`<!doctype html>
