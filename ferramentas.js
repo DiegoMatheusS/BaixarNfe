@@ -1263,8 +1263,8 @@
     return { faixa, nominal, efetiva };
   };
 
-  function setupTaxes() {
-    // Abas
+  // Abas (role=tablist) compartilhadas pelas calculadoras com vários painéis.
+  function setupTabs() {
     const tabs = Array.from(document.querySelectorAll('.tax-tabs [role=tab]'));
     const selectTab = (name, focus = false) => {
       tabs.forEach((tab) => {
@@ -1295,6 +1295,10 @@
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);
+  }
+
+  function setupTaxes() {
+    setupTabs();
 
     // Simples Nacional
     const snAnexo = $('#sn-anexo');
@@ -1838,6 +1842,343 @@
     render();
   }
 
+  // ---------- Horas extras, adicional noturno e DSR ----------
+  // CLT art. 59 (extras, mínimo de 50%), art. 73 (noturno: 20% e hora de 52min30s), Lei 605/1949 art. 7º
+  // e Súmula 172 do TST (DSR sobre extras). Usa FERIAS_TABELAS para INSS e IRRF de 2026.
+  const HORAS = { extra: 0.5, noturno: 0.2, horaNoturna: 60 / 52.5 };
+
+  // Dias do mês: segunda a sábado são dias úteis para o DSR e domingos são repouso.
+  const calendarioDsr = (ano, mes, feriados) => {
+    const total = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+    let domingos = 0;
+    for (let d = 1; d <= total; d += 1) if (new Date(Date.UTC(ano, mes, d)).getUTCDay() === 0) domingos += 1;
+    const feriadosUteis = Math.min(feriados, total - domingos);
+    return { total, domingos, feriados: feriadosUteis, diasUteis: total - domingos - feriadosUteis, diasDsr: domingos + feriadosUteis };
+  };
+
+  const calcHorasExtras = ({ salario, divisor, he50 = 0, he100 = 0, heNoturnas = 0, noturnas = 0, reduzida = true, ano, mes, feriados = 0, dsrNoturno = true, dependentes = 0 }) => {
+    const vh = salario / divisor;
+    const cal = calendarioDsr(ano, mes, feriados);
+    const v50 = round2(he50 * vh * (1 + HORAS.extra));
+    const v100 = round2(he100 * vh * 2);
+    const vNoturnaExtra = round2(heNoturnas * vh * (1 + HORAS.noturno) * (1 + HORAS.extra));
+    const horasComputadas = reduzida ? noturnas * HORAS.horaNoturna : noturnas;
+    const adicionalNoturno = round2(horasComputadas * vh * HORAS.noturno);
+    // Horas extras pagas em dobro (domingo e feriado) já remuneram o repouso e não geram DSR.
+    const baseDsr = round2(v50 + vNoturnaExtra + (dsrNoturno ? adicionalNoturno : 0));
+    const dsr = cal.diasUteis > 0 ? round2(baseDsr / cal.diasUteis * cal.diasDsr) : 0;
+    const extras = round2(v50 + v100 + vNoturnaExtra);
+    const bruto = round2(extras + adicionalNoturno + dsr);
+    const inssSem = calcInss(salario);
+    const irSem = calcIrrf(salario, inssSem, dependentes);
+    const inssCom = calcInss(salario + bruto);
+    const irCom = calcIrrf(round2(salario + bruto), inssCom, dependentes);
+    const descontos = round2(inssCom - inssSem + irCom.valor - irSem.valor);
+    const reflexos = {
+      decimo: round2(bruto / 12),
+      ferias: round2(bruto / 12 * 4 / 3),
+      fgts: round2(bruto * 0.08),
+    };
+    return {
+      vh, cal, v50, v100, vNoturnaExtra, horasComputadas, adicionalNoturno, baseDsr, dsr, extras, bruto,
+      inssSem, irSem, inssCom, irCom, descontos, liquidoExtra: round2(bruto - descontos),
+      liquidoSem: round2(salario - inssSem - irSem.valor), liquidoCom: round2(salario + bruto - inssCom - irCom.valor), reflexos,
+    };
+  };
+
+  function setupHoras() {
+    const form = $('#he-form');
+    if (!form) return;
+    const out = $('#he-result');
+    const hours = (id) => { const raw = $(`#${id}`).value.trim(); return raw ? parseAmount(raw) : 0; };
+    const nBr = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    ['he-salario'].forEach((id) => $(`#${id}`).addEventListener('blur', (e) => {
+      const n = parseAmount(e.target.value);
+      if (e.target.value.trim() && Number.isFinite(n) && n >= 0) e.target.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }));
+    const render = () => {
+      out.innerHTML = '';
+      const salario = parseAmount($('#he-salario').value);
+      const mesRaw = /^(\d{4})-(\d{2})$/.exec($('#he-mes').value);
+      const he50 = hours('he-50'); const he100 = hours('he-100'); const heNot = hours('he-not50'); const not = hours('he-noturnas');
+      const feriados = Math.max(0, parseInt($('#he-feriados').value, 10) || 0);
+      const dep = Math.max(0, parseInt($('#he-dep').value, 10) || 0);
+      if (!$('#he-salario').value.trim() || !mesRaw) { setTaxStatus('he-status', 'Informe o salário e o mês para ver o cálculo.'); return; }
+      if (!Number.isFinite(salario) || salario <= 0) { setTaxStatus('he-status', 'Informe um salário válido, por exemplo 3.500,00.', 'error'); return; }
+      if (![he50, he100, heNot, not].every((n) => Number.isFinite(n) && n >= 0)) { setTaxStatus('he-status', 'As horas precisam ser números positivos, como 20 ou 12,5.', 'error'); return; }
+      if (he50 + he100 + heNot + not === 0) { setTaxStatus('he-status', 'Informe ao menos um tipo de hora para calcular.'); return; }
+      setTaxStatus('he-status', '');
+      const r = calcHorasExtras({
+        salario, divisor: parseInt($('#he-divisor').value, 10), he50, he100, heNoturnas: heNot, noturnas: not,
+        reduzida: $('#he-reduzida').checked, ano: +mesRaw[1], mes: +mesRaw[2] - 1, feriados, dsrNoturno: $('#he-dsr-not').checked, dependentes: dep,
+      });
+      const rows = [[`Valor da hora normal (salário ÷ ${$('#he-divisor').value})`, money(r.vh)]];
+      if (he50) rows.push([`${nBr(he50)} h extras a 50%`, money(r.v50)]);
+      if (he100) rows.push([`${nBr(he100)} h extras a 100% (domingo ou feriado)`, money(r.v100)]);
+      if (heNot) rows.push([`${nBr(heNot)} h extras noturnas (hora + 20% + 50%)`, money(r.vNoturnaExtra)]);
+      if (not) rows.push([`Adicional noturno de 20% (${nBr(r.horasComputadas)} h computadas)`, money(r.adicionalNoturno)]);
+      rows.push([`DSR (${money(r.baseDsr)} ÷ ${r.cal.diasUteis} dias úteis × ${r.cal.diasDsr} de repouso)`, money(r.dsr)]);
+      rows.push(['Total bruto de extras, adicional e DSR', money(r.bruto), true]);
+      rows.push(['Mais INSS e IRRF por causa deles', `− ${money(r.descontos)}`]);
+      rows.push(['Quanto entra a mais no líquido', money(r.liquidoExtra), true]);
+      rows.push([`Líquido do mês sem extras → com extras`, `${money(r.liquidoSem)} → ${money(r.liquidoCom)}`]);
+      renderResult('he-result', money(r.bruto), 'Total bruto no mês (estimativa)', rows,
+        `Reflexos médios por mês, se as extras forem habituais: 13º ${money(r.reflexos.decimo)} · férias com 1/3 ${money(r.reflexos.ferias)} · FGTS ${money(r.reflexos.fgts)}`);
+      const ul = el('ul', 'ferias-notes');
+      [
+        `Mês com ${r.cal.total} dias: ${r.cal.domingos} domingos${r.cal.feriados ? ` e ${r.cal.feriados} feriado(s) em dia de semana` : ''}, ${r.cal.diasUteis} dias úteis (segunda a sábado).`,
+        r.cal.feriados === 0 && r.cal.diasDsr > 0 ? 'Se houve feriado em dia de semana no mês, informe no campo de feriados: ele aumenta o DSR.' : null,
+        'Horas extras a 100% (domingo ou feriado) já pagam o repouso e por isso ficam fora da base do DSR.',
+        'O INSS e o IRRF mostrados são a diferença entre o contracheque com e sem as horas, pelas tabelas de 2026.',
+      ].filter(Boolean).forEach((t) => ul.append(el('li', '', t)));
+      out.append(ul);
+      out.hidden = false;
+    };
+    form.addEventListener('input', render);
+    form.addEventListener('change', render);
+    form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+    form.addEventListener('reset', () => setTimeout(render, 0));
+    render();
+  }
+
+  // ---------- Rescisão CLT e 13º salário ----------
+  // Reaproveita FERIAS_TABELAS (INSS e IRRF de 2026). Base legal: CLT arts. 146 a 147, 477 e 484-A,
+  // Lei 4.090/1962 (13º), Lei 12.506/2011 (aviso proporcional), Lei 8.036/1990 art. 18 (multa do FGTS)
+  // e Lei 15.270/2025 art. 3º-A §3º (redução do IR também no 13º).
+  const DIA_MS = 86400000;
+  const utcDate = (y, m, d) => new Date(Date.UTC(y, m, d));
+  const parseIsoDate = (text) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text || '');
+    if (!m) return null;
+    const d = utcDate(+m[1], +m[2] - 1, +m[3]);
+    return d.getUTCMonth() === +m[2] - 1 ? d : null;
+  };
+  const addDaysUtc = (d, n) => new Date(d.getTime() + n * DIA_MS);
+  const diasDoMes = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const addMonthsUtc = (d, n) => {
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth() + n;
+    return utcDate(y, m, Math.min(d.getUTCDate(), diasDoMes(y, m)));
+  };
+
+  // Anos completos de serviço entre a admissão e a data (aniversário do contrato).
+  const anosCompletos = (adm, fim) => {
+    let n = fim.getUTCFullYear() - adm.getUTCFullYear();
+    if (fim < addMonthsUtc(adm, 12 * n)) n -= 1;
+    return Math.max(0, n);
+  };
+
+  // Meses entre dois dias (fim incluído): meses fechados mais 1 se sobrarem 15 dias ou mais (CLT art. 146).
+  const mesesComFracao = (ini, fim, teto = Infinity) => {
+    const limite = addDaysUtc(fim, 1);
+    let m = 0;
+    while (m < teto && addMonthsUtc(ini, m + 1) <= limite) m += 1;
+    const resto = Math.round((limite - addMonthsUtc(ini, m)) / DIA_MS);
+    return resto >= 15 && m < teto ? m + 1 : m;
+  };
+
+  // 13º: cada mês do ano com 15 dias ou mais de trabalho conta 1/12 (Lei 4.090/1962, art. 1º §2º).
+  const meses13 = (adm, fim) => {
+    const ano = fim.getUTCFullYear();
+    let total = 0;
+    for (let m = 0; m <= fim.getUTCMonth(); m += 1) {
+      if (adm.getUTCFullYear() === ano && adm.getUTCMonth() > m) continue;
+      const primeiro = adm.getUTCFullYear() === ano && adm.getUTCMonth() === m ? adm.getUTCDate() : 1;
+      const ultimo = m === fim.getUTCMonth() ? fim.getUTCDate() : diasDoMes(ano, m);
+      if (ultimo - primeiro + 1 >= 15) total += 1;
+    }
+    return total;
+  };
+
+  const RESCISAO = { fgtsAliquota: 0.08, multa: { 'sem-justa': 0.4, acordo: 0.2 }, saque: { 'sem-justa': 1, acordo: 0.8 } };
+
+  const calcRescisao = ({ salario, media = 0, adm, saida, modalidade, aviso, feriasVencidas = false, saldoFgts = null, dependentes = 0 }) => {
+    const rem = round2(salario + media);
+    const anos = anosCompletos(adm, saida);
+    const diasAvisoCheio = Math.min(90, 30 + 3 * anos);
+    let diasAviso = 0;
+    if (modalidade === 'sem-justa' && aviso === 'indenizado') diasAviso = diasAvisoCheio;
+    if (modalidade === 'acordo' && aviso === 'indenizado') diasAviso = diasAvisoCheio / 2;
+    const avisoValor = round2(rem / 30 * diasAviso);
+    const descontoAviso = modalidade === 'pedido' && aviso === 'nao-cumprido' ? rem : 0;
+    const fim = diasAviso > 0 ? addDaysUtc(saida, Math.ceil(diasAviso)) : saida;
+
+    // Saldo de salário: mês comercial de 30 dias.
+    const mesmoMes = adm.getUTCFullYear() === saida.getUTCFullYear() && adm.getUTCMonth() === saida.getUTCMonth();
+    const primeiroDia = mesmoMes ? adm.getUTCDate() : 1;
+    const ultimoDia = saida.getUTCDate();
+    const diasSaldo = primeiroDia === 1 && ultimoDia === diasDoMes(saida.getUTCFullYear(), saida.getUTCMonth())
+      ? 30 : Math.min(30, ultimoDia - primeiroDia + 1);
+    const saldo = round2(salario / 30 * diasSaldo);
+
+    const perde = modalidade === 'justa';
+    const m13 = perde ? 0 : meses13(adm, fim);
+    const decimo = round2(rem / 12 * m13);
+
+    const anosFim = anosCompletos(adm, fim);
+    const periodosVencidos = (feriasVencidas ? 1 : 0) + (anosFim - anos);
+    const vencidas = round2(rem * periodosVencidos);
+    const vencidasTerco = round2(vencidas / 3);
+    const inicioPeriodo = addMonthsUtc(adm, 12 * anosFim);
+    const mFerias = perde ? 0 : mesesComFracao(inicioPeriodo, fim, 12);
+    const proporcionais = round2(rem / 12 * mFerias);
+    const proporcionaisTerco = round2(proporcionais / 3);
+
+    const inssSaldo = calcInss(saldo);
+    const irSaldo = calcIrrf(saldo, inssSaldo, dependentes);
+    const inss13 = calcInss(decimo);
+    const ir13 = decimo > 0 ? calcIrrf(decimo, inss13, dependentes) : { valor: 0 };
+
+    const bruto = round2(saldo + avisoValor + decimo + vencidas + vencidasTerco + proporcionais + proporcionaisTerco);
+    const descontos = round2(inssSaldo + irSaldo.valor + inss13 + ir13.valor + descontoAviso);
+    const liquido = round2(bruto - descontos);
+
+    // FGTS: multa sobre o saldo + depósito de 8% das verbas rescisórias que têm FGTS.
+    const mesesServico = mesesComFracao(adm, saida);
+    const saldoEstimado = saldoFgts == null;
+    const saldoBase = saldoEstimado ? round2(RESCISAO.fgtsAliquota * rem * mesesServico) : saldoFgts;
+    const depositoRescisorio = round2(RESCISAO.fgtsAliquota * (saldo + decimo + avisoValor));
+    const baseMulta = round2(saldoBase + depositoRescisorio);
+    const taxaMulta = RESCISAO.multa[modalidade] || 0;
+    const multa = round2(baseMulta * taxaMulta);
+    const saque = round2(baseMulta * (RESCISAO.saque[modalidade] || 0));
+    return {
+      rem, anos, diasAvisoCheio, diasAviso, avisoValor, descontoAviso, fim, diasSaldo, saldo, m13, decimo,
+      periodosVencidos, vencidas, vencidasTerco, mFerias, proporcionais, proporcionaisTerco,
+      inssSaldo, irSaldo, inss13, ir13, bruto, descontos, liquido,
+      mesesServico, saldoEstimado, saldoBase, depositoRescisorio, baseMulta, taxaMulta, multa, saque,
+    };
+  };
+
+  const calc13 = ({ salario, media = 0, meses = 12, dependentes = 0 }) => {
+    const rem = round2(salario + media);
+    const bruto = round2(rem / 12 * meses);
+    const primeira = round2(bruto / 2);
+    const inss = calcInss(bruto);
+    const ir = calcIrrf(bruto, inss, dependentes);
+    const segunda = round2(bruto - primeira - inss - ir.valor);
+    return { rem, bruto, primeira, inss, ir, segunda, liquido: round2(bruto - inss - ir.valor), fgts: round2(bruto * RESCISAO.fgtsAliquota) };
+  };
+
+  function setupRescisao() {
+    setupTabs();
+    const form = $('#resc-form');
+    const form13 = $('#d13-form');
+    if (!form || !form13) return;
+    const fmtData = (d) => d.toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+    const numBr = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const blurMoney = (input) => input.addEventListener('blur', () => {
+      const n = parseAmount(input.value);
+      if (input.value.trim() && Number.isFinite(n) && n >= 0) input.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    });
+    ['resc-salario', 'resc-media', 'resc-fgts', 'd13-salario', 'd13-media'].forEach((id) => blurMoney($(`#${id}`)));
+
+    const modalidade = $('#resc-modalidade');
+    const aviso = $('#resc-aviso');
+    const avisoOpcoes = {
+      'sem-justa': [['indenizado', 'Indenizado (a empresa dispensa de trabalhar e paga)'], ['trabalhado', 'Trabalhado (você cumpre o aviso)']],
+      acordo: [['indenizado', 'Indenizado (paga metade do aviso)'], ['trabalhado', 'Trabalhado (cumpre o aviso)']],
+      pedido: [['cumprido', 'Cumprido (você trabalha o aviso)'], ['dispensado', 'Dispensado pela empresa'], ['nao-cumprido', 'Não cumprido (a empresa pode descontar)']],
+      justa: [['nenhum', 'Não há aviso prévio']],
+    };
+    const syncAviso = () => {
+      const atual = aviso.value;
+      aviso.replaceChildren(...avisoOpcoes[modalidade.value].map(([v, t]) => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = t;
+        return o;
+      }));
+      if (avisoOpcoes[modalidade.value].some(([v]) => v === atual)) aviso.value = atual;
+      aviso.disabled = modalidade.value === 'justa';
+    };
+
+    const notes = (out, list) => {
+      const ul = el('ul', 'ferias-notes');
+      list.forEach((t) => ul.append(el('li', '', t)));
+      out.append(ul);
+    };
+
+    const renderResc = () => {
+      const out = $('#resc-result');
+      const salario = parseAmount($('#resc-salario').value);
+      const mediaRaw = $('#resc-media').value.trim();
+      const media = mediaRaw ? parseAmount(mediaRaw) : 0;
+      const fgtsRaw = $('#resc-fgts').value.trim();
+      const saldoFgts = fgtsRaw ? parseAmount(fgtsRaw) : null;
+      const adm = parseIsoDate($('#resc-adm').value);
+      const saida = parseIsoDate($('#resc-saida').value);
+      const dep = Math.max(0, parseInt($('#resc-dep').value, 10) || 0);
+      const status = (t, type) => setTaxStatus('resc-status', t, type);
+      out.innerHTML = '';
+      if (!$('#resc-salario').value.trim() || !adm || !saida) { status('Informe o salário, a data de admissão e a data de saída para ver o cálculo.'); return; }
+      if (!Number.isFinite(salario) || salario <= 0) { status('Informe um salário válido, por exemplo 3.500,00.', 'error'); return; }
+      if (!Number.isFinite(media) || media < 0 || (saldoFgts != null && (!Number.isFinite(saldoFgts) || saldoFgts < 0))) { status('Confira os campos de valor: use números em reais, como 1.250,90.', 'error'); return; }
+      if (saida < adm) { status('A data de saída não pode ser anterior à admissão.', 'error'); return; }
+      status('');
+      const r = calcRescisao({ salario, media, adm, saida, modalidade: modalidade.value, aviso: aviso.value, feriasVencidas: $('#resc-vencidas').checked, saldoFgts, dependentes: dep });
+      const rows = [[`Saldo de salário (${r.diasSaldo} dias)`, money(r.saldo)]];
+      if (r.diasAviso) rows.push([`Aviso prévio indenizado (${numBr(r.diasAviso)} dias)`, money(r.avisoValor)]);
+      if (modalidade.value !== 'justa') rows.push([`13º salário proporcional (${r.m13}/12)`, money(r.decimo)]);
+      if (r.periodosVencidos > 0) rows.push([`Férias vencidas (${r.periodosVencidos} período${r.periodosVencidos > 1 ? 's' : ''})`, money(r.vencidas)], ['1/3 das férias vencidas', money(r.vencidasTerco)]);
+      if (modalidade.value !== 'justa') rows.push([`Férias proporcionais (${r.mFerias}/12)`, money(r.proporcionais)], ['1/3 das férias proporcionais', money(r.proporcionaisTerco)]);
+      rows.push(['Total bruto', money(r.bruto), true]);
+      rows.push(['INSS sobre o saldo de salário', `− ${money(r.inssSaldo)}`], ['IRRF sobre o saldo de salário', `− ${money(r.irSaldo.valor)}`]);
+      if (r.decimo > 0) rows.push(['INSS sobre o 13º', `− ${money(r.inss13)}`], ['IRRF sobre o 13º (exclusivo na fonte)', `− ${money(r.ir13.valor)}`]);
+      if (r.descontoAviso > 0) rows.push(['Desconto do aviso não cumprido', `− ${money(r.descontoAviso)}`]);
+      rows.push(['Líquido das verbas rescisórias', money(r.liquido), true]);
+      if (r.taxaMulta > 0) rows.push([`Multa de ${r.taxaMulta * 100}% do FGTS (paga pela empresa)`, money(r.multa), true]);
+      if (r.saque > 0) rows.push([`FGTS liberado para saque (${modalidade.value === 'acordo' ? '80%' : '100%'})`, money(r.saque)]);
+      const total = round2(r.liquido + r.multa + r.saque);
+      renderResult('resc-result', money(r.liquido), 'Verbas rescisórias líquidas (estimativa)', rows,
+        r.taxaMulta > 0 ? `Em mãos, somando multa e saque do FGTS: ${money(total)}` : '');
+      const list = [`Tempo de serviço: ${r.anos} ano(s) completo(s). Remuneração usada nas férias, 13º e aviso: ${money(r.rem)}.`];
+      if (r.diasAviso) list.push(`Aviso prévio: 30 dias + 3 por ano completo, no máximo 90 (Lei 12.506/2011): ${r.diasAvisoCheio} dias${modalidade.value === 'acordo' ? ', pagos pela metade no acordo' : ''}. O aviso indenizado conta como tempo de serviço, então o contrato é projetado até ${fmtData(r.fim)} para 13º e férias.`);
+      if (r.periodosVencidos > (($('#resc-vencidas').checked) ? 1 : 0)) list.push('A projeção do aviso completou mais um ano de serviço, e por isso o período aquisitivo anterior entrou como férias vencidas.');
+      if (modalidade.value === 'justa') list.push('Na justa causa não há aviso, 13º proporcional, férias proporcionais, multa nem saque do FGTS. As férias vencidas continuam devidas.');
+      if (modalidade.value === 'pedido') list.push('No pedido de demissão não há multa nem saque do FGTS. O saldo fica na conta e só sai nas hipóteses comuns do FGTS.');
+      if (r.taxaMulta > 0) list.push(`Multa sobre ${money(r.baseMulta)}: saldo do FGTS ${r.saldoEstimado ? '(estimado em 8% da remuneração por mês trabalhado, sem correção; informe o saldo do extrato para ser exato) ' : ''}${money(r.saldoBase)} mais depósito de 8% sobre saldo de salário, 13º e aviso (${money(r.depositoRescisorio)}).`);
+      list.push('Férias indenizadas com 1/3 e aviso indenizado não têm INSS nem Imposto de Renda. O 13º é tributado à parte, e a redução da Lei 15.270/2025 vale no saldo de salário e no 13º.');
+      notes(out, list);
+      out.hidden = false;
+    };
+
+    const render13 = () => {
+      const out = $('#d13-result');
+      const salario = parseAmount($('#d13-salario').value);
+      const mediaRaw = $('#d13-media').value.trim();
+      const media = mediaRaw ? parseAmount(mediaRaw) : 0;
+      const dep = Math.max(0, parseInt($('#d13-dep').value, 10) || 0);
+      const meses = parseInt($('#d13-meses').value, 10);
+      out.innerHTML = '';
+      if (!$('#d13-salario').value.trim()) { setTaxStatus('d13-status', 'Informe o salário para calcular o 13º.'); return; }
+      if (!Number.isFinite(salario) || salario <= 0 || !Number.isFinite(media) || media < 0) { setTaxStatus('d13-status', 'Informe valores válidos em reais, como 3.500,00.', 'error'); return; }
+      setTaxStatus('d13-status', '');
+      const r = calc13({ salario, media, meses, dependentes: dep });
+      renderResult('d13-result', money(r.liquido), '13º salário líquido (estimativa)', [
+        [`13º bruto (${meses}/12 de ${money(r.rem)})`, money(r.bruto), true],
+        ['1ª parcela (50%, sem descontos, até 30/11)', money(r.primeira)],
+        ['INSS sobre o 13º', `− ${money(r.inss)}`],
+        ['IRRF sobre o 13º', `− ${money(r.ir.valor)}`],
+        ['2ª parcela líquida (até 20/12)', money(r.segunda), true],
+        ['FGTS depositado pela empresa (8%, não é descontado)', money(r.fgts)],
+      ], `2ª parcela = ${money(r.bruto)} − ${money(r.primeira)} − INSS ${money(r.inss)} − IR ${money(r.ir.valor)} = ${money(r.segunda)}`);
+      notes(out, ['O INSS e o IR do 13º são descontados todos na 2ª parcela. A 1ª parcela é paga sem desconto.', 'O 13º é tributado separado do salário do mês, e a redução da Lei 15.270/2025 usa o valor bruto do próprio 13º como referência.']);
+      out.hidden = false;
+    };
+
+    modalidade.addEventListener('change', syncAviso);
+    [[form, renderResc], [form13, render13]].forEach(([f, fn]) => {
+      f.addEventListener('input', fn);
+      f.addEventListener('change', fn);
+      f.addEventListener('submit', (e) => { e.preventDefault(); fn(); });
+    });
+    form.addEventListener('reset', () => setTimeout(() => { syncAviso(); renderResc(); }, 0));
+    form13.addEventListener('reset', () => setTimeout(render13, 0));
+    syncAviso();
+    renderResc();
+    render13();
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
@@ -1847,4 +2188,6 @@
   if (tool === 'ferias') setupFerias();
   if (tool === 'taxes') setupTaxes();
   if (tool === 'calendar') setupCalendar();
+  if (tool === 'horas') setupHoras();
+  if (tool === 'rescisao') setupRescisao();
 })();
