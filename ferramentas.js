@@ -162,6 +162,255 @@
     convert();
   }
 
+  const downloadBlob = (blob, filename) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+  };
+
+  // Desenha um QR Code (objeto do motor QRCodeMatrix) num canvas com o tamanho exato em pixels.
+  // style: { fg, bg, rounded, logo: { canvas, dataUrl }, logoPct } (tudo opcional).
+  const isFinder = (row, col, count) => (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
+
+  const paintQr = (canvas, qr, px, quiet = 4, style = {}) => {
+    const count = qr.getModuleCount();
+    const scale = px / (count + quiet * 2);
+    canvas.width = px;
+    canvas.height = px;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = style.bg || '#ffffff';
+    ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = style.fg || '#000000';
+    // Bordas arredondadas por módulo para a imagem ter exatamente o tamanho escolhido sem frestas.
+    const edge = (i) => Math.round((i + quiet) * scale);
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (!qr.isDark(row, col)) continue;
+        const x = edge(col);
+        const y = edge(row);
+        const w = edge(col + 1) - x;
+        const h = edge(row + 1) - y;
+        if (style.rounded && ctx.roundRect && !isFinder(row, col, count)) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.38);
+          ctx.fill();
+        } else {
+          ctx.fillRect(x, y, w, h);
+        }
+      }
+    }
+    if (style.logo) {
+      const plate = Math.round(scale * count * (style.logoPct || 20) / 100);
+      const pad = Math.max(2, Math.round(plate * 0.08));
+      const x = Math.round((px - plate) / 2);
+      ctx.fillStyle = style.bg || '#ffffff';
+      ctx.fillRect(x, x, plate, plate);
+      ctx.drawImage(style.logo.canvas, x + pad, x + pad, plate - pad * 2, plate - pad * 2);
+    }
+  };
+
+  const qrSvg = (qr, px, quiet = 4, style = {}) => {
+    const count = qr.getModuleCount();
+    const total = count + quiet * 2;
+    const fg = style.fg || '#000000';
+    const bg = style.bg || '#ffffff';
+    let body = '';
+    if (style.rounded) {
+      for (let row = 0; row < count; row += 1) {
+        for (let col = 0; col < count; col += 1) {
+          if (!qr.isDark(row, col)) continue;
+          body += isFinder(row, col, count)
+            ? `<rect x="${col + quiet}" y="${row + quiet}" width="1" height="1"/>`
+            : `<rect x="${col + quiet}" y="${row + quiet}" width="1" height="1" rx="0.38"/>`;
+        }
+      }
+    } else {
+      let path = '';
+      for (let row = 0; row < count; row += 1) {
+        for (let col = 0; col < count; col += 1) {
+          if (qr.isDark(row, col)) path += `M${col + quiet} ${row + quiet}h1v1h-1z`;
+        }
+      }
+      body = `<path d="${path}"/>`;
+    }
+    let logo = '';
+    if (style.logo) {
+      const plate = count * (style.logoPct || 20) / 100;
+      const pad = plate * 0.08;
+      const x = (total - plate) / 2;
+      logo = `<rect x="${x}" y="${x}" width="${plate}" height="${plate}" fill="${bg}"/><image href="${style.logo.dataUrl}" x="${x + pad}" y="${x + pad}" width="${plate - pad * 2}" height="${plate - pad * 2}"/>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bg}"/><g fill="${fg}">${body}</g>${logo}</svg>`;
+  };
+
+  // ---------- Cores e logo (usado pelo QR comum e pelo Pix) ----------
+  const hexToRgb = (hex) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex);
+    const n = m ? parseInt(m[1], 16) : 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const luminance = (hex) => {
+    const [r, g, b] = hexToRgb(hex).map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  // Razão de contraste (1 a 21) entre a cor do QR e a do fundo, mais a checagem de inversão.
+  const qrContrast = (fg, bg) => {
+    const lf = luminance(fg);
+    const lb = luminance(bg);
+    return { ratio: (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05), inverted: lf > lb };
+  };
+
+  let logoCounter = 0;
+  // Monta o bloco "Personalizar" dentro de host. Devolve { get, key, check }.
+  function createStyleControls(host, idPrefix, onChange) {
+    const details = el('details', 'qr-style');
+    details.append(el('summary', '', 'Personalizar cores e logo'));
+    const grid = el('div', 'qr-style-grid');
+    const mkField = (label, input) => {
+      const wrap = el('label', 'tool-field');
+      wrap.append(el('span', '', label), input);
+      return wrap;
+    };
+    const fgInput = el('input');
+    fgInput.type = 'color';
+    fgInput.value = '#000000';
+    fgInput.id = `${idPrefix}-fg`;
+    const bgInput = el('input');
+    bgInput.type = 'color';
+    bgInput.value = '#ffffff';
+    bgInput.id = `${idPrefix}-bg`;
+    grid.append(mkField('Cor do QR Code', fgInput), mkField('Cor do fundo', bgInput));
+    const roundedLabel = el('label', 'tool-check');
+    const rounded = el('input');
+    rounded.type = 'checkbox';
+    rounded.id = `${idPrefix}-rounded`;
+    const roundedText = el('span');
+    roundedText.append(el('b', '', 'Módulos arredondados'), document.createTextNode('Os quadradinhos ficam com cantos suaves. Os três quadrados de canto continuam retos para facilitar a leitura.'));
+    roundedLabel.append(rounded, roundedText);
+    const fileInput = el('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/png,image/jpeg,image/svg+xml';
+    fileInput.id = `${idPrefix}-logo`;
+    const logoField = mkField('Logo no centro (PNG, JPG ou SVG)', fileInput);
+    const logoName = el('small', 'tool-hint');
+    const clearLogo = el('button', 'tool-secondary qr-style-clear', 'Remover logo');
+    clearLogo.type = 'button';
+    clearLogo.hidden = true;
+    const range = el('input');
+    range.type = 'range';
+    range.min = '10';
+    range.max = '25';
+    range.value = '20';
+    range.id = `${idPrefix}-logo-size`;
+    const rangeOut = el('output', '', '20%');
+    const rangeRow = el('div', 'range-row');
+    rangeRow.append(range, rangeOut);
+    const sizeField = el('div', 'tool-field');
+    sizeField.append(el('span', '', 'Tamanho do logo (% do QR Code)'), rangeRow);
+    sizeField.hidden = true;
+    const note = el('p', 'tool-hint qr-style-note');
+    note.setAttribute('role', 'status');
+    grid.append(logoField);
+    details.append(grid, roundedLabel, logoName, clearLogo, sizeField, note);
+    host.append(details);
+
+    let logo = null;
+    let logoId = 0;
+    const refreshNote = () => {
+      const { ratio, inverted } = qrContrast(fgInput.value, bgInput.value);
+      let text = `Contraste ${ratio.toFixed(1).replace('.', ',')}:1. `;
+      let cls = 'qr-style-note';
+      if (inverted) {
+        text += 'O QR Code precisa ser mais escuro que o fundo; QR claro em fundo escuro não é lido por vários aplicativos.';
+        cls += ' is-bad';
+      } else if (ratio < 3) {
+        text += 'Contraste baixo demais para ler com segurança. Escolha uma cor mais escura para o QR ou mais clara para o fundo.';
+        cls += ' is-bad';
+      } else if (ratio < 4.5) {
+        text += 'Dá para ler, mas teste com mais de um celular. Cores mais escuras leem melhor.';
+        cls += ' is-warn';
+      } else {
+        text += 'Bom contraste.';
+        cls += ' is-ok';
+      }
+      if (logo) text += ' Com logo, a correção de erros sobe automaticamente para o nível alto (H); logos acima de 25% não são permitidos.';
+      note.textContent = text;
+      note.className = `tool-hint ${cls}`;
+    };
+    const changed = () => { refreshNote(); onChange?.(); };
+    [fgInput, bgInput, rounded].forEach((node) => node.addEventListener('input', changed));
+    range.addEventListener('input', () => { rangeOut.textContent = `${range.value}%`; changed(); });
+    clearLogo.addEventListener('click', () => {
+      logo = null;
+      fileInput.value = '';
+      logoName.textContent = '';
+      clearLogo.hidden = true;
+      sizeField.hidden = true;
+      changed();
+    });
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|svg\+xml)$/.test(file.type)) {
+        note.textContent = 'Use um logo em PNG, JPG ou SVG.';
+        note.className = 'tool-hint qr-style-note is-bad';
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > 5 * 1048576) {
+        note.textContent = 'O logo passa de 5 MB. Escolha um arquivo menor.';
+        note.className = 'tool-hint qr-style-note is-bad';
+        fileInput.value = '';
+        return;
+      }
+      try {
+        const img = await loadImageFile(file);
+        // Reduz para um quadrado transparente de 256 px; o SVG também vira PNG (nada de código dentro do QR).
+        const side = 256;
+        const c = document.createElement('canvas');
+        c.width = side;
+        c.height = side;
+        const w = img.naturalWidth || img.width || side;
+        const h = img.naturalHeight || img.height || side;
+        const k = Math.min(side / w, side / h);
+        c.getContext('2d').drawImage(img, (side - w * k) / 2, (side - h * k) / 2, w * k, h * k);
+        logoCounter += 1;
+        logoId = logoCounter;
+        logo = { canvas: c, dataUrl: c.toDataURL('image/png') };
+        logoName.textContent = `Logo: ${file.name}`;
+        clearLogo.hidden = false;
+        sizeField.hidden = false;
+        changed();
+      } catch (error) {
+        console.error(error);
+        note.textContent = 'Não foi possível ler esse arquivo de imagem.';
+        note.className = 'tool-hint qr-style-note is-bad';
+        fileInput.value = '';
+      }
+    });
+    refreshNote();
+    return {
+      get: () => ({ fg: fgInput.value, bg: bgInput.value, rounded: rounded.checked, logo, logoPct: Number(range.value) || 20 }),
+      key: () => [fgInput.value, bgInput.value, rounded.checked, logoId, range.value].join('|'),
+      // Texto de erro se o contraste for inseguro; senão ''.
+      check: () => {
+        const { ratio, inverted } = qrContrast(fgInput.value, bgInput.value);
+        if (inverted) return 'Cor do QR mais clara que o fundo: troque as cores para o QR ficar escuro sobre fundo claro.';
+        if (ratio < 3) return 'O contraste entre o QR Code e o fundo está baixo demais para ler com segurança. Escolha cores mais distantes.';
+        return '';
+      },
+      level: () => (logo ? window.QRErrorCorrectLevel.H : window.QRErrorCorrectLevel.M),
+    };
+  }
+
   function setupQr() {
     const form = $('#qr-form');
     const canvas = $('#qr-canvas');
@@ -195,28 +444,13 @@
       if (actions) actions.hidden = !visible;
     };
 
-    const render = (qr, px) => {
-      const count = qr.getModuleCount();
-      const scale = px / (count + quiet * 2);
-      canvas.width = px;
-      canvas.height = px;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, px, px);
-      ctx.fillStyle = '#000';
-      // Bordas arredondadas por módulo para a imagem ter exatamente o tamanho escolhido sem frestas.
-      const edge = (i) => Math.round((i + quiet) * scale);
-      for (let row = 0; row < count; row += 1) {
-        for (let col = 0; col < count; col += 1) {
-          if (qr.isDark(row, col)) {
-            const x = edge(col);
-            const y = edge(row);
-            ctx.fillRect(x, y, edge(col + 1) - x, edge(row + 1) - y);
-          }
-        }
-      }
+    const render = (qr, px, style) => {
+      paintQr(canvas, qr, px, quiet, style);
       showSize(px);
     };
+
+    // Cores e logo: qualquer mudança depois de gerar deixa a prévia "desatualizada", como o texto.
+    const styler = createStyleControls($('#qr-style-host'), 'qr', () => syncStale());
 
     const generate = () => {
       const value = text.value.trim();
@@ -231,13 +465,20 @@
         setStatus('O gerador de QR Code não carregou corretamente.', 'error');
         return;
       }
+      const styleError = styler.check();
+      if (styleError) {
+        setActions(false);
+        setStatus(styleError, 'error');
+        return;
+      }
       try {
-        const qr = new window.QRCodeMatrix(0, window.QRErrorCorrectLevel.M);
+        const qr = new window.QRCodeMatrix(0, styler.level());
         qr.addData(value);
         qr.make();
         const px = Number(size.value) || 320;
-        render(qr, px);
-        generated = { qr, value, px };
+        const style = styler.get();
+        render(qr, px, style);
+        generated = { qr, value, px, style, styleKey: styler.key() };
         preview?.classList.remove('is-empty', 'is-stale');
         if (hint) hint.textContent = 'Leia com o celular antes de imprimir ou compartilhar.';
         setActions(true);
@@ -245,33 +486,13 @@
       } catch (error) {
         console.error(error);
         setActions(false);
-        setStatus('O conteúdo é grande demais para este QR Code. Reduza o texto e tente novamente.', 'error');
+        setStatus(styler.get().logo
+          ? 'O conteúdo é grande demais para um QR Code com logo (correção de erros alta). Reduza o texto ou remova o logo.'
+          : 'O conteúdo é grande demais para este QR Code. Reduza o texto e tente novamente.', 'error');
       }
     };
 
-    const svgMarkup = () => {
-      const { qr, px } = generated;
-      const count = qr.getModuleCount();
-      const total = count + quiet * 2;
-      let path = '';
-      for (let row = 0; row < count; row += 1) {
-        for (let col = 0; col < count; col += 1) {
-          if (qr.isDark(row, col)) path += `M${col + quiet} ${row + quiet}h1v1h-1z`;
-        }
-      }
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
-    };
-
-    const downloadBlob = (blob, filename) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1200);
-    };
+    const svgMarkup = () => qrSvg(generated.qr, generated.px, quiet, generated.style);
 
     // Imprime só o QR Code, numa moldura invisível, sem o restante da página.
     const printQr = () => {
@@ -295,16 +516,19 @@
     };
 
     form.addEventListener('submit', (event) => { event.preventDefault(); generate(); });
-    text.addEventListener('input', () => {
-      updateCount();
+    function syncStale() {
       if (!generated) return;
-      const changed = text.value.trim() !== generated.value;
+      const changed = text.value.trim() !== generated.value || styler.key() !== generated.styleKey;
       preview?.classList.toggle('is-stale', changed);
       setActions(!changed);
       setStatus(changed ? '' : 'QR Code gerado no seu navegador. Agora você pode baixar ou imprimir.', changed ? '' : 'success');
       if (hint) hint.textContent = changed
-        ? 'O texto mudou. Clique em Gerar QR Code para atualizar.'
+        ? 'O conteúdo ou o estilo mudou. Clique em Gerar QR Code para atualizar.'
         : 'Leia com o celular antes de imprimir ou compartilhar.';
+    }
+    text.addEventListener('input', () => {
+      updateCount();
+      syncStale();
     });
     size.addEventListener('change', () => {
       const px = Number(size.value) || 320;
@@ -314,7 +538,7 @@
       }
       // Mesmo conteúdo, só muda o tamanho: a prévia acompanha na hora.
       generated.px = px;
-      render(generated.qr, px);
+      render(generated.qr, px, generated.style);
     });
     download.addEventListener('click', () => {
       if (generated) downloadCanvas(canvas, `qrcode-${generated.px}px.png`);
@@ -326,6 +550,405 @@
     updateCount();
     showSize(Number(size.value) || 320);
     setActions(false);
+  }
+
+  // ---------- Pix (BR Code) ----------
+  // Bibliotecas de ZIP e PDF só são baixadas quando a pessoa pede o arquivo.
+  const scriptLoads = {};
+  const loadScript = (src) => {
+    if (!scriptLoads[src]) {
+      scriptLoads[src] = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => { delete scriptLoads[src]; reject(new Error('script')); };
+        document.head.append(script);
+      });
+    }
+    return scriptLoads[src];
+  };
+
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const KEY_HINTS = {
+    cpf: ['CPF', '000.000.000-00'],
+    cnpj: ['CNPJ', '00.000.000/0000-00'],
+    email: ['E-mail', 'nome@exemplo.com.br'],
+    telefone: ['Telefone (com DDD)', '(11) 91234-5678'],
+    aleatoria: ['Chave aleatória', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'],
+  };
+  const KEY_LABELS = { cpf: 'CPF', cnpj: 'CNPJ', email: 'E-mail', telefone: 'Telefone', aleatoria: 'Chave aleatória' };
+
+  function setupPix() {
+    const root = $('#pix');
+    const Pix = window.PixBR;
+    if (!root || !Pix) return;
+    const statusNode = $('#pix-status', root);
+    const say = (text, type = '') => {
+      statusNode.textContent = text || '';
+      statusNode.className = `tool-status${type ? ` is-${type}` : ''}`;
+    };
+    const copyText = async (text, okMessage) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        say(okMessage, 'success');
+      } catch (error) {
+        // Sem permissão de área de transferência: seleciona o texto para o usuário copiar.
+        say('Não foi possível copiar sozinho. Selecione o código e copie com Ctrl+C.', 'error');
+      }
+    };
+    const makeQr = (payload) => {
+      const qr = new window.QRCodeMatrix(0, styler.level());
+      qr.addData(payload);
+      qr.make();
+      return qr;
+    };
+
+    // ----- Abas -----
+    const tabs = Array.from(root.querySelectorAll('[role=tab]'));
+    const recipient = $('#pix-recipient', root);
+    const selectTab = (name, focus = false) => {
+      tabs.forEach((tab) => {
+        const on = tab.dataset.tab === name;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+        if (on && focus) tab.focus();
+      });
+      recipient.hidden = name === 'conferir';
+      say('');
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        selectTab(tabs[(index + step + tabs.length) % tabs.length].dataset.tab, true);
+      });
+    });
+
+    // ----- Dados do recebedor (compartilhados pelas duas primeiras abas) -----
+    const keyType = $('#pix-key-type', root);
+    const keyInput = $('#pix-key', root);
+    const keyLabel = $('#pix-key-label', root);
+    const nameInput = $('#pix-name', root);
+    const cityInput = $('#pix-city', root);
+    const syncKeyType = () => {
+      const [label, placeholder] = KEY_HINTS[keyType.value];
+      keyLabel.textContent = label;
+      keyInput.placeholder = placeholder;
+      keyInput.inputMode = keyType.value === 'email' || keyType.value === 'aleatoria' ? 'text' : 'tel';
+    };
+    keyType.addEventListener('change', syncKeyType);
+    keyInput.addEventListener('blur', () => {
+      // Se o tipo escolhido não combina com o texto digitado, sugere o tipo certo.
+      const guess = Pix.guessKeyType(keyInput.value);
+      if (guess && guess !== keyType.value && !Pix.normalizeKey(keyType.value, keyInput.value).ok) {
+        keyType.value = guess;
+        syncKeyType();
+      }
+    });
+    syncKeyType();
+
+    // Cores e logo valem para as duas abas; o contraste mínimo é o mesmo para os aplicativos de banco lerem.
+    const styler = createStyleControls($('#pix-style-host', root), 'pix', () => { setStale(true); staleMonths(); });
+    const readStyle = () => {
+      const error = styler.check();
+      if (error) throw new Error(error);
+      return styler.get();
+    };
+
+    const readRecipient = () => {
+      const key = Pix.normalizeKey(keyType.value, keyInput.value);
+      if (!key.ok) { keyInput.focus(); throw new Error(key.error); }
+      if (!Pix.plain(nameInput.value)) { nameInput.focus(); throw new Error('Informe o nome do recebedor, como aparece na conta.'); }
+      if (!Pix.plain(cityInput.value)) { cityInput.focus(); throw new Error('Informe a cidade do recebedor.'); }
+      return { key: key.key, name: nameInput.value, city: cityInput.value };
+    };
+    const readAmount = (input) => {
+      if (!input.value.trim()) return '';
+      const amount = parseAmount(input.value);
+      if (!Number.isFinite(amount) || amount <= 0) { input.focus(); throw new Error('Valor inválido. Use, por exemplo, 1.250,90 ou deixe em branco.'); }
+      if (amount > 9999999999.99) { input.focus(); throw new Error('Valor alto demais.'); }
+      return Math.round(amount * 100) / 100;
+    };
+
+    // ----- Aba Receber -----
+    const form = $('#pix-form', root);
+    const amountInput = $('#pix-amount', root);
+    const descInput = $('#pix-desc', root);
+    const txidInput = $('#pix-txid', root);
+    const preview = $('#pix-preview', root);
+    const canvas = $('#pix-canvas', root);
+    const codeBox = $('#pix-code', root);
+    const actions = $('#pix-actions', root);
+    const previewHint = $('#pix-preview-hint', root);
+    let single = null;
+
+    const setStale = (stale) => {
+      if (!single) return;
+      preview.classList.toggle('is-stale', stale);
+      actions.hidden = stale;
+      previewHint.textContent = stale ? 'Os dados mudaram. Clique em Gerar QR Code Pix para atualizar.' : 'Leia com o aplicativo do banco antes de divulgar.';
+    };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      try {
+        const rec = readRecipient();
+        const payload = Pix.build({ ...rec, amount: readAmount(amountInput), description: descInput.value, txid: txidInput.value });
+        const style = readStyle();
+        const qr = makeQr(payload);
+        paintQr(canvas, qr, 512, 4, style);
+        single = { qr, payload, style };
+        codeBox.value = payload;
+        preview.classList.remove('is-empty', 'is-stale');
+        actions.hidden = false;
+        previewHint.textContent = 'Leia com o aplicativo do banco antes de divulgar.';
+        $('#pix-code-wrap', root).hidden = false;
+        say('QR Code Pix gerado no seu navegador. Copie o código ou baixe a imagem.', 'success');
+      } catch (error) {
+        say(error.message || 'Não foi possível gerar o QR Code Pix.', 'error');
+      }
+    });
+    [keyType, keyInput, nameInput, cityInput, amountInput, descInput, txidInput].forEach((node) => {
+      node.addEventListener('input', () => setStale(true));
+      node.addEventListener('change', () => setStale(true));
+    });
+    $('#pix-copy', root).addEventListener('click', () => single && copyText(single.payload, 'Código Pix copiado. Cole no aplicativo do banco em Pix > Copia e Cola.'));
+    $('#pix-png', root).addEventListener('click', () => single && downloadCanvas(canvas, 'qrcode-pix.png'));
+    $('#pix-svg', root).addEventListener('click', () => single && downloadBlob(new Blob([qrSvg(single.qr, 512, 4, single.style)], { type: 'image/svg+xml' }), 'qrcode-pix.svg'));
+    $('#pix-print', root).addEventListener('click', () => {
+      if (!single) return;
+      printPixPages([{ title: nameInput.value ? Pix.plain(nameInput.value).toUpperCase() : 'Pix', subtitle: amountInput.value ? brl.format(parseAmount(amountInput.value)) : 'Valor livre', img: canvas.toDataURL('image/png'), code: single.payload }], 1);
+    });
+
+    // Imprime em moldura invisível. Tudo é montado com createElement (nada do usuário vira HTML).
+    const printPixPages = (items, perRow) => {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+      document.body.append(frame);
+      const doc = frame.contentDocument;
+      doc.open();
+      doc.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR Code Pix</title><style>@page{margin:12mm}html,body{margin:0;background:#fff;color:#000;font-family:Arial,sans-serif}.grid{display:grid;gap:8mm;grid-template-columns:repeat(var(--cols),1fr)}.card{border:1px solid #999;break-inside:avoid;padding:5mm;text-align:center}.card h2{font-size:14pt;margin:0 0 1mm}.card p{font-size:10pt;margin:0 0 3mm}.card img{height:auto;image-rendering:pixelated;width:100%}.card code{display:block;font-size:6.5pt;line-height:1.3;margin-top:3mm;overflow-wrap:anywhere;text-align:left}.solo .card{margin:0 auto;max-width:110mm}</style></head><body></body></html>');
+      doc.close();
+      const grid = doc.createElement('div');
+      grid.className = perRow === 1 ? 'grid solo' : 'grid';
+      grid.style.setProperty('--cols', String(perRow));
+      let pending = items.length;
+      const run = () => {
+        pending -= 1;
+        if (pending > 0) return;
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        setTimeout(() => frame.remove(), 1000);
+      };
+      items.forEach((item) => {
+        const card = doc.createElement('div');
+        card.className = 'card';
+        const h = doc.createElement('h2');
+        h.textContent = item.title;
+        const p = doc.createElement('p');
+        p.textContent = item.subtitle;
+        const img = doc.createElement('img');
+        img.alt = `QR Code Pix ${item.title}`;
+        img.addEventListener('load', run, { once: true });
+        img.src = item.img;
+        const code = doc.createElement('code');
+        code.textContent = item.code;
+        card.append(h, p, img, code);
+        grid.append(card);
+      });
+      doc.body.append(grid);
+    };
+
+    // ----- Aba cobrança mensal (12 meses) -----
+    const monthForm = $('#pix-month-form', root);
+    const mAmount = $('#pix-m-amount', root);
+    const mDesc = $('#pix-m-desc', root);
+    const mTxid = $('#pix-m-txid', root);
+    const mStart = $('#pix-m-start', root);
+    const mList = $('#pix-months', root);
+    const mActions = $('#pix-m-actions', root);
+    let months = null;
+    const today = new Date();
+    mStart.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+
+    monthForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      try {
+        const rec = readRecipient();
+        const amount = readAmount(mAmount);
+        const style = readStyle();
+        const match = /^(\d{4})-(\d{2})$/.exec(mStart.value);
+        if (!match) { mStart.focus(); throw new Error('Escolha o primeiro mês.'); }
+        const baseTxid = mTxid.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 19);
+        const baseDesc = Pix.plain(mDesc.value) || 'Cobranca';
+        const list = [];
+        for (let i = 0; i < 12; i += 1) {
+          const date = new Date(Number(match[1]), Number(match[2]) - 1 + i, 1);
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          const yyyy = String(date.getFullYear());
+          const label = `${mm}/${yyyy}`;
+          const payload = Pix.build({ ...rec, amount, description: `${baseDesc} ${label}`, txid: `${baseTxid}${yyyy}${mm}` });
+          list.push({ label, file: `${yyyy}-${mm}`, month: MESES[date.getMonth()], year: yyyy, payload, qr: makeQr(payload) });
+        }
+        months = { list, amount, style };
+        mList.replaceChildren();
+        list.forEach((item) => {
+          const card = el('div', 'pix-month');
+          const title = el('strong', '', `${item.month.charAt(0).toUpperCase()}${item.month.slice(1)}/${item.year}`);
+          const sub = el('span', '', amount ? brl.format(amount) : 'Valor livre');
+          const cv = document.createElement('canvas');
+          cv.setAttribute('aria-label', `QR Code Pix de ${item.label}`);
+          paintQr(cv, item.qr, 256, 4, months.style);
+          const row = el('div', 'pix-month-actions');
+          const copy = el('button', 'tool-secondary', 'Copiar código');
+          copy.type = 'button';
+          copy.addEventListener('click', () => copyText(item.payload, `Código de ${item.label} copiado.`));
+          const png = el('button', 'tool-secondary', 'PNG');
+          png.type = 'button';
+          png.addEventListener('click', () => {
+            const big = document.createElement('canvas');
+            paintQr(big, item.qr, 512, 4, months.style);
+            downloadCanvas(big, `pix-${item.file}.png`);
+          });
+          row.append(copy, png);
+          card.append(title, sub, cv, row);
+          mList.append(card);
+        });
+        mList.hidden = false;
+        mList.classList.remove('is-stale');
+        mActions.hidden = false;
+        say('12 QR Codes Pix gerados no seu navegador. Baixe o ZIP ou imprima.', 'success');
+      } catch (error) {
+        say(error.message || 'Não foi possível gerar os QR Codes.', 'error');
+      }
+    });
+    function staleMonths() {
+      if (!months) return;
+      mList.classList.add('is-stale');
+      mActions.hidden = true;
+    }
+    [keyType, keyInput, nameInput, cityInput, mAmount, mDesc, mTxid, mStart].forEach((node) => {
+      node.addEventListener('input', staleMonths);
+      node.addEventListener('change', staleMonths);
+    });
+    const monthPng = (item, px) => {
+      const big = document.createElement('canvas');
+      paintQr(big, item.qr, px, 4, months.style);
+      return big;
+    };
+    const monthTitle = (item) => `${item.month.charAt(0).toUpperCase()}${item.month.slice(1)}/${item.year}`;
+    $('#pix-m-zip', root).addEventListener('click', async () => {
+      if (!months) return;
+      say('Preparando o ZIP…');
+      try {
+        await loadScript('/vendor/jszip.min.js?v=1');
+        const zip = new window.JSZip();
+        months.list.forEach((item) => {
+          zip.file(`pix-${item.file}.png`, monthPng(item, 512).toDataURL('image/png').split(',')[1], { base64: true });
+        });
+        zip.file('copia-e-cola.txt', months.list.map((item) => `${item.label}\r\n${item.payload}\r\n`).join('\r\n'));
+        downloadBlob(await zip.generateAsync({ type: 'blob' }), 'pix-12-meses.zip');
+        say('ZIP baixado com 12 imagens PNG e o arquivo copia-e-cola.txt.', 'success');
+      } catch (error) {
+        console.error(error);
+        say('Não foi possível montar o ZIP agora. Tente novamente ou baixe os PNG um a um.', 'error');
+      }
+    });
+    $('#pix-m-pdf', root).addEventListener('click', async () => {
+      if (!months) return;
+      say('Preparando o PDF…');
+      try {
+        await loadScript('/vendor/jspdf-4.2.1.umd.min.js?v=1');
+        const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+        const cellW = 90;
+        const cellH = 88;
+        months.list.forEach((item, index) => {
+          const slot = index % 6;
+          if (index > 0 && slot === 0) pdf.addPage();
+          const x = 10 + (slot % 2) * (cellW + 10);
+          const y = 12 + Math.floor(slot / 2) * (cellH + 6);
+          pdf.setDrawColor(150);
+          pdf.rect(x, y, cellW, cellH);
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(12);
+          pdf.text(monthTitle(item), x + cellW / 2, y + 7, { align: 'center' });
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(10);
+          pdf.text(months.amount ? brl.format(months.amount).replace(/\u00a0/g, ' ') : 'Valor livre', x + cellW / 2, y + 12.5, { align: 'center' });
+          pdf.addImage(monthPng(item, 384).toDataURL('image/png'), 'PNG', x + 24, y + 15, 42, 42);
+          pdf.setFont('courier', 'normal');
+          pdf.setFontSize(5.4);
+          pdf.text(pdf.splitTextToSize(item.payload, cellW - 6), x + 3, y + 61);
+        });
+        pdf.save('pix-12-meses.pdf');
+        say('PDF baixado com os 12 meses.', 'success');
+      } catch (error) {
+        console.error(error);
+        say('Não foi possível montar o PDF agora. Tente "Imprimir" e escolha salvar como PDF.', 'error');
+      }
+    });
+    $('#pix-m-print', root).addEventListener('click', () => {
+      if (!months) return;
+      printPixPages(months.list.map((item) => {
+        const big = monthPng(item, 384);
+        return { title: `${item.month.charAt(0).toUpperCase()}${item.month.slice(1)}/${item.year}`, subtitle: months.amount ? brl.format(months.amount) : 'Valor livre', img: big.toDataURL('image/png'), code: item.payload };
+      }), 2);
+    });
+
+    // ----- Aba conferir código -----
+    const readForm = $('#pix-read-form', root);
+    const readInput = $('#pix-read-code', root);
+    const readResult = $('#pix-read-result', root);
+    const row = (list, label, value, extra) => {
+      const dt = el('dt', '', label);
+      const dd = el('dd', extra || '', value);
+      list.append(dt, dd);
+    };
+    readForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      readResult.replaceChildren();
+      const info = Pix.parse(readInput.value);
+      if (!info.ok) {
+        readResult.append(el('div', 'pix-verdict is-bad', info.error));
+        return;
+      }
+      if (!info.crcOk) {
+        readResult.append(el('div', 'pix-verdict is-bad', 'Código inválido: o dígito de verificação (CRC) não confere. O código foi alterado ou copiado errado. Não pague com ele.'));
+      } else if (!info.isPix) {
+        readResult.append(el('div', 'pix-verdict is-warn', 'O código é um BR Code válido, mas não é de um Pix. Confira de onde ele veio antes de pagar.'));
+      } else {
+        readResult.append(el('div', 'pix-verdict is-ok', 'O código está íntegro (CRC confere). Agora confira se os dados abaixo são de quem você espera pagar.'));
+      }
+      const dl = el('dl', 'pix-read-list');
+      if (info.dynamic) {
+        row(dl, 'Tipo', 'Pix com cobrança (dinâmico): valor e recebedor ficam no banco de quem cobra. O aplicativo do seu banco mostrará os dados finais; confira o nome ali.');
+        let host = info.url;
+        try { host = new URL(/^https?:\/\//i.test(info.url) ? info.url : `https://${info.url}`).host; } catch (error) { /* mostra o texto original */ }
+        row(dl, 'Endereço da cobrança', host);
+      } else {
+        const type = Pix.guessKeyType(info.key);
+        row(dl, `Chave Pix${type ? ` (${KEY_LABELS[type].toLowerCase()})` : ''}`, info.key || 'Não informada');
+        row(dl, 'Recebedor', info.name || 'Não informado');
+        row(dl, 'Cidade', info.city || 'Não informada');
+        row(dl, 'Valor', info.amount != null ? brl.format(info.amount) : 'Sem valor definido (quem paga digita o valor)');
+        if (info.description) row(dl, 'Descrição', info.description);
+        row(dl, 'Identificador (txid)', info.txid && info.txid !== '***' ? info.txid : 'Não informado');
+        if (info.currency && info.currency !== '986') row(dl, 'Moeda', `Código ${info.currency} (diferente de real)`, 'is-flag');
+        if (info.country && info.country !== 'BR') row(dl, 'País', info.country, 'is-flag');
+      }
+      readResult.append(dl);
+      const tips = el('ul', 'pix-tips');
+      ['O nome do recebedor precisa ser o de quem você quer pagar. Se for diferente, não pague.', 'Desconfie de pressa, de desconto grande e de pedido de pagamento por mensagem. Confirme o valor e o nome também no aplicativo do banco antes de autorizar.', 'Esta conferência não consulta o banco: o nome real do titular da chave só aparece no seu aplicativo, no momento de pagar.'].forEach((text) => tips.append(el('li', '', text)));
+      readResult.append(tips);
+    });
+    $('#pix-read-clear', root).addEventListener('click', () => {
+      readInput.value = '';
+      readResult.replaceChildren();
+      readInput.focus();
+    });
   }
 
   function loadImageFile(file) {
@@ -2369,7 +2992,7 @@
 
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
-  if (tool === 'qr') setupQr();
+  if (tool === 'qr') { setupQr(); setupPix(); }
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();
   if (tool === 'cnpj') setupCnpj();
