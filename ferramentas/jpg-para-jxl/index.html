@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Converta JPG, PNG, WebP e HEIC para JXL, AVIF e WebP online e grátis. JPG para JXL sem perdas (cerca de 20% menor), redimensionar, tamanho alvo e ZIP. Tudo no navegador, sem enviar arquivos." />
+<meta name="description" content="Converta imagens entre JPG, PNG, WebP, HEIC, AVIF e JXL online e grátis. JPG para JXL sem perdas (cerca de 20% menor), redimensionar, tamanho alvo e ZIP. Tudo no navegador, sem enviar arquivos." />
 <meta name="robots" content="index, follow" />
 <link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/jpg-para-jxl/" />
 <link rel="icon" href="/favicon.svg" />
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
 <link rel="stylesheet" href="/conteudo.css?v=242" />
 <link rel="stylesheet" href="/ferramentas.css?v=327" />
-<link rel="stylesheet" href="/conversor-imagens.css?v=327" />
+<link rel="stylesheet" href="/conversor-imagens.css?v=328" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -128,7 +128,7 @@
 <label class="upload-zone ci-zone" id="ci-zone"><strong>Selecionar imagens ou arrastar para cá</strong><span>Os arquivos permanecem no seu dispositivo · até 150 MB cada</span><input id="ci-input" type="file" multiple accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.avif" /></label>
 
 <div class="tool-form-grid ci-options">
-<label class="tool-field"><span>Formato de saída</span><select id="ci-format"><option value="jxl" selected>JXL (JPEG XL)</option><option value="avif">AVIF</option><option value="webp">WebP</option></select></label>
+<label class="tool-field"><span>Formato de saída</span><select id="ci-format"><option value="jxl" selected>JXL (JPEG XL)</option><option value="avif">AVIF</option><option value="webp">WebP</option><option value="jpg">JPG</option><option value="png">PNG (sem perdas)</option></select></label>
 <label class="tool-field"><span>Modo</span><select id="ci-mode"><option value="lossless" selected>Sem perdas (JXL)</option><option value="quality">Qualidade ajustável</option></select></label>
 <label class="tool-field full" id="ci-quality-field" hidden><span>Qualidade <output id="ci-quality-out" for="ci-quality">80</output></span><input id="ci-quality" type="range" min="30" max="100" step="1" value="80" /></label>
 </div>
@@ -156,7 +156,7 @@
 <noscript><p class="tool-status is-error">Ative o JavaScript para usar o conversor.</p></noscript>
 </section>
 
-<section class="tool-info"><article><h3>JXL sem perdas</h3><p>Recomprime o JPG em um arquivo cerca de 20% menor e confere se o original pode ser recuperado idêntico.</p></article><article><h3>AVIF e WebP</h3><p>Escolha o formato de saída com qualidade ajustável. Em navegadores que não codificam sozinhos, o conversor da página assume.</p></article><article><h3>Sem upload</h3><p>Os codificadores rodam em WebAssembly no seu navegador. Suas fotos não saem do dispositivo.</p></article></section>
+<section class="tool-info"><article><h3>JXL sem perdas</h3><p>Recomprime o JPG em um arquivo cerca de 20% menor e confere se o original pode ser recuperado idêntico.</p></article><article><h3>AVIF, WebP, JPG e PNG</h3><p>Escolha o formato de saída com qualidade ajustável (PNG é sem perdas). Em navegadores que não codificam sozinhos, o conversor da página assume.</p></article><article><h3>Sem upload</h3><p>Os codificadores rodam em WebAssembly no seu navegador. Suas fotos não saem do dispositivo.</p></article></section>
 
 <article class="tool-article">
 <h2>Como converter JPG para JXL sem perder qualidade</h2>
@@ -214,6 +214,6 @@
   <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
   <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
 </footer></main>
-<script src="/conversor-imagens.js?v=327" defer></script>
+<script src="/conversor-imagens.js?v=328" defer></script>
 <script src="/content-nav.js?v=245" defer></script>
 </body></html>
