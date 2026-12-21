@@ -208,24 +208,26 @@ function reformItem(detail, product, tax, icms, icmsCode, isCsosn) {
     const code = text(detail, tag);
     if (code) fiscalIds.push(`[${tag} ${code}]`);
   });
-  const bases = [];
-  if (icms && text(icms, "vBC")) bases.push(["ICMS", text(icms, "vBC")]);
-  if (reformGroup && text(reformGroup, "vBC")) bases.push(["IBS / CBS", directText(reformGroup, "vBC")]);
-  if (selectiveNode && text(selectiveNode, "vBCIS")) bases.push(["IS", text(selectiveNode, "vBCIS")]);
-  if (ipiNode && text(ipiNode, "vBC")) bases.push(["IPI", text(ipiNode, "vBC")]);
-  const pairs = (list) => list.filter(([, rate, value]) => rate || value);
-  const left = pairs([
+  /* Leiaute novo: cada item mostra sempre ICMS e IBS/CBS (e IPI/IS quando o
+     grupo existe), com 0,00 quando o campo falta ou é zero. Assim ICMS40/41,
+     ICMSSN, IPINT ou item sem gIBSCBS não deixam as colunas em branco. */
+  const ipiGroup = element(tax, "IPI");
+  const bases = [
+    ...(icms ? [["ICMS", text(icms, "vBC")]] : []),
+    ["IBS / CBS", directText(reformGroup, "vBC")],
+    ...(selectiveNode ? [["IS", text(selectiveNode, "vBCIS")]] : []),
+    ...(ipiGroup ? [["IPI", text(ipiNode, "vBC")]] : []),
+  ];
+  const left = [
     ...(icms ? [["ICMS", text(icms, "pICMS"), text(icms, "vICMS")]] : []),
-    ...(reformGroup ? [
-      ["IBS UF", reformRate(stateGroup, "pIBSUF"), text(stateGroup, "vIBSUF")],
-      ["IBS MUN", reformRate(cityGroup, "pIBSMun"), text(cityGroup, "vIBSMun")],
-    ] : []),
-  ]);
-  const right = pairs([
-    ...(reformGroup ? [["CBS", reformRate(federalGroup, "pCBS"), text(federalGroup, "vCBS")]] : []),
-    ...(ipiNode ? [["IPI", text(ipiNode, "pIPI"), text(ipiNode, "vIPI")]] : []),
+    ["IBS UF", reformRate(stateGroup, "pIBSUF"), text(stateGroup, "vIBSUF")],
+    ["IBS MUN", reformRate(cityGroup, "pIBSMun"), text(cityGroup, "vIBSMun")],
+  ];
+  const right = [
+    ["CBS", reformRate(federalGroup, "pCBS"), text(federalGroup, "vCBS")],
+    ...(ipiGroup ? [["IPI", text(ipiNode, "pIPI"), text(ipiNode, "vIPI")]] : []),
     ...(selectiveNode ? [["IS", text(selectiveNode, "pIS"), text(selectiveNode, "vIS")]] : []),
-  ]);
+  ];
   return {
     hasIbsCbs: Boolean(reformNode),
     hasIs: Boolean(selectiveNode),
@@ -999,11 +1001,11 @@ function ntLines(list, formatter) {
 }
 
 function ntRate(value) {
-  return value ? `${formatNumber(value)}%` : "";
+  return `${formatNumber(value)}%`;
 }
 
 function ntPairs(item, index) {
-  const column = (list) => `<div>${ntLines(list.map((entry) => [entry[0], entry[index]]), index === 1 ? ntRate : (value) => (value ? formatNumber(value) : ""))}</div>`;
+  const column = (list) => `<div>${ntLines(list.map((entry) => [entry[0], entry[index]]), index === 1 ? ntRate : (value) => formatNumber(value))}</div>`;
   return `<div class="nt-pairs">${column(item.reform.left)}${column(item.reform.right)}</div>`;
 }
 
