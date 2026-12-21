@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Simulador de financiamento com Tabela Price e SAC: parcelas, juros, saldo devedor e total pago, com exportação para CSV. Inclui calculadora de juros compostos com aportes mensais." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/simulador-financiamento/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Simulador de financiamento Price e SAC e juros compostos | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=322" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Qual a diferença entre Tabela Price e SAC?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Na Price, a parcela é fixa: no começo ela paga mais juros e amortiza pouco, e no fim o contrário. No SAC, a amortização do saldo é sempre a mesma, e por isso a parcela começa maior e cai todo mês. O SAC paga menos juros no total, e a Price tem parcela inicial menor."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual é melhor, SAC ou Price?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Depende do orçamento. Se a renda comporta a primeira parcela do SAC, ele sai mais barato no total e reduz o saldo devedor mais rápido. Se a parcela inicial precisa ser menor, a Price ajuda, mas custa mais juros. Nos financiamentos imobiliários, o SAC é o sistema mais comum."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como converter taxa ao ano em taxa ao mês?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pela taxa efetiva, eleve (1 + taxa anual) a 1/12 e subtraia 1: 12% ao ano equivalem a cerca de 0,9489% ao mês. Já a taxa nominal anual é só dividida por 12, e 12% nominal dá 1% ao mês, que acumula 12,68% ao ano. A calculadora aceita os dois."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O resultado inclui seguros, tarifas e a TR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Só o que você informar no campo de tarifas e seguros mensais, somado a cada parcela. A simulação não corrige o saldo pela TR nem pela inflação, e também não inclui IOF e taxas de avaliação, que variam entre bancos. Por isso o Custo Efetivo Total (CET) da proposta real costuma ser maior."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O que é CET?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Custo Efetivo Total é a taxa que junta juros, tarifas, seguros, tributos e outras despesas do crédito. Os bancos são obrigados a informá-lo antes da contratação (Resolução CMN 3.517/2007), e é ele que deve ser comparado entre propostas."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso amortizar ou quitar antes do prazo?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. O consumidor tem direito à redução proporcional dos juros ao liquidar antecipadamente, total ou parcialmente (Código de Defesa do Consumidor, art. 52, §2º). Amortizar nas primeiras parcelas, quando os juros pesam mais, economiza mais."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como funcionam os juros compostos?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Os juros de cada mês incidem sobre o saldo já acumulado, incluindo juros anteriores. O montante com aportes mensais é M = P × (1+i)ⁿ + A × ((1+i)ⁿ − 1) ÷ i, onde P é o valor inicial, A o aporte, i a taxa mensal e n o número de meses."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O valor acumulado é líquido de imposto?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. É bruto, antes de Imposto de Renda, taxas de administração e inflação. Em renda fixa, o IR regressivo, de 22,5% a 15%, incide só sobre o rendimento e depende do prazo."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-tool="financiamento">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Simulador de financiamento</span></nav><section class="tools-hero"><span class="tools-kicker">FINANCIAMENTO PRICE E SAC · JUROS COMPOSTOS</span><h1>Simule parcelas, juros e o total do financiamento.</h1><p>Compare a Tabela Price e o SAC, veja a tabela de parcelas mês a mês e exporte para CSV. Mais abaixo, simule o crescimento de um investimento com juros compostos e aportes mensais. Tudo é calculado no seu navegador.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace">
+<div class="fin-section">
+<h2>Simulador de financiamento</h2><p class="tool-intro">Serve para imóvel, veículo ou empréstimo com parcelas mensais. Os valores iniciais são um exemplo.</p>
+<form id="fin-form" autocomplete="off" novalidate>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Valor do bem ou do empréstimo (R$)</span><input id="fin-valor" type="text" inputmode="decimal" placeholder="Ex.: 400.000,00" value="400.000,00" /></label>
+<label class="tool-field"><span>Entrada (R$) <small class="tool-counter">opcional</small></span><input id="fin-entrada" type="text" inputmode="decimal" placeholder="0,00" value="100.000,00" /></label>
+<label class="tool-field"><span>Prazo em meses</span><input id="fin-meses" type="number" min="1" max="480" step="1" inputmode="numeric" placeholder="Ex.: 360" value="360" /></label>
+<label class="tool-field"><span>Taxa de juros (%)</span><input id="fin-taxa" type="text" inputmode="decimal" placeholder="Ex.: 10,5" value="10,5" /></label>
+<label class="tool-field"><span>Período da taxa</span><select id="fin-taxa-tipo"><option value="mes">Ao mês</option><option value="ano" selected>Ao ano, taxa efetiva</option><option value="ano-nominal">Ao ano, taxa nominal (÷ 12)</option></select></label>
+<label class="tool-field"><span>Sistema de amortização</span><select id="fin-sistema"><option value="sac" selected>SAC (parcelas decrescentes)</option><option value="price">Tabela Price (parcelas fixas)</option></select></label>
+<label class="tool-field"><span>Tarifas e seguros por mês (R$) <small class="tool-counter">opcional, somados a cada parcela</small></span><input id="fin-custo" type="text" inputmode="decimal" placeholder="0,00" /></label>
+</div>
+<div class="tool-actions"><button class="tool-primary" type="submit">Simular</button><button class="tool-secondary" type="reset">Limpar</button></div>
+</form>
+<p id="fin-status" class="tool-status" role="status" aria-live="polite"></p>
+<div id="fin-result" class="tax-result" aria-live="polite"></div>
+<button id="fin-csv" class="tool-secondary fin-csv" type="button" hidden>Baixar tabela de parcelas em CSV</button>
+<div id="fin-tabela"></div>
+</div>
+
+<div class="fin-section" id="juros-compostos">
+<h2>Juros compostos com aportes mensais</h2><p class="tool-intro">Veja quanto um valor inicial e aportes mensais viram com o tempo.</p>
+<form id="jc-form" autocomplete="off" novalidate>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Valor inicial (R$) <small class="tool-counter">opcional</small></span><input id="jc-inicial" type="text" inputmode="decimal" placeholder="0,00" value="10.000,00" /></label>
+<label class="tool-field"><span>Aporte mensal (R$) <small class="tool-counter">opcional</small></span><input id="jc-aporte" type="text" inputmode="decimal" placeholder="0,00" value="500,00" /></label>
+<label class="tool-field"><span>Taxa de juros (%)</span><input id="jc-taxa" type="text" inputmode="decimal" placeholder="Ex.: 1" value="1" /></label>
+<label class="tool-field"><span>Período da taxa</span><select id="jc-taxa-tipo"><option value="mes" selected>Ao mês</option><option value="ano">Ao ano, taxa efetiva</option><option value="ano-nominal">Ao ano, taxa nominal (÷ 12)</option></select></label>
+<label class="tool-field"><span>Tempo de investimento</span><input id="jc-periodo" type="text" inputmode="decimal" placeholder="Ex.: 5" value="5" /></label>
+<label class="tool-field"><span>Em</span><select id="jc-periodo-tipo"><option value="anos" selected>Anos</option><option value="meses">Meses</option></select></label>
+</div>
+<label class="tool-check"><input id="jc-inicio" type="checkbox" /><span><b>Aportes no início de cada mês</b>Deixe desmarcado para aportes no fim do mês, que é o mais comum.</span></label>
+<div class="tool-actions"><button class="tool-primary" type="submit">Calcular</button><button class="tool-secondary" type="reset">Limpar</button></div>
+</form>
+<p id="jc-status" class="tool-status" role="status" aria-live="polite"></p>
+<div id="jc-result" class="tax-result" aria-live="polite"></div>
+<button id="jc-csv" class="tool-secondary fin-csv" type="button" hidden>Baixar evolução mensal em CSV</button>
+<div id="jc-tabela"></div>
+</div>
+
+<div class="tool-note"><strong>Isto é uma simulação.</strong> O contrato real pode incluir TR ou outro indexador, seguros obrigatórios, IOF, tarifas e taxas de avaliação, e o banco pode arredondar de outra forma. Compare propostas pelo Custo Efetivo Total (CET) e confira a planilha oficial do contrato antes de assinar.</div>
+</section>
+
+<section class="tool-info"><article><h3>Price e SAC lado a lado</h3><p>Ao simular um sistema, o resultado mostra o total de juros e a parcela do outro para você comparar.</p></article><article><h3>Tabela e CSV</h3><p>Parcela, juros, amortização e saldo devedor de cada mês, com download para abrir no Excel ou Google Planilhas.</p></article><article><h3>Nada é enviado</h3><p>O cálculo acontece no seu navegador. O site não recebe nem guarda os valores informados.</p></article></section>
+
+<article class="tool-article">
+<h2>Como o financiamento é calculado</h2>
+<p>Em qualquer sistema, a parcela tem duas partes: os <em>juros</em> do mês, calculados sobre o saldo devedor, e a <em>amortização</em>, que reduz o saldo. O que muda entre Price e SAC é como essas partes se distribuem ao longo do prazo.</p>
+<ol>
+<li><strong>Valor financiado.</strong> Valor do bem menos a entrada.</li>
+<li><strong>Taxa mensal.</strong> Se a taxa é ao mês, usa-se direto. Se for ao ano efetiva, converte-se por (1 + taxa)<sup>1/12</sup> − 1. Se for nominal, divide-se por 12.</li>
+<li><strong>Tabela Price.</strong> Parcela fixa: PMT = PV × i ÷ (1 − (1 + i)<sup>−n</sup>). Os juros de cada mês são o saldo × i, e a amortização é a parcela menos os juros.</li>
+<li><strong>SAC.</strong> Amortização constante: valor financiado ÷ n. Os juros do mês são o saldo × i, e a parcela é a soma dos dois, por isso diminui todo mês.</li>
+<li><strong>Totais.</strong> Total de juros é a soma das prestações menos o valor financiado. As tarifas e seguros informados são somados à parcela e ao total pago.</li>
+</ol>
+<h2>Price ou SAC: o que muda na prática</h2>
+<table class="ferias-table ferias-ref"><thead><tr><th>Característica</th><th>Tabela Price</th><th>SAC</th></tr></thead><tbody>
+<tr><td>Parcela</td><td>Fixa (antes de seguros e correção)</td><td>Decrescente</td></tr>
+<tr><td>Primeira parcela</td><td>Menor</td><td>Maior</td></tr>
+<tr><td>Total de juros</td><td>Maior</td><td>Menor</td></tr>
+<tr><td>Amortização</td><td>Crescente</td><td>Constante</td></tr>
+<tr><td>Saldo devedor</td><td>Cai devagar no começo</td><td>Cai de forma linear</td></tr>
+</tbody></table>
+
+<h2>Exemplos de cálculo</h2>
+<div class="ferias-examples">
+<section><h3>1. Price: R$ 100.000 em 12 meses a 1% ao mês</h3>
+<p>A parcela fixa é <strong>R$ 8.884,88</strong>. No primeiro mês, R$ 1.000,00 são juros (1% de R$ 100.000) e R$ 7.884,88 amortizam o saldo. O total pago é de R$ 106.618,56, e os juros somam <strong>R$ 6.618,56</strong>.</p></section>
+<section><h3>2. SAC com os mesmos R$ 100.000</h3>
+<p>A amortização é de R$ 8.333,33 por mês. A primeira parcela é de <strong>R$ 9.333,33</strong> (R$ 8.333,33 + R$ 1.000,00 de juros) e a última, de <strong>R$ 8.416,67</strong>. Os juros somam <strong>R$ 6.500,00</strong>, ou seja, R$ 118,56 a menos que na Price: 1% × R$ 8.333,33 × (12 + 11 + … + 1).</p></section>
+<section><h3>3. Imóvel de R$ 400.000, entrada de R$ 100.000, 360 meses a 10,5% ao ano</h3>
+<p>Financiados R$ 300.000, a taxa efetiva de 10,5% ao ano equivale a 0,8355% ao mês. Na <strong>Price</strong>, a parcela é de R$ 2.638,52 e os juros chegam a R$ 649.867,20. No <strong>SAC</strong>, a primeira parcela é de R$ 3.339,88, a última é de R$ 840,30, e os juros ficam em R$ 452.431,67. O SAC economiza cerca de R$ 197 mil em juros, mas exige uma parcela inicial R$ 701 maior.</p></section>
+<section><h3>4. Juros compostos: R$ 10.000 + R$ 500 por mês, 5 anos a 1% ao mês</h3>
+<p>Ao fim de 60 meses o total acumulado é de <strong>R$ 59.001,80</strong>, dos quais R$ 40.000,00 foram investidos e <strong>R$ 19.001,80</strong> são juros. Pela fórmula: 10.000 × 1,01<sup>60</sup> + 500 × (1,01<sup>60</sup> − 1) ÷ 0,01.</p></section>
+</div>
+
+<h2>Perguntas frequentes</h2>
+<div class="ferias-faq">
+<details><summary>Qual a diferença entre Tabela Price e SAC?</summary><p>Na Price, a parcela é fixa: no começo ela paga mais juros e amortiza pouco, e no fim o contrário. No SAC, a amortização do saldo é sempre a mesma, e por isso a parcela começa maior e cai todo mês. O SAC paga menos juros no total, e a Price tem parcela inicial menor.</p></details>
+<details><summary>Qual é melhor, SAC ou Price?</summary><p>Depende do orçamento. Se a renda comporta a primeira parcela do SAC, ele sai mais barato no total e reduz o saldo devedor mais rápido. Se a parcela inicial precisa ser menor, a Price ajuda, mas custa mais juros. Nos financiamentos imobiliários, o SAC é o sistema mais comum.</p></details>
+<details><summary>Como converter taxa ao ano em taxa ao mês?</summary><p>Pela taxa efetiva, eleve (1 + taxa anual) a 1/12 e subtraia 1: 12% ao ano equivalem a cerca de 0,9489% ao mês. Já a taxa nominal anual é só dividida por 12, e 12% nominal dá 1% ao mês, que acumula 12,68% ao ano. A calculadora aceita os dois.</p></details>
+<details><summary>O resultado inclui seguros, tarifas e a TR?</summary><p>Só o que você informar no campo de tarifas e seguros mensais, somado a cada parcela. A simulação não corrige o saldo pela TR nem pela inflação, e também não inclui IOF e taxas de avaliação, que variam entre bancos. Por isso o Custo Efetivo Total (CET) da proposta real costuma ser maior.</p></details>
+<details><summary>O que é CET?</summary><p>Custo Efetivo Total é a taxa que junta juros, tarifas, seguros, tributos e outras despesas do crédito. Os bancos são obrigados a informá-lo antes da contratação (Resolução CMN 3.517/2007), e é ele que deve ser comparado entre propostas.</p></details>
+<details><summary>Posso amortizar ou quitar antes do prazo?</summary><p>Sim. O consumidor tem direito à redução proporcional dos juros ao liquidar antecipadamente, total ou parcialmente (Código de Defesa do Consumidor, art. 52, §2º). Amortizar nas primeiras parcelas, quando os juros pesam mais, economiza mais.</p></details>
+<details><summary>Como funcionam os juros compostos?</summary><p>Os juros de cada mês incidem sobre o saldo já acumulado, incluindo juros anteriores. O montante com aportes mensais é M = P × (1+i)ⁿ + A × ((1+i)ⁿ − 1) ÷ i, onde P é o valor inicial, A o aporte, i a taxa mensal e n o número de meses.</p></details>
+<details><summary>O valor acumulado é líquido de imposto?</summary><p>Não. É bruto, antes de Imposto de Renda, taxas de administração e inflação. Em renda fixa, o IR regressivo, de 22,5% a 15%, incide só sobre o rendimento e depende do prazo.</p></details>
+</div>
+
+<h2>Fontes</h2>
+<ul class="ferias-sources">
+<li><a href="https://www.bcb.gov.br/pre/normativos/res/2007/pdf/res_3517_v2_l.pdf" rel="noopener" target="_blank">Resolução CMN 3.517/2007</a>: informação e divulgação do Custo Efetivo Total (CET)</li>
+<li><a href="https://www.caixa.gov.br/Downloads/credito-cet/FORMULA_PARA_CALCULO_CET.pdf" rel="noopener" target="_blank">Caixa: fórmula para cálculo do CET</a></li>
+<li><a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" rel="noopener" target="_blank">Código de Defesa do Consumidor</a>, art. 52 (informações prévias e liquidação antecipada)</li>
+</ul>
+<p class="ferias-src">As fórmulas de Price, SAC e juros compostos são as da matemática financeira padrão. Confira sempre a planilha do contrato.</p>
+</article>
+
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/ferramentas.js?v=322" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>

@@ -371,3 +371,12 @@
   .cal-count{font-size:13px;padding:3px 6px}
   .cal-export-actions>*{flex:1 1 100%}
 }
+/* Simulador de financiamento: tabela de parcelas rolável */
+.fin-table-wrap{border:1px solid var(--tl-line);border-radius:12px;margin-top:14px;max-height:420px;overflow:auto}
+.fin-table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:520px;width:100%}
+.fin-table th,.fin-table td{border-bottom:1px solid var(--tl-line);padding:9px 12px;text-align:right;white-space:nowrap}
+.fin-table th:first-child,.fin-table td:first-child{text-align:left}
+.fin-table thead th{background:#f8fbf9;color:var(--tl-ink);font-size:13px;font-weight:800;position:sticky;top:0}
+.fin-table tbody tr:nth-child(even){background:#fbfdfc}
+.fin-section+.fin-section{border-top:1px solid var(--tl-line);margin-top:34px;padding-top:30px}
+.fin-csv{margin-top:12px}

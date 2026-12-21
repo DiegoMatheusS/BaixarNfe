@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Calculadora financeira online estilo 12C: n, i, PV, PMT, FV, NPV, IRR, amortização, depreciação, datas e estatística, com pilha RPN, visor LCD e teclado clicável. Grátis e no navegador." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/calculadora-financeira/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Calculadora financeira online estilo 12C (RPN) | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=322" />
+<link rel="stylesheet" href="/calc-financeira.css?v=1" />
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "O que significa RPN e por que tenho que apertar ENTER?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "RPN é a notação polonesa reversa: você digita os números primeiro e depois a operação. Para 3 + 4, a sequência é 3, ENTER, 4, +. O ENTER separa um número do seguinte e coloca o primeiro na pilha. Para 5 × (3 + 4) basta 3 ENTER 4 + 5 ×, sem parênteses."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Por que o PMT aparece negativo?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A calculadora segue a convenção de fluxo de caixa: dinheiro que entra é positivo e dinheiro que sai é negativo. Num financiamento você recebe o valor (PV positivo) e paga as prestações (PMT negativo). Num investimento, você aplica (PV negativo) e resgata no fim (FV positivo). Se o sinal não bater, o resultado sai com o sinal trocado ou aparece Error 5."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "O que é o Error 5?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Significa que os valores informados não têm solução para a conta pedida, por exemplo calcular n quando a prestação nunca quita a dívida, ou calcular i com valores todos do mesmo sinal. Revise os sinais e os números. Qualquer tecla apaga o erro."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "A taxa i deve ser mensal ou anual?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A taxa precisa estar no mesmo período de n. Se n está em meses, i é a taxa mensal. Para transformar uma taxa anual em mensal simples, digite o valor e use g i (12÷), que divide por 12 e guarda em i. Para financiamentos com taxa efetiva anual, converta antes com (1 + taxa)^(1/12) − 1, usando yˣ."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Para que servem BEG e END?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "END (padrão) considera as prestações no fim de cada período, como na maioria dos financiamentos. BEG considera no começo do período, como em aluguéis e planos de consórcio com pagamento antecipado. O indicador BEG acende no visor quando está ativo."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "O cálculo de n arredonda?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sim. Quando n não é inteiro, a calculadora arredonda para cima, porque o último pagamento parcial ainda precisa existir. Por isso 1000 CHS PV, 2000 FV, 1 i, n resulta em 70 meses, e não em 69,66."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Posso usar o teclado do computador?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Sim. Números, + − × ÷, Enter e a vírgula funcionam direto. As letras n, i, v (PV), p (PMT), F maiúsculo (FV), c (CHS), s (STO), r (RCL), x (troca x e y), d (R↓), f e g também têm atalho. Backspace apaga o último dígito digitado e Delete limpa o visor."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Quais funções ainda não existem?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Programação (R/S, SST, GTO, PRGM, P/R, PSE, BST, testes x≤y e x=0), títulos de renda fixa (PRICE e YTM), MEM e a entrada em notação científica (EEX). Essas teclas aparecem no desenho, mas avisam que não estão disponíveis. Tudo que é de matemática financeira, fluxo de caixa, depreciação, datas e estatística está implementado."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Os resultados batem com os de um banco?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A conta de juros compostos é exata, mas bancos adicionam tarifas, seguros, IOF e arredondam prestações de formas próprias. Use a calculadora para conferir a taxa e o valor da prestação, não como substituta do contrato. O Custo Efetivo Total (CET) do contrato é o número que vale."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Meus dados são enviados para algum servidor?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Não. Todo o cálculo acontece no seu navegador e nada é gravado ou enviado."
+   }
+  }
+ ]
+}
+</script>
+</head>
+<body data-tool="financeira">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Calculadora financeira</span></nav><section class="tools-hero"><span class="tools-kicker">CALCULADORA FINANCEIRA · ESTILO 12C</span><h1>Calculadora financeira com teclas que funcionam.</h1><p>Clique nas teclas ou use o teclado do computador. Calcule prestação, juros, prazo, valor presente e futuro, VPL, TIR, amortização, depreciação, datas e estatística, com a pilha RPN das calculadoras financeiras clássicas. Tudo roda no seu navegador.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace"><h2>Calculadora</h2><p class="tool-intro">Não conhece a notação RPN? Digite o primeiro número, aperte ENTER, digite o segundo e aperte a operação. Os exemplos mais abaixo têm um botão que digita tudo por você.</p>
+<div class="fin-wrap"><div class="fin-body" id="fin-calc" role="group" aria-label="Calculadora financeira estilo 12C">
+<div class="fin-top"><span class="fin-brand">Calculadora financeira</span><span class="fin-model">Estilo 12C</span></div>
+<div class="fin-stripe" aria-hidden="true"></div>
+<div class="fin-lcdbox"><div class="fin-lcd"><div class="fin-digits" aria-hidden="true"></div><div class="fin-ind" aria-hidden="true"><span data-ind="f">f</span><span data-ind="g">g</span><span data-ind="beg">BEG</span><span data-ind="dmy">D.MY</span><span data-ind="sto">STO</span></div><span class="fin-readout" role="status" aria-live="polite"></span></div></div>
+<div class="fin-keys"></div>
+<p class="fin-status" role="status" aria-live="polite"></p>
+<p class="fin-credit">Ilustração própria, inspirada no estilo das calculadoras financeiras clássicas. Sem ligação com nenhum fabricante.</p>
+</div></div>
+<p class="fin-hint">No celular, gire o aparelho para a horizontal para ter teclas maiores.</p>
+<div class="tool-note"><strong>Isto é uma ferramenta de apoio.</strong> Os cálculos são feitos pelas fórmulas padrão de matemática financeira. Tarifas, seguros, IOF e arredondamentos de cada instituição podem fazer o valor real do contrato diferir. Confira sempre o Custo Efetivo Total do contrato.</div>
+</section>
+
+<section class="tool-info"><article><h3>Pilha RPN de 4 níveis</h3><p>Registradores X, Y, Z e T, ENTER, troca x⇄y, rolar R↓ e último valor LSTx, como nas calculadoras financeiras clássicas.</p></article><article><h3>Matemática financeira completa</h3><p>n, i, PV, PMT, FV com modos BEG e END, VPL, TIR, amortização, juros simples, depreciação e datas.</p></article><article><h3>Nada é enviado</h3><p>O cálculo acontece no seu navegador. O site não recebe nem guarda nenhum valor digitado.</p></article></section>
+
+<article class="tool-article">
+<h2>Como usar a calculadora</h2>
+<p>O visor mostra sempre o registrador X, o último número da pilha. As teclas têm até três funções: a principal, escrita na tecla, a <strong style="color:#a8741a">dourada</strong>, escrita acima dela e ativada depois de apertar <strong>f</strong>, e a <strong style="color:#2b6cb0">azul</strong>, escrita na parte de baixo da tecla e ativada depois de apertar <strong>g</strong>. Os indicadores f, g, BEG e D.MY no visor mostram o que está ativo.</p>
+<ol>
+<li><strong>Digite um número</strong> e aperte uma tecla financeira (n, i, PV, PMT ou FV) para <em>guardar</em> o valor.</li>
+<li><strong>Aperte a tecla de novo, sem digitar nada</strong>, para <em>calcular</em> aquela variável a partir das outras quatro. É assim que se descobre a prestação, a taxa, o prazo, o valor presente ou o futuro.</li>
+<li><strong>Use CHS</strong> para trocar o sinal. Dinheiro que entra no seu bolso é positivo, dinheiro que sai é negativo.</li>
+<li><strong>f e depois uma tecla</strong> usa a função dourada. <strong>f e um dígito</strong> escolhe quantas casas decimais aparecem no visor (f 2 mostra duas casas).</li>
+<li><strong>g e depois uma tecla</strong> usa a função azul, como g 7 (BEG) e g 8 (END) para escolher se as prestações são no começo ou no fim do período.</li>
+</ol>
+
+<h2>Exemplos para testar</h2>
+<p>Cada botão limpa a calculadora (f REG), digita a sequência e deixa o resultado no visor. Confira o passo a passo para aprender o encadeamento das teclas.</p>
+<div class="ferias-examples">
+<section><h3>1. Prestação de um financiamento</h3>
+<p>Financiar R$ 100.000 em 360 meses com juros de 1% ao mês: <span class="fin-seq">100000 PV 360 n 1 i PMT</span>. O visor mostra <strong>−1.028,61</strong>, a prestação mensal (negativa porque é saída de caixa).</p><button class="fin-demo" type="button" data-fin-demo="100000 pv 360 n 1 i pmt">Testar na calculadora</button></section>
+<section><h3>2. Quanto dos 12 primeiros meses é juros</h3>
+<p>Continuando o exemplo anterior, <span class="fin-seq">12 f n</span> (AMORT) amortiza 12 prestações. O visor mostra os juros pagos, <strong>−11.980,47</strong>. Com <span class="fin-seq">x⇄y</span> aparece o principal amortizado, <strong>−362,85</strong>, e <span class="fin-seq">RCL PV</span> mostra o saldo devedor, <strong>99.637,15</strong>. Dá para ver por que, no começo, quase tudo que se paga é juro.</p><button class="fin-demo" type="button" data-fin-demo="100000 pv 360 n 1 i pmt 12 f n">Testar na calculadora</button></section>
+<section><h3>3. Valor futuro de uma aplicação</h3>
+<p>Aplicar R$ 1.000 por 12 meses a 1% ao mês: <span class="fin-seq">1000 CHS PV 12 n 1 i FV</span>. Resultado: <strong>1.126,83</strong>.</p><button class="fin-demo" type="button" data-fin-demo="1000 chs pv 12 n 1 i fv">Testar na calculadora</button></section>
+<section><h3>4. Taxa para dobrar o dinheiro</h3>
+<p>Que taxa mensal faz R$ 1.000 virarem R$ 2.000 em 12 meses? <span class="fin-seq">1000 CHS PV 2000 FV 12 n i</span>. Resultado: <strong>5,95</strong> (% ao mês).</p><button class="fin-demo" type="button" data-fin-demo="1000 chs pv 2000 fv 12 n i">Testar na calculadora</button></section>
+<section><h3>5. VPL e TIR de um projeto</h3>
+<p>Investimento inicial de R$ 10.000 e entradas de R$ 3.000 por 3 anos e R$ 4.000 por 2 anos, com custo de capital de 10%: <span class="fin-seq">10000 CHS g PV</span> (CF₀), <span class="fin-seq">3000 g PMT 3 g FV</span> (CFj e Nj), <span class="fin-seq">4000 g PMT 2 g FV</span>, <span class="fin-seq">10 i</span> e <span class="fin-seq">f PV</span> (NPV). O valor presente líquido é <strong>2.676,30</strong>. Depois <span class="fin-seq">f FV</span> (IRR) dá a taxa interna de retorno: <strong>19,38</strong>% por período.</p><button class="fin-demo" type="button" data-fin-demo="10000 chs g pv 3000 g pmt 3 g fv 4000 g pmt 2 g fv 10 i f pv">Testar na calculadora</button></section>
+<section><h3>6. Dias entre duas datas</h3>
+<p>As datas são digitadas como mês.diaano (M.DY, o padrão) ou dia.mêsano (g 4 ativa D.MY). Entre 1º/1/2026 e 31/12/2026: <span class="fin-seq">1.012026 ENTER 12.312026 g EEX</span> (ΔDYS). O visor mostra <strong>364,00</strong> dias corridos e, com x⇄y, <strong>360,00</strong> dias na base 30/360. Para somar dias: <span class="fin-seq">1.012026 ENTER 90 g CHS</span> (DATE) dá <strong>4,012026</strong>, ou seja, 1º de abril de 2026, e o último dígito do visor (3) indica quarta-feira.</p><button class="fin-demo" type="button" data-fin-demo="1.012026 enter 12.312026 g eex">Testar na calculadora</button></section>
+<section><h3>7. Depreciação de um equipamento</h3>
+<p>Máquina de R$ 10.000, valor residual de R$ 1.000 e vida útil de 5 anos: <span class="fin-seq">10000 PV 1000 FV 5 n</span>. Para o ano 2, <span class="fin-seq">2 f %T</span> (SL, linha reta) dá <strong>1.800,00</strong>, <span class="fin-seq">2 f Δ%</span> (SOYD, soma dos dígitos) dá <strong>2.400,00</strong> e, com <span class="fin-seq">200 i</span>, <span class="fin-seq">2 f %</span> (DB, saldo decrescente a 200%) também dá <strong>2.400,00</strong>. O que ainda falta depreciar fica no Y (x⇄y).</p><button class="fin-demo" type="button" data-fin-demo="10000 pv 1000 fv 5 n 2 f pctt">Testar na calculadora</button></section>
+<section><h3>8. Conta simples em RPN</h3>
+<p>Para (3 + 4) × 5, digite <span class="fin-seq">3 ENTER 4 + 5 ×</span>. Resultado: <strong>35,00</strong>. Para 15% de 200, <span class="fin-seq">200 ENTER 15 %</span> dá <strong>30,00</strong>.</p><button class="fin-demo" type="button" data-fin-demo="3 enter 4 add 5 mul">Testar na calculadora</button></section>
+</div>
+
+<h2>O que cada tecla faz</h2>
+<div class="fin-table-wrap"><table class="fin-keytable"><thead><tr><th>Tecla</th><th>Função</th></tr></thead><tbody>
+<tr><td>n, i, PV, PMT, FV</td><td>Guardam o número digitado ou, sem número, calculam a variável. n é o número de períodos, i a taxa por período em %, PV o valor presente, PMT a prestação e FV o valor futuro.</td></tr>
+<tr><td>g 7 / g 8</td><td>BEG: prestações no começo do período. END: prestações no fim (padrão).</td></tr>
+<tr><td>g n / g i</td><td>12×: multiplica por 12 e guarda em n (anos para meses). 12÷: divide por 12 e guarda em i (taxa anual para mensal).</td></tr>
+<tr><td>f n (AMORT)</td><td>Amortiza o número de prestações digitado. X traz os juros, Y o principal; o saldo devedor passa a ficar em PV.</td></tr>
+<tr><td>f i (INT)</td><td>Juros simples de n dias sobre PV na base de 360 dias (X) e de 365 dias (Y, com x⇄y).</td></tr>
+<tr><td>g PV, g PMT, g FV</td><td>CF₀ (fluxo inicial), CFj (fluxo seguinte) e Nj (quantas vezes ele se repete), até 20 fluxos.</td></tr>
+<tr><td>f PV / f FV</td><td>NPV (VPL, usando a taxa i) e IRR (TIR).</td></tr>
+<tr><td>f %T, f Δ%, f %</td><td>Depreciação SL (linha reta), SOYD (soma dos dígitos dos anos) e DB (saldo decrescente, fator em i). Digite o ano antes.</td></tr>
+<tr><td>%, Δ%, %T</td><td>Porcentagem de y, variação percentual de y para x e x como porcentagem de y.</td></tr>
+<tr><td>yˣ, 1/x, g yˣ, g 1/x, g %T</td><td>Potência (yˣ), inverso (1/x), raiz quadrada (g yˣ), eˣ (g 1/x) e logaritmo natural (g %T).</td></tr>
+<tr><td>g Δ%, g %, f PMT</td><td>FRAC (parte fracionária), INTG (parte inteira) e RND (arredonda ao número de casas do visor).</td></tr>
+<tr><td>g CHS / g EEX / g 4 / g 5</td><td>DATE (soma dias a uma data), ΔDYS (dias entre datas), formatos D.MY e M.DY.</td></tr>
+<tr><td>Σ+, g Σ+, g 0, g •, g 1, g 2, g 6, g 3</td><td>Estatística: acumula (x, y), remove, médias x̄ e ȳ, desvio padrão s, regressão linear ŷ,r e x̂,r, média ponderada x̄w e fatorial n!.</td></tr>
+<tr><td>STO, RCL</td><td>Guardam e chamam os registradores 0 a 9 (e .0 a .9) ou n, i, PV, PMT e FV. STO + número soma ao registrador (também − × ÷).</td></tr>
+<tr><td>ENTER, x⇄y, R↓, CLx, g ENTER</td><td>Empurra X na pilha, troca X e Y, rola a pilha, limpa X e traz o último X (LSTx).</td></tr>
+<tr><td>f x⇄y, f CLx, f SST</td><td>Limpam as variáveis financeiras (FIN), todos os registradores (REG) e as somas estatísticas (Σ).</td></tr>
+</tbody></table></div>
+
+<h2>Atalhos do teclado do computador</h2>
+<ul class="fin-shortcuts">
+<li><kbd>0–9</kbd> dígitos e vírgula ou ponto decimal</li>
+<li><kbd>Enter</kbd> ENTER</li>
+<li><kbd>+ − * /</kbd> operações</li>
+<li><kbd>n</kbd><kbd>i</kbd> n e i</li>
+<li><kbd>v</kbd> PV (valor presente)</li>
+<li><kbd>p</kbd> PMT (prestação)</li>
+<li><kbd>F</kbd> FV (Shift + F)</li>
+<li><kbd>c</kbd> CHS (trocar sinal)</li>
+<li><kbd>f</kbd><kbd>g</kbd> teclas f e g</li>
+<li><kbd>s</kbd><kbd>r</kbd> STO e RCL</li>
+<li><kbd>x</kbd> trocar x e y</li>
+<li><kbd>d</kbd> R↓ (rolar)</li>
+<li><kbd>Backspace</kbd> apaga o último dígito</li>
+<li><kbd>Delete</kbd> CLx (limpar X)</li>
+</ul>
+
+<h2>Como as contas são feitas</h2>
+<p>As cinco variáveis obedecem à equação do fluxo de caixa com juros compostos: <strong>PV + PMT × (1 + i × b) × [1 − (1 + i)<sup>−n</sup>] ÷ i + FV × (1 + i)<sup>−n</sup> = 0</strong>, em que b vale 0 no modo END e 1 no modo BEG. Quando i é zero, a equação vira PV + PMT × n + FV = 0. PV, PMT e FV saem por fórmula direta, n por logaritmo (arredondado para cima) e a taxa i é encontrada numericamente, procurando a raiz mais próxima de zero. A TIR resolve da mesma forma o valor presente líquido igual a zero. Na amortização, os juros de cada período são arredondados ao número de casas do visor, como num extrato bancário. Nas datas, o número de dias reais usa o calendário gregoriano e o cálculo 30/360 segue a regra americana de fim de mês.</p>
+
+<h2>Perguntas frequentes</h2>
+<div class="ferias-faq">
+<details><summary>O que significa RPN e por que tenho que apertar ENTER?</summary><p>RPN é a notação polonesa reversa: você digita os números primeiro e depois a operação. Para 3 + 4, a sequência é 3, ENTER, 4, +. O ENTER separa um número do seguinte e coloca o primeiro na pilha. Para 5 × (3 + 4) basta 3 ENTER 4 + 5 ×, sem parênteses.</p></details>
+<details><summary>Por que o PMT aparece negativo?</summary><p>A calculadora segue a convenção de fluxo de caixa: dinheiro que entra é positivo e dinheiro que sai é negativo. Num financiamento você recebe o valor (PV positivo) e paga as prestações (PMT negativo). Num investimento, você aplica (PV negativo) e resgata no fim (FV positivo). Se o sinal não bater, o resultado sai com o sinal trocado ou aparece Error 5.</p></details>
+<details><summary>O que é o Error 5?</summary><p>Significa que os valores informados não têm solução para a conta pedida, por exemplo calcular n quando a prestação nunca quita a dívida, ou calcular i com valores todos do mesmo sinal. Revise os sinais e os números. Qualquer tecla apaga o erro.</p></details>
+<details><summary>A taxa i deve ser mensal ou anual?</summary><p>A taxa precisa estar no mesmo período de n. Se n está em meses, i é a taxa mensal. Para transformar uma taxa anual em mensal simples, digite o valor e use g i (12÷), que divide por 12 e guarda em i. Para financiamentos com taxa efetiva anual, converta antes com (1 + taxa)^(1/12) − 1, usando yˣ.</p></details>
+<details><summary>Para que servem BEG e END?</summary><p>END (padrão) considera as prestações no fim de cada período, como na maioria dos financiamentos. BEG considera no começo do período, como em aluguéis e planos de consórcio com pagamento antecipado. O indicador BEG acende no visor quando está ativo.</p></details>
+<details><summary>O cálculo de n arredonda?</summary><p>Sim. Quando n não é inteiro, a calculadora arredonda para cima, porque o último pagamento parcial ainda precisa existir. Por isso 1000 CHS PV, 2000 FV, 1 i, n resulta em 70 meses, e não em 69,66.</p></details>
+<details><summary>Posso usar o teclado do computador?</summary><p>Sim. Números, + − × ÷, Enter e a vírgula funcionam direto. As letras n, i, v (PV), p (PMT), F maiúsculo (FV), c (CHS), s (STO), r (RCL), x (troca x e y), d (R↓), f e g também têm atalho. Backspace apaga o último dígito digitado e Delete limpa o visor.</p></details>
+<details><summary>Quais funções ainda não existem?</summary><p>Programação (R/S, SST, GTO, PRGM, P/R, PSE, BST, testes x≤y e x=0), títulos de renda fixa (PRICE e YTM), MEM e a entrada em notação científica (EEX). Essas teclas aparecem no desenho, mas avisam que não estão disponíveis. Tudo que é de matemática financeira, fluxo de caixa, depreciação, datas e estatística está implementado.</p></details>
+<details><summary>Os resultados batem com os de um banco?</summary><p>A conta de juros compostos é exata, mas bancos adicionam tarifas, seguros, IOF e arredondam prestações de formas próprias. Use a calculadora para conferir a taxa e o valor da prestação, não como substituta do contrato. O Custo Efetivo Total (CET) do contrato é o número que vale.</p></details>
+<details><summary>Meus dados são enviados para algum servidor?</summary><p>Não. Todo o cálculo acontece no seu navegador e nada é gravado ou enviado.</p></details>
+</div>
+
+<h2>Sobre o desenho e a marca</h2>
+<p>O teclado e o visor desta página foram desenhados do zero em HTML, CSS e SVG, no estilo das calculadoras financeiras clássicas de bolso. A página não usa fotos, logotipos ou marcas de nenhum fabricante, e o nome &ldquo;12C&rdquo; aparece só para indicar a disposição das teclas e o estilo de uso (RPN). Qualquer marca citada pertence aos seus donos.</p>
+</article>
+
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/calc-financeira.js?v=1" defer></script>
+<script src="/calc-financeira-ui.js?v=1" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>
