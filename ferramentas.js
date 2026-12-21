@@ -1495,6 +1495,194 @@
     bind('iss-form', calcIss);
   }
 
+  // ---------- Simulador de financiamento (Price e SAC) e juros compostos ----------
+  // Tudo é calculado no navegador. Sem TR, inflação, IOF ou seguros obrigatórios além do que o usuário informar.
+  const taxaMensal = (valor, tipo) => {
+    if (tipo === 'ano') return Math.pow(1 + valor / 100, 1 / 12) - 1; // taxa efetiva anual convertida
+    if (tipo === 'ano-nominal') return valor / 100 / 12; // taxa nominal anual dividida por 12
+    return valor / 100;
+  };
+
+  const calcFinanciamento = ({ valor, meses, taxa, sistema, custoMensal = 0 }) => {
+    // O saldo corre sem arredondar e só a exibição arredonda, para a última parcela não acumular diferença.
+    const rows = [];
+    let saldo = valor;
+    const parcelaPrice = taxa === 0 ? valor / meses : valor * taxa / (1 - Math.pow(1 + taxa, -meses));
+    let totalPrestacoes = 0;
+    for (let n = 1; n <= meses; n += 1) {
+      const juros = saldo * taxa;
+      let amort = sistema === 'sac' ? valor / meses : parcelaPrice - juros;
+      if (n === meses) amort = saldo; // a última parcela zera o saldo
+      saldo = n === meses ? 0 : saldo - amort;
+      const prestacao = round2(amort + juros);
+      totalPrestacoes = round2(totalPrestacoes + prestacao);
+      rows.push({ n, prestacao, juros: round2(juros), amort: round2(amort), custo: custoMensal, parcela: round2(prestacao + custoMensal), saldo: round2(saldo) });
+    }
+    return {
+      rows, totalJuros: round2(totalPrestacoes - valor), totalPago: round2(totalPrestacoes + custoMensal * meses),
+      totalCustos: round2(custoMensal * meses), primeira: rows[0].parcela, ultima: rows[rows.length - 1].parcela,
+    };
+  };
+
+  const calcJurosCompostos = ({ inicial, aporte, taxa, meses, inicioDoMes = false }) => {
+    const rows = [];
+    let montante = inicial;
+    let investido = inicial;
+    for (let n = 1; n <= meses; n += 1) {
+      if (inicioDoMes) montante += aporte;
+      const juros = montante * taxa;
+      montante += juros;
+      if (!inicioDoMes) montante += aporte;
+      investido += aporte;
+      rows.push({ n, juros: round2(juros), aporte, investido: round2(investido), montante: round2(montante) });
+    }
+    const final = round2(montante);
+    return { rows, montante: final, investido: round2(investido), juros: round2(final - investido) };
+  };
+
+  // CSV para Excel em português: separador ";", decimal com vírgula e BOM UTF-8.
+  const csvNumero = (n) => n.toFixed(2).replace('.', ',');
+  const baixarCsv = (nome, cabecalho, linhas) => {
+    const texto = [cabecalho, ...linhas].map((l) => l.join(';')).join('\r\n');
+    const blob = new Blob(['\ufeff', texto], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nome;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  function setupFinanciamento() {
+    const form = $('#fin-form');
+    const formJuros = $('#jc-form');
+    if (!form || !formJuros) return;
+    const num = (id, vazio = 0) => { const raw = $(`#${id}`).value.trim(); return raw ? parseAmount(raw) : vazio; };
+    const pctBr = (n) => `${(n * 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`;
+    ['fin-valor', 'fin-entrada', 'fin-custo', 'jc-inicial', 'jc-aporte'].forEach((id) => $(`#${id}`).addEventListener('blur', (e) => {
+      const n = parseAmount(e.target.value);
+      if (e.target.value.trim() && Number.isFinite(n) && n >= 0) e.target.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }));
+
+    const tabela = (container, colunas, linhas) => {
+      container.replaceChildren();
+      const wrap = el('div', 'fin-table-wrap');
+      const table = el('table', 'fin-table');
+      const thead = el('thead');
+      const tr = el('tr');
+      colunas.forEach((c) => tr.append(el('th', '', c)));
+      thead.append(tr);
+      const tbody = el('tbody');
+      linhas.forEach((l) => {
+        const row = el('tr');
+        l.forEach((c) => row.append(el('td', '', c)));
+        tbody.append(row);
+      });
+      table.append(thead, tbody);
+      wrap.append(table);
+      container.append(wrap);
+    };
+
+    let ultimoFin = null;
+    const renderFin = () => {
+      const out = $('#fin-result');
+      out.innerHTML = '';
+      $('#fin-tabela').replaceChildren();
+      $('#fin-csv').hidden = true;
+      ultimoFin = null;
+      const valorBem = num('fin-valor', NaN);
+      const entrada = num('fin-entrada');
+      const meses = parseInt($('#fin-meses').value, 10);
+      const taxaDigitada = num('fin-taxa', NaN);
+      const custo = num('fin-custo');
+      const sistema = $('#fin-sistema').value;
+      if (!$('#fin-valor').value.trim() || !$('#fin-taxa').value.trim() || !meses) { setTaxStatus('fin-status', 'Informe o valor, o prazo e a taxa de juros para simular.'); return; }
+      if (![valorBem, entrada, taxaDigitada, custo].every(Number.isFinite) || valorBem <= 0 || entrada < 0 || taxaDigitada < 0 || custo < 0) { setTaxStatus('fin-status', 'Confira os valores: use números em reais, como 250.000,00, e taxa como 1,05.', 'error'); return; }
+      if (entrada >= valorBem) { setTaxStatus('fin-status', 'A entrada precisa ser menor que o valor do bem.', 'error'); return; }
+      if (meses < 1 || meses > 480) { setTaxStatus('fin-status', 'O prazo deve ficar entre 1 e 480 meses.', 'error'); return; }
+      if (taxaDigitada > 100) { setTaxStatus('fin-status', 'A taxa informada parece alta demais. Confira se o período (mês ou ano) está certo.', 'error'); return; }
+      setTaxStatus('fin-status', '');
+      const taxa = taxaMensal(taxaDigitada, $('#fin-taxa-tipo').value);
+      const financiado = round2(valorBem - entrada);
+      const r = calcFinanciamento({ valor: financiado, meses, taxa, sistema, custoMensal: custo });
+      const outro = calcFinanciamento({ valor: financiado, meses, taxa, sistema: sistema === 'sac' ? 'price' : 'sac', custoMensal: custo });
+      const nome = (x) => (x === 'sac' ? 'SAC' : 'Price');
+      const rows = [
+        ['Valor financiado', money(financiado)],
+        ['Taxa mensal equivalente', pctBr(taxa)],
+        [sistema === 'sac' ? 'Primeira parcela (a maior)' : 'Parcela fixa', money(r.primeira), true],
+      ];
+      if (sistema === 'sac') rows.push(['Última parcela (a menor)', money(r.ultima)]);
+      rows.push(['Total de juros', money(r.totalJuros), true]);
+      if (custo > 0) rows.push(['Tarifas e seguros somados', money(r.totalCustos)]);
+      rows.push(['Total pago ao fim do prazo', money(r.totalPago), true]);
+      rows.push([`Comparação: ${nome(sistema === 'sac' ? 'price' : 'sac')}`, `juros ${money(outro.totalJuros)} · parcela ${money(outro.primeira)}${sistema === 'price' ? ' a ' + money(outro.ultima) : ''}`]);
+      renderResult('fin-result', money(r.primeira), sistema === 'sac' ? 'Primeira parcela (SAC)' : 'Parcela mensal (Price)', rows,
+        `Diferença de juros entre SAC e Price: ${money(Math.abs(outro.totalJuros - r.totalJuros))}. ${sistema === 'sac' ? 'O SAC paga menos juros, mas começa com parcela maior.' : 'A Price tem parcela inicial menor, mas paga mais juros no total.'}`);
+      tabela($('#fin-tabela'), ['Parcela', 'Prestação', 'Juros', 'Amortização', ...(custo > 0 ? ['Tarifas'] : []), 'Saldo devedor'],
+        r.rows.map((l) => [String(l.n), money(l.prestacao), money(l.juros), money(l.amort), ...(custo > 0 ? [money(l.custo)] : []), money(l.saldo)]));
+      ultimoFin = { r, sistema, custo };
+      $('#fin-csv').hidden = false;
+    };
+
+    $('#fin-csv').addEventListener('click', () => {
+      if (!ultimoFin) return;
+      const { r, sistema, custo } = ultimoFin;
+      baixarCsv(`financiamento-${sistema}.csv`, ['Parcela', 'Prestacao', 'Juros', 'Amortizacao', 'Tarifas e seguros', 'Valor da parcela', 'Saldo devedor'],
+        r.rows.map((l) => [l.n, csvNumero(l.prestacao), csvNumero(l.juros), csvNumero(l.amort), csvNumero(custo), csvNumero(l.parcela), csvNumero(l.saldo)]));
+    });
+
+    let ultimoJc = null;
+    const renderJc = () => {
+      const out = $('#jc-result');
+      out.innerHTML = '';
+      $('#jc-tabela').replaceChildren();
+      $('#jc-csv').hidden = true;
+      ultimoJc = null;
+      const inicial = num('jc-inicial');
+      const aporte = num('jc-aporte');
+      const taxaDigitada = num('jc-taxa', NaN);
+      const periodo = num('jc-periodo', NaN);
+      if (!$('#jc-taxa').value.trim() || !$('#jc-periodo').value.trim()) { setTaxStatus('jc-status', 'Informe a taxa de juros e o período para simular.'); return; }
+      if (![inicial, aporte, taxaDigitada, periodo].every(Number.isFinite) || inicial < 0 || aporte < 0 || taxaDigitada < 0 || periodo <= 0) { setTaxStatus('jc-status', 'Confira os valores: use números positivos, como 10.000,00.', 'error'); return; }
+      if (inicial === 0 && aporte === 0) { setTaxStatus('jc-status', 'Informe o valor inicial ou o aporte mensal.'); return; }
+      const meses = Math.round($('#jc-periodo-tipo').value === 'anos' ? periodo * 12 : periodo);
+      if (meses < 1 || meses > 600) { setTaxStatus('jc-status', 'O período deve ficar entre 1 mês e 50 anos.', 'error'); return; }
+      if (taxaDigitada > 100) { setTaxStatus('jc-status', 'A taxa informada parece alta demais. Confira se o período (mês ou ano) está certo.', 'error'); return; }
+      setTaxStatus('jc-status', '');
+      const taxa = taxaMensal(taxaDigitada, $('#jc-taxa-tipo').value);
+      const inicioDoMes = $('#jc-inicio').checked;
+      const r = calcJurosCompostos({ inicial, aporte, taxa, meses, inicioDoMes });
+      renderResult('jc-result', money(r.montante), 'Valor acumulado ao fim do período', [
+        ['Total investido (inicial + aportes)', money(r.investido)],
+        ['Juros ganhos', money(r.juros), true],
+        ['Taxa mensal equivalente', pctBr(taxa)],
+        ['Período', `${meses} meses`],
+        ['Juros sobre o total investido', `${r.investido > 0 ? ((r.juros / r.investido) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '0'}%`],
+      ], 'Valor bruto, antes de imposto de renda, taxas e inflação.');
+      tabela($('#jc-tabela'), ['Mês', 'Juros do mês', 'Aporte', 'Total investido', 'Acumulado'],
+        r.rows.map((l) => [String(l.n), money(l.juros), money(l.aporte), money(l.investido), money(l.montante)]));
+      ultimoJc = r;
+      $('#jc-csv').hidden = false;
+    };
+    $('#jc-csv').addEventListener('click', () => {
+      if (!ultimoJc) return;
+      baixarCsv('juros-compostos.csv', ['Mes', 'Juros do mes', 'Aporte', 'Total investido', 'Acumulado'],
+        ultimoJc.rows.map((l) => [l.n, csvNumero(l.juros), csvNumero(l.aporte), csvNumero(l.investido), csvNumero(l.montante)]));
+    });
+
+    [[form, renderFin], [formJuros, renderJc]].forEach(([f, fn]) => {
+      f.addEventListener('input', fn);
+      f.addEventListener('change', fn);
+      f.addEventListener('submit', (e) => { e.preventDefault(); fn(); });
+      f.addEventListener('reset', () => setTimeout(fn, 0));
+    });
+    renderFin();
+    renderJc();
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
@@ -1503,4 +1691,5 @@
   if (tool === 'cnpj') setupCnpj();
   if (tool === 'ferias') setupFerias();
   if (tool === 'taxes') setupTaxes();
+  if (tool === 'financiamento') setupFinanciamento();
 })();
