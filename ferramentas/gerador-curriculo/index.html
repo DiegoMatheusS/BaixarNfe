@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Gerador de currículo grátis em PDF: escolha entre 6 modelos (ATS, clássico, moderno, com foto, primeiro emprego), edite com prévia ao vivo e baixe em A4 com texto selecionável. Sem cadastro." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/gerador-curriculo/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Gerador de Currículo em PDF Grátis, com Modelos | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=324" />
+<link rel="stylesheet" href="/curriculo.css?v=326" />
+</head>
+<body data-tool="curriculo">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+  
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Gerador de currículo</span></nav><section class="tools-hero"><span class="tools-kicker">GERADOR DE CURRÍCULO</span><h1>Monte seu currículo e baixe em PDF, grátis e sem cadastro.</h1><p>Escolha um modelo, preencha os campos e veja o currículo ao vivo em formato A4. O PDF sai com texto selecionável e o que você digita fica só no seu navegador.</p></section></div></section><div class="tools-shell tools-body">
+<section class="tool-workspace cvb-workspace" aria-label="Editor de currículo">
+<div class="cvb-top">
+<button class="tool-primary" id="cv-pdf" type="button">Baixar PDF</button>
+<label class="tool-secondary" for="cv-import">Importar JSON<input id="cv-import" type="file" accept="application/json,.json" /></label>
+<button class="tool-secondary" id="cv-export" type="button">Exportar JSON</button>
+<button class="tool-secondary" id="cv-sample" type="button">Carregar exemplo</button>
+<button class="tool-secondary" id="cv-clear" type="button">Começar do zero</button>
+<p class="cvb-saved" id="cv-saved">O rascunho é salvo automaticamente neste navegador.</p>
+</div>
+<p id="tool-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="cvb-layout" data-view="edit">
+<div class="cvb-switch" role="group" aria-label="Alternar entre editar e visualizar"><button type="button" class="is-on" data-view="edit">Editar</button><button type="button" data-view="preview">Prévia</button></div>
+<div class="cvb-form">
+<h3>1. Modelo e aparência</h3>
+<div class="cvb-tpls" id="cv-tpls"></div>
+<p class="cvb-note" id="cv-ats-note" hidden>O modelo ATS usa uma coluna, só preto e nenhuma imagem, o formato que os sistemas de triagem leem melhor.</p>
+<p class="cvb-note" id="cv-photo-note">Este modelo não mostra foto. Para usar foto, escolha Moderno, Com foto ou Primeiro emprego.</p>
+<div class="cvb-colors"><span>Cor de destaque</span><span id="cv-colors" style="display:contents"></span><input id="cv-color" type="color" aria-label="Escolher outra cor" /></div>
+<div class="cvb-look"><label class="tool-field"><span>Fonte</span><select id="cv-font"></select></label><label class="tool-field"><span>Tamanho do texto</span><select id="cv-size"><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select></label></div>
+<h3>2. Dados pessoais</h3>
+<div class="tool-form-grid">
+<label class="tool-field full"><span>Nome completo</span><input id="cv-name" type="text" data-p="name" maxlength="120" autocomplete="name" placeholder="Seu nome" /></label>
+<label class="tool-field full"><span>Cargo ou área desejada</span><input type="text" data-p="role" maxlength="120" placeholder="Ex.: Analista administrativo" /></label>
+<label class="tool-field"><span>E-mail</span><input type="text" data-p="email" inputmode="email" autocomplete="email" placeholder="nome@email.com.br" /></label>
+<label class="tool-field"><span>Telefone / WhatsApp</span><input type="text" data-p="phone" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" /></label>
+<label class="tool-field"><span>Cidade e estado</span><input type="text" data-p="city" autocomplete="address-level2" placeholder="São Paulo, SP" /></label>
+<label class="tool-field"><span>LinkedIn</span><input type="text" data-p="linkedin" placeholder="linkedin.com/in/seu-perfil" /></label>
+<label class="tool-field"><span>Site ou portfólio</span><input type="text" data-p="site" placeholder="Opcional" /></label>
+<label class="tool-field"><span>Outra informação</span><input type="text" data-p="extra" placeholder="Ex.: CNH B, disponibilidade para viagens" /></label>
+</div>
+<div class="cvb-photo-row"><label class="tool-secondary" for="cv-photo" style="cursor:pointer">Escolher foto (opcional)<input id="cv-photo" type="file" accept="image/jpeg,image/png,image/webp" style="height:1px;opacity:0;position:absolute;width:1px" /></label><span id="cv-photo-preview"></span><button class="cvb-mini cvb-del" id="cv-photo-remove" type="button" hidden>Remover foto</button></div>
+<p class="tool-hint">A foto é recortada em quadrado e fica só neste navegador. Não coloque CPF, RG, estado civil nem data de nascimento: o campo nem existe de propósito.</p>
+<h3>3. Seções <small>(use ↑ ↓ para mudar a ordem; desmarque "Mostrar" para esconder)</small></h3>
+<div id="cv-sections"></div>
+<div class="cvb-addsec"><label class="tool-field"><span>Adicionar seção</span><select id="cv-add-type"></select></label><button class="tool-secondary" id="cv-add" type="button">+ Adicionar</button></div>
+<div class="tool-actions"><button class="tool-primary" id="cv-pdf2" type="button">Baixar PDF</button></div>
+</div>
+<div class="cvb-preview-col"><div class="cvb-sticky"><div class="cvb-pages-line"><span>Prévia ao vivo, formato A4</span><span id="cv-pages"></span></div><div class="cvb-stage" id="cv-stage"><div class="cvb-sheet" id="cv-preview"></div></div><p class="cvb-hint">As linhas vermelhas indicam onde a página costuma terminar; a quebra final pode variar um pouco. Para baixar, clique em "Baixar PDF" e, na janela de impressão, escolha "Salvar como PDF". Se aparecerem, desmarque "Cabeçalhos e rodapés" e marque "Elementos gráficos de segundo plano".</p></div></div>
+</div>
+</section>
+<section class="tool-info"><article><h3>Tudo no seu navegador</h3><p>Nome, telefone, experiências e foto não são enviados a nenhum servidor. O rascunho fica no armazenamento do próprio navegador.</p></article><article><h3>PDF com texto de verdade</h3><p>O PDF não é uma imagem: o texto pode ser selecionado, copiado e lido por sistemas de triagem (ATS), com acentos corretos.</p></article><article><h3>Vários modelos</h3><p>Seis modelos, cores e fontes diferentes. Troque de modelo a qualquer momento sem perder o que você digitou.</p></article></section>
+<section class="tool-guide"><div><h2>Como usar</h2><ol><li>Escolha um modelo e uma cor de destaque. Na dúvida, comece pelo Clássico ou pelo ATS.</li><li>Preencha os dados pessoais e as seções. Em cada experiência, escreva uma linha por atividade e comece com "-" para virar marcador.</li><li>Reordene seções com as setas, esconda o que não precisa e adicione seções como Projetos ou Voluntariado.</li><li>Confira a prévia ao lado, ajuste o tamanho do texto até caber nas páginas que você quer e clique em "Baixar PDF".</li><li>Use "Exportar JSON" para guardar uma cópia e "Importar JSON" para continuar em outro computador.</li></ol></div><div><h2>Perguntas frequentes</h2><div class="faq-list"><details><summary>O gerador é gratuito? Tem marca d'água?</summary><p>É gratuito, não pede cadastro e o PDF sai sem marca d'água nem propaganda dentro do arquivo.</p></details><details><summary>Meus dados ficam salvos em algum servidor?</summary><p>Não. Tudo é montado no seu navegador. O rascunho é guardado no armazenamento local do navegador e some se você limpar os dados do site. Por isso existe o botão "Exportar JSON".</p></details><details><summary>Por que o PDF abre uma janela de impressão?</summary><p>É a forma de gerar um PDF com texto selecionável, tipografia correta e quebra de página certa direto pelo navegador. Escolha "Salvar como PDF" como impressora. No celular, use "Compartilhar" ou "Imprimir" e depois salve como PDF.</p></details><details><summary>A fonte ficou diferente da que escolhi.</summary><p>As fontes vêm do seu sistema (Arial, Calibri, Georgia, Times). Se uma não existir no aparelho, o navegador usa uma parecida. O PDF fica com a fonte que você viu na prévia.</p></details><details><summary>Posso colocar foto?</summary><p>É opcional. Os modelos Moderno, Com foto e Primeiro emprego aceitam foto; ATS, Clássico e Minimalista não mostram. Veja mais abaixo quando vale a pena usar.</p></details><details><summary>O currículo ficou com duas páginas. Tem problema?</summary><p>Para quem tem poucos anos de experiência, o ideal é uma página. Com muita experiência relevante, duas páginas são normais. Reduza o tamanho do texto ou resuma atividades antigas antes de cortar o que é recente.</p></details></div></div></section>
+<article class="cvb-article"><h2>Como montar um bom currículo no Brasil</h2>
+<p>O recrutador costuma passar menos de um minuto na primeira leitura. Um currículo bom é fácil de varrer com os olhos, honesto e feito para a vaga. Siga esta ordem:</p>
+<ol><li><b>Cabeçalho:</b> nome completo, cargo ou área desejada, telefone com DDD (de preferência com WhatsApp), e-mail profissional e cidade. O LinkedIn entra se estiver atualizado.</li><li><b>Objetivo ou resumo:</b> duas a quatro linhas dizendo quem você é, há quanto tempo atua e o que procura. Adapte para cada vaga.</li><li><b>Experiência profissional:</b> da mais recente para a mais antiga. Informe cargo, empresa, cidade e período (mês e ano). Descreva o que fez e, sempre que possível, o resultado.</li><li><b>Formação acadêmica:</b> curso, instituição e ano de conclusão (ou "cursando"). Quem tem graduação não precisa listar o ensino fundamental.</li><li><b>Cursos e certificações:</b> só os ligados à vaga, com instituição, ano e carga horária.</li><li><b>Idiomas e habilidades:</b> informe o nível real. Ferramentas que você domina (Excel, ERP, Photoshop) valem mais do que "bom relacionamento".</li></ol>
+<h3>Escreva resultados, não só tarefas</h3>
+<div class="cvb-compare"><div class="no"><b>Fraco</b><p>"Responsável pelo financeiro da empresa."</p></div><div class="ok"><b>Melhor</b><p>"Conciliação bancária diária e contas a pagar e a receber (450 lançamentos por mês); reduzi em 30% os erros de conferência."</p></div></div>
+<div class="cvb-compare"><div class="no"><b>Fraco</b><p>"Atendimento ao cliente."</p></div><div class="ok"><b>Melhor</b><p>"Atendi em média 60 clientes por dia por telefone e chat, com nota de satisfação de 4,8 de 5."</p></div></div>
+<p>Comece cada item com um verbo no passado ou no infinitivo (organizei, implantei, controlei, atendi) e use números reais quando existirem. Nunca invente cargo, formação ou resultado: tudo pode ser verificado em uma entrevista.</p>
+<h3>Tamanho e aparência</h3>
+<ul><li>Uma página para quem está começando ou tem até uns 10 anos de carreira; duas no máximo para trajetórias longas.</li><li>Fonte legível entre 10 e 12 pontos, margens confortáveis e poucas cores.</li><li>Envie em PDF, para a formatação não mudar. Nomeie o arquivo como "Curriculo - Seu Nome".</li><li>Releia com atenção: erro de português e e-mail mal escrito eliminam candidatos.</li></ul>
+</article>
+<article class="cvb-article"><h2>O que não colocar no currículo</h2>
+<table class="cvb-table"><thead><tr><th>Item</th><th>Por que evitar</th></tr></thead><tbody>
+<tr><td>CPF e RG</td><td>Não ajudam na triagem e expõem seus dados (golpes e vazamentos). A empresa pede os documentos na admissão, não na candidatura.</td></tr>
+<tr><td>Endereço completo</td><td>Cidade e estado bastam. Se o bairro importa para a vaga, cite só o bairro.</td></tr>
+<tr><td>Estado civil, filhos, religião, data de nascimento</td><td>Não medem sua capacidade de trabalho e podem abrir espaço para discriminação, que a legislação brasileira proíbe na seleção (Lei 9.029/1995). Só informe idade se o anúncio exigir.</td></tr>
+<tr><td>Pretensão salarial</td><td>Deixe para a entrevista ou para o campo próprio do formulário, se a vaga pedir.</td></tr>
+<tr><td>Fotos de lazer, selfies e e-mails informais</td><td>Passam imagem pouco profissional. Use um e-mail com seu nome.</td></tr>
+<tr><td>"Referências à disposição"</td><td>Ocupa espaço sem agregar. Tenha os contatos prontos caso peçam.</td></tr>
+<tr><td>Empregos muito antigos e sem relação</td><td>Resuma em uma linha ou omita. O espaço é melhor usado com o que é relevante para a vaga.</td></tr>
+</tbody></table>
+<h3>Foto: vale a pena?</h3>
+<p>No Brasil a foto não é obrigatória e muitas empresas pedem currículo sem ela, justamente para a seleção focar nas qualificações. Sistemas de triagem também não leem imagens. Use foto se a vaga ou a cultura da empresa costuma valorizar (atendimento, vendas, algumas áreas de moda e eventos) ou se o anúncio pedir. Quando usar, prefira foto recente, de rosto, com fundo neutro e roupa adequada à área. Na dúvida, escolha um modelo sem foto.</p>
+</article>
+<article class="cvb-article"><h2>Dicas para passar pelo ATS</h2>
+<p>ATS (Applicant Tracking System) é o software que muitas empresas usam para receber, organizar e filtrar currículos. Ele lê o texto do arquivo e tenta separar nome, contatos, experiências e formação. Para não se perder:</p>
+<ul><li><b>Use um modelo de uma coluna.</b> Barras laterais e tabelas às vezes embaralham a ordem de leitura. O modelo ATS desta página foi pensado para isso.</li><li><b>Mantenha títulos tradicionais</b> como "Experiência profissional" e "Formação acadêmica", que o sistema reconhece.</li><li><b>Evite texto dentro de imagens, ícones no lugar de palavras e gráficos de barras de habilidades.</b> Escreva "Excel avançado", não cinco bolinhas.</li><li><b>Use as palavras da vaga.</b> Se o anúncio pede "conciliação bancária" e você faz isso, escreva com essas palavras, sem exagero.</li><li><b>Datas no mesmo padrão</b> (mar/2022 – atual) e cargos escritos por extenso.</li><li><b>Envie PDF com texto selecionável.</b> Por isso este gerador não salva o currículo como imagem: abra o PDF e tente selecionar um trecho para conferir.</li></ul>
+</article>
+<article class="cvb-article"><h2>Qual modelo escolher</h2>
+<table class="cvb-table"><thead><tr><th>Modelo</th><th>Indicado para</th></tr></thead><tbody>
+<tr><td>ATS, uma coluna</td><td>Candidaturas por portais e grandes empresas, vagas administrativas, técnicas e corporativas.</td></tr>
+<tr><td>Clássico</td><td>Áreas tradicionais como direito, finanças, contabilidade e serviço público.</td></tr>
+<tr><td>Moderno, barra lateral</td><td>Tecnologia, marketing, design e comunicação, quando o recrutador vai ler o arquivo direto.</td></tr>
+<tr><td>Minimalista</td><td>Quem quer um visual limpo e leve, com bastante espaço em branco.</td></tr>
+<tr><td>Com foto</td><td>Vagas em que a foto é esperada ou pedida, como atendimento e vendas.</td></tr>
+<tr><td>Primeiro emprego</td><td>Jovem aprendiz, estágio e quem ainda tem pouca experiência: destaque para o objetivo, a formação, os cursos e as habilidades.</td></tr>
+</tbody></table>
+<h3>Primeiro emprego: o que colocar sem experiência</h3>
+<ul><li>Um objetivo claro: "Busco vaga de jovem aprendiz na área administrativa para aplicar o que aprendi em informática e organização."</li><li>Formação em destaque: escola atual, série ou curso, e cursos livres ou técnicos.</li><li>Experiências informais que mostram responsabilidade: trabalho voluntário, projetos escolares, ajuda em negócio da família, monitoria, atividades em igreja ou associação.</li><li>Habilidades que você realmente tem: pacote Office, digitação, atendimento, trabalho em equipe.</li></ul>
+</article>
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<div id="cv-print-root" aria-hidden="true"></div>
+<script src="/curriculo.js?v=326" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>
