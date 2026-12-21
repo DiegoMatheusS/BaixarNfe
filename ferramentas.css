@@ -310,6 +310,52 @@
 .tool-guide .faq-list details p{font-size:14px;padding-bottom:16px}
 @media(max-width:800px){.tool-guide{grid-template-columns:1fr}}
 
+/* Pix e personalização do QR Code */
+.tools-hero-link{color:#fff;display:inline-block;font-weight:800;margin-left:6px;text-decoration:underline}
+.tool-form-grid>.full{grid-column:1/-1}
+.tool-form-grid>.tool-actions{margin-top:2px}
+.pix-workspace{margin-top:26px;scroll-margin-top:90px}
+.pix-workspace>.tools-kicker{display:block;margin-bottom:6px}
+.pix-workspace .tax-tabs{margin-top:18px}
+.pix-workspace [role=tabpanel]{margin-top:20px}
+#pix-recipient{margin-top:4px}
+#pix-recipient[hidden],#pix-code-wrap[hidden],.pix-months[hidden]{display:none}
+#pix-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;min-height:96px}
+#pix-actions[hidden],#pix-m-actions[hidden]{display:none}
+.qr-style-host{margin-top:16px}
+.qr-style{background:#f8fbf9;border:1.5px solid var(--tl-line);border-radius:12px;padding:0 14px}
+.qr-style summary{cursor:pointer;color:var(--tl-green-dark);font-size:15px;font-weight:800;padding:12px 0}
+.qr-style[open] summary{border-bottom:1px solid var(--tl-line);margin-bottom:14px}
+.qr-style-grid{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.qr-style input[type=color]{background:#fff;border:1.5px solid var(--tl-line);border-radius:10px;cursor:pointer;height:46px;padding:4px;width:100%}
+.qr-style input[type=file]{font-size:14px}
+.qr-style .tool-check,.qr-style .tool-field{margin-top:14px}
+.qr-style-grid .tool-field{margin-top:0}
+.qr-style-clear{margin:8px 0 0;min-height:38px;padding:6px 14px}
+.qr-style-note{border-radius:10px;margin:14px 0;padding:9px 12px}
+.qr-style-note.is-ok{background:var(--tl-mint);color:var(--tl-green-dark)}
+.qr-style-note.is-warn{background:#fff4d6;color:#6b5200}
+.qr-style-note.is-bad{background:#fde8e8;color:#a12a2a}
+.pix-months{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:20px;transition:opacity .2s}
+.pix-months.is-stale{opacity:.35}
+.pix-month{align-items:center;background:#fff;border:1.5px solid var(--tl-line);border-radius:12px;display:flex;flex-direction:column;gap:6px;padding:14px;text-align:center}
+.pix-month strong{font-size:15px}
+.pix-month span{color:var(--tl-soft);font-size:13px}
+.pix-month canvas{aspect-ratio:1/1;border:1px solid #d8e2dd;height:auto;width:100%}
+.pix-month-actions{display:grid;gap:8px;grid-template-columns:1fr auto;width:100%}
+.pix-month-actions .tool-secondary{font-size:13px;min-height:38px;padding:6px 10px}
+.pix-read-result{margin-top:18px}
+.pix-verdict{border-radius:12px;font-size:15px;font-weight:700;line-height:1.5;padding:12px 15px}
+.pix-verdict.is-ok{background:var(--tl-mint);border:1px solid #c5e6d5;color:var(--tl-green-dark)}
+.pix-verdict.is-warn{background:#fff4d6;border:1px solid #f0dea6;color:#6b5200}
+.pix-verdict.is-bad{background:#fde8e8;border:1px solid #f3c4c4;color:#a12a2a}
+.pix-read-list{display:grid;gap:4px 16px;grid-template-columns:minmax(120px,190px) 1fr;margin:16px 0 0}
+.pix-read-list dt{color:var(--tl-soft);font-size:14px;font-weight:700}
+.pix-read-list dd{font-size:15px;margin:0;overflow-wrap:anywhere}
+.pix-read-list dd.is-flag{color:#a12a2a;font-weight:700}
+.pix-tips{color:var(--tl-soft);font-size:14px;line-height:1.6;margin:16px 0 0;padding-left:20px}
+@media(max-width:800px){.qr-style-grid{grid-template-columns:1fr}.pix-read-list{grid-template-columns:1fr}.pix-read-list dd{margin-bottom:8px}}
+.qr-style-clear[hidden]{display:none}
 /* Simulador de financiamento: tabela de parcelas rolável */
 .fin-table-wrap{border:1px solid var(--tl-line);border-radius:12px;margin-top:14px;max-height:420px;overflow:auto}
 .fin-table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:520px;width:100%}
