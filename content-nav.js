@@ -27,6 +27,7 @@
     link.href = href;
     link.textContent = label;
     if (href === '/procurandodashboard/') link.classList.add('dashboard-nav-link');
+    if (href === '/') link.classList.add('danfe-nav-link');
     if (isCurrent(href)) link.setAttribute('aria-current', 'page');
     return link;
   }));
