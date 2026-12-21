@@ -24,3 +24,20 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+--- Conversor de imagens (JXL, AVIF, WebP, HEIC) ---
+
+vendor/jxl/ (jxl.wasm, jxl.js)
+libjxl 0.13.0 (JPEG XL), BSD 3-Clause, com libhwy (Apache-2.0), brotli (MIT) e Little-CMS (MIT),
+compilado para WebAssembly com Emscripten a partir de vendor/jxl/src/jxlwrap.c.
+Licenças: vendor/jxl/LICENSE-*.txt. Código-fonte: https://github.com/libjxl/libjxl
+
+vendor/avif/ e vendor/webp/
+@jsquash/avif 2.1.1 e @jsquash/webp 1.5.0 (libaom e libwebp compilados para WebAssembly), Apache-2.0.
+Licenças: vendor/avif/LICENSE-jsquash-avif.txt e vendor/webp/LICENSE-jsquash-webp.txt.
+
+vendor/heif/libheif-bundle.mjs
+libheif-js 1.23.7 (libheif e libde265 compilados para WebAssembly), LGPL-3.0, distribuído sem
+modificações como arquivo separado e carregado só quando o usuário envia um HEIC.
+Licença: vendor/heif/LICENSE-libheif.txt. Código-fonte: https://github.com/catdad-experiments/libheif-js

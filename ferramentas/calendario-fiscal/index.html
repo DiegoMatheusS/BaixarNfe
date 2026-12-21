@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Calendário de obrigações fiscais com prazos do mês: DAS, DAS-MEI, FGTS, eSocial, DCTFWeb, PIS/Cofins, IRPJ e mais. Datas ajustadas por feriados, filtro por regime e exportação para Google Agenda." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/calendario-fiscal/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Calendário de obrigações fiscais 2026 com prazos do mês | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=242" />
+<link rel="stylesheet" href="/ferramentas.css?v=324" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Quando vence o DAS do Simples Nacional?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No dia 20 do mês seguinte ao da competência. Se o dia 20 não for dia útil, o prazo passa para o primeiro dia útil seguinte. O DAS-MEI segue a mesma regra de vencimento."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O que acontece quando o vencimento cai em fim de semana ou feriado?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Depende do tributo. No Simples Nacional e no DAS-MEI o prazo é prorrogado para o próximo dia útil. Nos DARFs federais, como IRRF, INSS, PIS/Cofins e no FGTS, o prazo é antecipado para o dia útil anterior. Declarações como a DCTFWeb e a EFD-Contribuições já são definidas em dia útil. O calendário aplica a regra de cada obrigação e mostra de que dia a data foi movida."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O calendário atualiza sozinho?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "As datas sim: elas são calculadas a partir das regras de cada obrigação, então qualquer mês ou ano funciona sem manutenção, inclusive Carnaval, Sexta-feira Santa e Corpus Christi, que mudam de data todo ano. O que não é automático são mudanças de regra publicadas pelo governo e feriados municipais; por isso as regras são revisadas por nós e há um campo para você informar o seu feriado local."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "A DIRF ainda existe?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. A DIRF foi extinta e substituída pelos eventos de retenção do eSocial e pela EFD-Reinf, a partir dos fatos geradores de 2025."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O calendário vale para todas as empresas?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ele cobre as obrigações federais e trabalhistas mais comuns de cada regime. Obrigações estaduais e municipais, como EFD ICMS/IPI, DeSTDA, GIA e ISS, têm prazos que mudam de estado para estado e de cidade para cidade; confira na Secretaria da Fazenda ou na prefeitura."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como levo os prazos para o Google Agenda?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Escolha o regime, clique em baixar o mês ou os próximos 12 meses e importe o arquivo .ics no Google Agenda (Configurações, Importar e exportar), no Outlook ou no Apple Calendário. Cada prazo vira um evento de dia inteiro com a regra e a fonte na descrição, e dá para incluir um lembrete um dia antes."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-tool="calendar">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a class="danfe-nav-link" href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Calendário fiscal</span></nav><section class="tools-hero"><span class="tools-kicker">CALENDÁRIO FISCAL · REGRAS REVISADAS EM <span id="cal-revisao">21/12/2026</span></span><h1>Quais obrigações vencem neste mês?</h1><p>Veja os prazos de impostos, declarações e folha do mês por regime tributário, já ajustados por fim de semana e feriado. Qualquer mês é calculado na hora, no seu navegador, e você pode levar os prazos para o Google Agenda.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace"><h2>Prazos do mês</h2><p class="tool-intro">Escolha o seu regime para ver só o que se aplica. As datas são calculadas pelas regras de cada obrigação; confira sempre na fonte oficial antes de pagar.</p>
+<div class="tool-form-grid cal-filters">
+<label class="tool-field"><span>Regime tributário</span><select id="cal-perfil"><option value="todos">Todos os regimes</option><option value="mei">MEI</option><option value="simples">Simples Nacional</option><option value="presumido">Lucro Presumido</option><option value="real">Lucro Real</option></select></label>
+<label class="tool-field"><span>Tipo de obrigação</span><select id="cal-tipo"><option value="todos">Todos os tipos</option><option value="pagamento">Pagamento de tributo</option><option value="declaracao">Declaração / escrituração</option><option value="trabalhista">Folha e trabalhista</option></select></label>
+<label class="tool-field"><span>Estado (feriados estaduais)</span><select id="cal-uf"></select></label>
+<form id="cal-extra-form" class="tool-field" autocomplete="off"><span>Feriado municipal ou extra <small class="tool-counter">dd/mm</small></span><div class="cal-extra-row"><input id="cal-extra" type="text" inputmode="numeric" placeholder="Ex.: 25/01" maxlength="5" aria-label="Data do feriado no formato dd/mm" /><button class="tool-secondary" type="submit">Adicionar</button></div></form>
+</div>
+<div id="cal-extras" class="cal-chips" aria-live="polite"></div>
+
+<div class="cal-nav"><button class="tool-secondary" id="cal-prev" type="button" aria-label="Mês anterior">‹ Anterior</button><div class="cal-nav-mid"><h3 id="cal-titulo" aria-live="polite"></h3><div class="cal-selects"><select id="cal-mes" aria-label="Mês"></select><select id="cal-ano" aria-label="Ano"></select><button class="tool-secondary" id="cal-hoje" type="button">Hoje</button></div></div><button class="tool-secondary" id="cal-next" type="button" aria-label="Próximo mês">Próximo ›</button></div>
+<p id="cal-resumo" class="cal-resumo" aria-live="polite"></p>
+<div id="cal-grade" class="cal-grid" role="presentation"></div>
+<p id="cal-feriados" class="tool-hint cal-feriados"></p>
+<div id="cal-lista" class="cal-list"></div>
+
+<div class="cal-export"><div><h3>Levar para o Google Agenda</h3><p>Baixe um arquivo .ics com os prazos do filtro atual e importe no Google Agenda, Outlook ou Apple Calendário.</p></div><div class="cal-export-actions"><label class="cal-alarm"><input id="cal-alarme" type="checkbox" /><span>Lembrete 1 dia antes</span></label><button class="tool-primary" id="cal-ics-mes" type="button">Baixar este mês (.ics)</button><button class="tool-secondary" id="cal-ics-ano" type="button">Próximos 12 meses (.ics)</button></div></div>
+<p id="tool-status" class="tool-status" role="status" aria-live="polite"></p>
+<div class="tool-note"><strong>Isto é uma estimativa de apoio, não um parecer contábil.</strong> Os prazos seguem as regras gerais da Receita Federal, do Simples Nacional e do FGTS Digital, revisadas em <span id="cal-revisao-2">21/12/2026</span>. Prorrogações extraordinárias (calamidade, instabilidade de sistemas), feriados municipais e prazos estaduais podem mudar a data. Na dúvida, confirme na <a href="https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria" target="_blank" rel="noopener">Agenda Tributária da Receita Federal</a> ou com o seu contador.</div>
+</section>
+
+<section class="tool-info"><article><h3>Datas calculadas</h3><p>Cada prazo vem de uma regra (por exemplo, “dia 20 do mês seguinte”). Feriados móveis, como Carnaval e Corpus Christi, são calculados para qualquer ano.</p></article><article><h3>Por regime</h3><p>Filtre por MEI, Simples Nacional, Lucro Presumido ou Lucro Real e veja só as obrigações que se aplicam a você.</p></article><article><h3>Nada é enviado</h3><p>O cálculo acontece no seu navegador. Filtros e feriados extras ficam salvos só neste aparelho.</p></article></section>
+
+<article class="tool-article">
+<h2>Como o calendário calcula os prazos</h2>
+<p>As obrigações fiscais têm datas que se repetem todo mês ou todo ano. Em vez de guardar uma lista de datas que precisa ser digitada de novo a cada ano, esta ferramenta guarda a <strong>regra</strong> de cada obrigação e calcula a data de qualquer mês. Os passos são:</p>
+<ol>
+<li><strong>Data nominal.</strong> Aplica a regra: “dia 20 do mês seguinte”, “último dia útil do mês”, “10º dia útil do 2º mês seguinte” ou uma data fixa, como 31 de março.</li>
+<li><strong>Feriados.</strong> Calcula os feriados nacionais do ano, incluindo os móveis (a Páscoa define Carnaval, Sexta-feira Santa e Corpus Christi). Carnaval e Corpus Christi são pontos facultativos, mas os bancos não abrem, então contam como dia sem expediente. Você pode escolher o estado e acrescentar feriados municipais.</li>
+<li><strong>Ajuste do dia útil.</strong> Se a data nominal não for dia útil, o calendário <em>antecipa</em> para o dia útil anterior (DARFs federais, FGTS, eSocial, EFD-Reinf) ou <em>prorroga</em> para o seguinte (DAS e DAS-MEI). Quando uma data é movida, o prazo mostra de que dia saiu e por quê.</li>
+</ol>
+
+<h2>Obrigações incluídas e suas regras</h2>
+<div class="cal-table-wrap"><table class="ferias-table ferias-ref cal-rules"><thead><tr><th>Obrigação</th><th>Quem</th><th>Prazo</th><th>Fim de semana / feriado</th></tr></thead><tbody>
+<tr><td>DAS e PGDAS-D (Simples Nacional)</td><td>Simples</td><td>Dia 20 do mês seguinte</td><td>Prorroga</td></tr>
+<tr><td>DAS-MEI</td><td>MEI</td><td>Dia 20 do mês seguinte</td><td>Prorroga</td></tr>
+<tr><td>DASN-SIMEI</td><td>MEI</td><td>Até o último dia de maio</td><td>Data fixa</td></tr>
+<tr><td>DEFIS</td><td>Simples</td><td>31 de março</td><td>Data fixa</td></tr>
+<tr><td>DARF de PIS e Cofins</td><td>Presumido e Real</td><td>Dia 25 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>DARF de IRRF</td><td>Todos que retêm</td><td>Dia 20 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>DARF previdenciário (INSS)</td><td>Todos com empregados</td><td>Dia 20 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>FGTS (FGTS Digital)</td><td>Todos com empregados</td><td>Dia 20 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>eSocial (eventos periódicos)</td><td>Todos com empregados</td><td>Dia 15 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>EFD-Reinf</td><td>Simples, Presumido e Real</td><td>Dia 15 do mês seguinte</td><td>Antecipa</td></tr>
+<tr><td>DCTFWeb</td><td>Todos</td><td>Último dia útil do mês seguinte</td><td>Já é dia útil</td></tr>
+<tr><td>EFD-Contribuições</td><td>Presumido e Real</td><td>10º dia útil do 2º mês seguinte</td><td>Já é dia útil</td></tr>
+<tr><td>IRPJ e CSLL trimestrais</td><td>Presumido e Real</td><td>Último dia útil do mês seguinte ao trimestre (cota única ou 1ª cota); 2ª e 3ª cotas nos meses seguintes</td><td>Já é dia útil</td></tr>
+<tr><td>IRPJ e CSLL por estimativa e saldo anual</td><td>Real anual</td><td>Último dia útil do mês seguinte; saldo até o último dia útil de março</td><td>Já é dia útil</td></tr>
+<tr><td>ECD e ECF</td><td>Presumido e Real</td><td>Último dia útil de maio (ECD) e de julho (ECF)</td><td>Já é dia útil</td></tr>
+<tr><td>13º salário</td><td>Quem tem empregados</td><td>1ª parcela até 30/11; 2ª até 20/12</td><td>Antecipa</td></tr>
+</tbody></table></div>
+
+<h2>O que o calendário não calcula</h2>
+<ul>
+<li><strong>EFD ICMS/IPI, DeSTDA, GIA e demais declarações do ICMS:</strong> o prazo é definido por cada estado. Consulte a Secretaria da Fazenda do seu estado.</li>
+<li><strong>ISS e declarações municipais:</strong> variam por município.</li>
+<li><strong>Retenções PIS/Cofins/CSLL (código 5952):</strong> vencem no último dia útil da quinzena seguinte à do pagamento; não entram aqui.</li>
+<li><strong>DIRF:</strong> extinta e substituída por eSocial e EFD-Reinf a partir dos fatos geradores de 2025.</li>
+<li><strong>Prorrogações extraordinárias:</strong> quando o governo prorroga um prazo por calamidade ou problema de sistema, o calendário continua mostrando a regra geral.</li>
+</ul>
+
+<h2>Perguntas frequentes</h2>
+<div class="ferias-faq">
+<details><summary>Quando vence o DAS do Simples Nacional?</summary><p>No dia 20 do mês seguinte ao da competência. Se o dia 20 não for dia útil, o prazo passa para o primeiro dia útil seguinte. O DAS-MEI segue a mesma regra de vencimento.</p></details>
+<details><summary>O que acontece quando o vencimento cai em fim de semana ou feriado?</summary><p>Depende do tributo. No Simples Nacional e no DAS-MEI o prazo é prorrogado para o próximo dia útil. Nos DARFs federais, como IRRF, INSS, PIS/Cofins e no FGTS, o prazo é antecipado para o dia útil anterior. Declarações como a DCTFWeb e a EFD-Contribuições já são definidas em dia útil. O calendário aplica a regra de cada obrigação e mostra de que dia a data foi movida.</p></details>
+<details><summary>O calendário atualiza sozinho?</summary><p>As datas sim: elas são calculadas a partir das regras de cada obrigação, então qualquer mês ou ano funciona sem manutenção, inclusive Carnaval, Sexta-feira Santa e Corpus Christi, que mudam de data todo ano. O que não é automático são mudanças de regra publicadas pelo governo e feriados municipais; por isso as regras são revisadas por nós e há um campo para você informar o seu feriado local.</p></details>
+<details><summary>A DIRF ainda existe?</summary><p>Não. A DIRF foi extinta e substituída pelos eventos de retenção do eSocial e pela EFD-Reinf, a partir dos fatos geradores de 2025.</p></details>
+<details><summary>O calendário vale para todas as empresas?</summary><p>Ele cobre as obrigações federais e trabalhistas mais comuns de cada regime. Obrigações estaduais e municipais, como EFD ICMS/IPI, DeSTDA, GIA e ISS, têm prazos que mudam de estado para estado e de cidade para cidade; confira na Secretaria da Fazenda ou na prefeitura.</p></details>
+<details><summary>Como levo os prazos para o Google Agenda?</summary><p>Escolha o regime, clique em baixar o mês ou os próximos 12 meses e importe o arquivo .ics no Google Agenda (Configurações, Importar e exportar), no Outlook ou no Apple Calendário. Cada prazo vira um evento de dia inteiro com a regra e a fonte na descrição, e dá para incluir um lembrete um dia antes.</p></details>
+</div>
+
+<h2>Fontes oficiais</h2>
+<ul class="ferias-sources">
+<li><a href="https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria" rel="noopener" target="_blank">Receita Federal: Agenda Tributária</a> (DARFs, DCTFWeb, EFD-Reinf, EFD-Contribuições)</li>
+<li><a href="https://www8.receita.fazenda.gov.br/simplesnacional/" rel="noopener" target="_blank">Portal do Simples Nacional</a> (Resolução CGSN nº 140/2018: DAS, DEFIS e DASN-SIMEI)</li>
+<li><a href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" rel="noopener" target="_blank">Portal do Empreendedor</a> (DAS-MEI)</li>
+<li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/servicos/empregador/fgtsdigital" rel="noopener" target="_blank">FGTS Digital</a> e <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm" rel="noopener" target="_blank">Lei nº 8.036/1990</a></li>
+<li><a href="https://www.gov.br/esocial" rel="noopener" target="_blank">Portal do eSocial</a></li>
+<li><a href="https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11933.htm" rel="noopener" target="_blank">Lei nº 11.933/2009</a> (antecipação do prazo de PIS e Cofins) e <a href="https://www.planalto.gov.br/ccivil_03/leis/l9430.htm" rel="noopener" target="_blank">Lei nº 9.430/1996</a> (IRPJ e CSLL)</li>
+<li><a href="https://sped.rfb.gov.br" rel="noopener" target="_blank">SPED</a> (ECD, ECF e EFD-Contribuições)</li>
+</ul>
+<p class="ferias-src">Regras revisadas em dezembro de 2026. Quando a legislação mudar, o calendário será atualizado.</p>
+</article>
+
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/ferramentas.js?v=324" defer></script>
+<script src="/content-nav.js?v=245" defer></script>
+</body></html>
