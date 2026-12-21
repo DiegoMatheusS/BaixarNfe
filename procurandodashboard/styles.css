@@ -1011,6 +1011,13 @@ a {
   padding: 11px 13px;
 }
 
+.package-grid button:not(:disabled) {
+  background: #292821;
+  border-color: #292821;
+  color: #fff;
+  cursor: pointer;
+}
+
 .package-grid article.featured button {
   background: var(--power-yellow);
   border-color: #d7ad00;

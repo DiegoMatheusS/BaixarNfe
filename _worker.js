@@ -618,14 +618,40 @@ const DASHBOARD_FREE_IDS = new Set([
   "vendas-por-plataforma",
 ]);
 
+// Pacotes: um único Pix (R$ 49,99) libera todos os arquivos listados em "items".
+// Os arquivos de cada item são os mesmos dos dashboards avulsos (R2 privado).
+const DASHBOARD_PACKAGES = Object.freeze({
+  "pacote-financas-pessoais": Object.freeze({ name: "Pacote Finanças Pessoais", priceCents: 4999, items: Object.freeze(["financas-pessoais-2", "financeiro-bancario", "controle-de-dividas"]) }),
+  "pacote-investimentos": Object.freeze({ name: "Pacote Investimentos", priceCents: 4999, items: Object.freeze(["carteira-de-investimentos", "dividendos-renda-passiva", "acoes-e-fiis", "criptomoedas", "metas-de-investimento"]) }),
+  "pacote-empresarial": Object.freeze({ name: "Pacote Empresarial", priceCents: 4999, items: Object.freeze(["financeiro-empresarial", "dre-gerencial", "fluxo-de-caixa", "contas-a-pagar", "contas-a-receber"]) }),
+});
+
+function dashboardSaleProduct(id) {
+  return DASHBOARD_PACKAGES[id] || DASHBOARD_PRODUCTS[id] || null;
+}
+
+// Resolve todos os arquivos de uma venda (1 para avulso, N para pacote). Retorna null se algum faltar.
+async function resolveDashboardSaleFiles(env, id) {
+  const pack = DASHBOARD_PACKAGES[id];
+  const ids = pack ? pack.items : [id];
+  const files = [];
+  for (const itemId of ids) {
+    const file = await resolveDashboardFile(env, itemId);
+    if (!file) return null;
+    files.push({ itemId, ...file });
+  }
+  return files;
+}
+
 const DASHBOARD_FILE_ALIASES = Object.freeze({
   // Nome já utilizado no R2. Mantém compatibilidade sem exigir renomear o arquivo.
   "redes-sociais": Object.freeze(["Redes_socias"]),
 });
 
-const DASHBOARD_PURCHASABLE_IDS = new Set(
-  Object.keys(DASHBOARD_PRODUCTS).filter((dashboardId) => !DASHBOARD_FREE_IDS.has(dashboardId)),
-);
+const DASHBOARD_PURCHASABLE_IDS = new Set([
+  ...Object.keys(DASHBOARD_PRODUCTS).filter((dashboardId) => !DASHBOARD_FREE_IDS.has(dashboardId)),
+  ...Object.keys(DASHBOARD_PACKAGES),
+]);
 
 let dashboardZipIndexCache = null;
 let dashboardZipIndexExpiresAt = 0;
@@ -927,7 +953,7 @@ async function createDashboardCheckout(request, env) {
 
   const dashboardId = String(payload?.dashboardId || "").trim();
   if (!/^[a-z0-9-]{2,80}$/.test(dashboardId)) return dashboardJson({ error: "dashboard_invalido", message: "Dashboard inválido." }, 400);
-  const product = DASHBOARD_PRODUCTS[dashboardId];
+  const product = dashboardSaleProduct(dashboardId);
   if (!product || !DASHBOARD_PURCHASABLE_IDS.has(dashboardId)) return dashboardJson({ error: "dashboard_indisponivel", message: "Este dashboard ainda não está disponível para compra." }, 404);
 
   const firstName = normalizeHumanName(payload?.firstName, 60);
@@ -940,7 +966,8 @@ async function createDashboardCheckout(request, env) {
 
   const chargePriceCents = product.priceCents;
 
-  const dashboardFile = await resolveDashboardFile(env, dashboardId);
+  // Em pacotes, todos os arquivos precisam existir no R2 ANTES de cobrar.
+  const dashboardFile = await resolveDashboardSaleFiles(env, dashboardId);
   if (!dashboardFile) return dashboardJson({ error: "arquivo_indisponivel", message: "Este dashboard ainda não está liberado para venda." }, 409);
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -1122,8 +1149,9 @@ async function deliverDashboardPurchase(env, purchaseId) {
   await ensureDashboardStoreSchema(env);
   const purchase = await env.DASHBOARD_DB.prepare("SELECT * FROM dashboard_purchases WHERE id = ? LIMIT 1").bind(purchaseId).first();
   if (!purchase || purchase.status !== "PAID") return;
-  const product = DASHBOARD_PRODUCTS[purchase.dashboard_id];
+  const product = dashboardSaleProduct(purchase.dashboard_id);
   if (!product) return;
+  const isPackage = Boolean(DASHBOARD_PACKAGES[purchase.dashboard_id]);
 
   const now = new Date().toISOString();
   const downloadToken = await dashboardDownloadToken(env, purchaseId);
@@ -1137,18 +1165,27 @@ async function deliverDashboardPurchase(env, purchaseId) {
     let attachments = [];
     let attached = false;
     try {
-      const dashboardFile = await resolveDashboardFile(env, purchase.dashboard_id);
-      const object = dashboardFile ? await env.DASHBOARD_FILES.get(dashboardFile.key) : null;
-      if (object && Number(object.size || 0) > 0 && Number(object.size || 0) <= DASHBOARD_MAX_ATTACHMENT_BYTES) {
-        const content = arrayBufferToBase64(await object.arrayBuffer());
-        attachments = [{ filename: safeDashboardFileName(dashboardFile.fileName || product.fileName), content }];
-        attached = true;
+      const saleFiles = await resolveDashboardSaleFiles(env, purchase.dashboard_id);
+      if (saleFiles?.length) {
+        const objects = await Promise.all(saleFiles.map((file) => env.DASHBOARD_FILES.get(file.key)));
+        const sizes = objects.map((object) => Number(object?.size || 0));
+        const totalSize = sizes.reduce((sum, size) => sum + size, 0);
+        if (objects.every((object, index) => object && sizes[index] > 0) && totalSize <= DASHBOARD_MAX_ATTACHMENT_BYTES) {
+          for (let index = 0; index < saleFiles.length; index += 1) {
+            const content = arrayBufferToBase64(await objects[index].arrayBuffer());
+            attachments.push({ filename: safeDashboardFileName(saleFiles[index].fileName || product.fileName), content });
+          }
+          attached = true;
+        }
       }
     } catch {
       attachments = [];
     }
 
-    const buyerHtml = `<div style="font-family:Arial,sans-serif;line-height:1.55;color:#24231f"><h2>Pagamento confirmado</h2><p>Olá, ${dashboardEscapeHtml(purchase.first_name)}.</p><p>Sua compra do <strong>${dashboardEscapeHtml(purchase.dashboard_name)}</strong> foi confirmada.</p><p><strong>Valor:</strong> ${dashboardEscapeHtml(amount)}<br><strong>Pedido:</strong> ${dashboardEscapeHtml(purchase.id)}</p>${attached ? `<p>O arquivo do dashboard está anexado a este e-mail.</p>` : `<p>O arquivo é maior que o limite seguro para anexo. Use o botão abaixo para baixar:</p>`}<p><a href="${dashboardEscapeHtml(downloadUrl)}" style="display:inline-block;background:#24231f;color:#f4c517;text-decoration:none;padding:12px 18px;border-radius:7px;font-weight:700">Baixar dashboard</a></p><p style="font-size:12px;color:#6d6758">O link de segurança fica disponível por 7 dias após a confirmação do pagamento.</p></div>`;
+    const packageLinksHtml = isPackage
+      ? `<ul style="padding-left:18px">${DASHBOARD_PACKAGES[purchase.dashboard_id].items.map((itemId) => `<li style="margin:6px 0"><a href="${dashboardEscapeHtml(`${downloadUrl}&file=${encodeURIComponent(itemId)}`)}">${dashboardEscapeHtml(DASHBOARD_PRODUCTS[itemId]?.name || itemId)}</a></li>`).join("")}</ul>`
+      : "";
+    const buyerHtml = `<div style="font-family:Arial,sans-serif;line-height:1.55;color:#24231f"><h2>Pagamento confirmado</h2><p>Olá, ${dashboardEscapeHtml(purchase.first_name)}.</p><p>Sua compra do <strong>${dashboardEscapeHtml(purchase.dashboard_name)}</strong> foi confirmada.</p><p><strong>Valor:</strong> ${dashboardEscapeHtml(amount)}<br><strong>Pedido:</strong> ${dashboardEscapeHtml(purchase.id)}</p>${attached ? `<p>${isPackage ? "Os arquivos do pacote estão anexados a este e-mail." : "O arquivo do dashboard está anexado a este e-mail."}</p>` : `<p>${isPackage ? "Os arquivos são maiores que o limite seguro para anexo. Use os links abaixo para baixar cada um:" : "O arquivo é maior que o limite seguro para anexo. Use o botão abaixo para baixar:"}</p>`}${isPackage ? packageLinksHtml : `<p><a href="${dashboardEscapeHtml(downloadUrl)}" style="display:inline-block;background:#24231f;color:#f4c517;text-decoration:none;padding:12px 18px;border-radius:7px;font-weight:700">Baixar dashboard</a></p>`}<p style="font-size:12px;color:#6d6758">O link de segurança fica disponível por 7 dias após a confirmação do pagamento.</p></div>`;
     const sent = await sendResendEmail(env, {
       to: purchase.email,
       subject: `Seu dashboard: ${purchase.dashboard_name}`,
@@ -1269,9 +1306,16 @@ async function dashboardDownload(request, env, purchaseId) {
   const purchase = await env.DASHBOARD_DB.prepare("SELECT dashboard_id, status, paid_at FROM dashboard_purchases WHERE id = ? LIMIT 1").bind(purchaseId).first();
   if (!purchase || purchase.status !== "PAID" || !purchase.paid_at) return new Response("Compra não localizada", { status: 404 });
   if (Date.now() - Date.parse(purchase.paid_at) > DASHBOARD_DOWNLOAD_TTL_MS) return new Response("Este link expirou", { status: 410 });
-  const product = DASHBOARD_PRODUCTS[purchase.dashboard_id];
+  const pack = DASHBOARD_PACKAGES[purchase.dashboard_id];
+  let itemId = purchase.dashboard_id;
+  if (pack) {
+    // Em pacotes, o link do e-mail traz ?file=<id do item>.
+    itemId = String(url.searchParams.get("file") || "");
+    if (!pack.items.includes(itemId)) return new Response("Arquivo não localizado", { status: 404 });
+  }
+  const product = DASHBOARD_PRODUCTS[itemId];
   if (!product) return new Response("Arquivo não localizado", { status: 404 });
-  const dashboardFile = await resolveDashboardFile(env, purchase.dashboard_id);
+  const dashboardFile = await resolveDashboardFile(env, itemId);
   if (!dashboardFile) return new Response("Arquivo não localizado", { status: 404 });
   const object = await env.DASHBOARD_FILES.get(dashboardFile.key);
   if (!object) return new Response("Arquivo não localizado", { status: 404 });
@@ -1299,6 +1343,11 @@ async function dashboardCatalog(request, env) {
       downloadUrl: free && dashboardFile ? `/api/dashboard-store/free/${encodeURIComponent(id)}` : "",
     };
   }));
+
+  const itemAvailability = new Map(items.map((item) => [item.id, item.available]));
+  for (const [id, pack] of Object.entries(DASHBOARD_PACKAGES)) {
+    items.push({ id, available: pack.items.every((itemId) => itemAvailability.get(itemId)), free: false, downloadUrl: "" });
+  }
 
   return dashboardJson({ items }, 200, { "Cache-Control": "public, max-age=30" });
 }
