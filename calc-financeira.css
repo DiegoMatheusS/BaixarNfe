@@ -1,0 +1,53 @@
+/* Calculadora financeira (estilo 12C): ilustração própria em HTML/CSS/SVG, sem marca nem foto de terceiros. */
+.fin-wrap{container-type:inline-size;margin:0 auto;max-width:800px;width:100%}
+.fin-body{background:linear-gradient(180deg,#3a3b40 0%,#26272b 18%,#1b1c1f 100%);border:1px solid #0b0b0d;border-radius:2.6cqw;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2.2cqw 4.5cqw rgba(8,12,10,.38),0 .4cqw .8cqw rgba(8,12,10,.4);padding:2.6cqw 3.2cqw 3.4cqw;position:relative}
+.fin-top{align-items:center;display:flex;justify-content:space-between;margin-bottom:1.7cqw}
+.fin-brand{color:#e7c47b;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;font-size:clamp(9px,1.55cqw,13px);font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.fin-model{color:#e7c47b;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;font-size:clamp(9px,1.55cqw,13px);font-weight:800;letter-spacing:.16em;opacity:.85;text-transform:uppercase}
+.fin-stripe{background:linear-gradient(90deg,#b88a2c,#f0cf85 50%,#b88a2c);border-radius:2px;height:.5cqw;margin:0 0 2cqw;min-height:3px}
+.fin-lcdbox{background:#0d0e10;border-radius:1.6cqw;box-shadow:0 1px 0 rgba(255,255,255,.1),inset 0 .25cqw .7cqw rgba(0,0,0,.8);padding:1.5cqw}
+.fin-lcd{background:linear-gradient(180deg,#c6d1b2 0%,#b6c29f 100%);border-radius:.9cqw;box-shadow:inset 0 .3cqw .9cqw rgba(30,45,20,.45);padding:1.4cqw 2cqw .8cqw;position:relative}
+.fin-digits{display:flex;gap:.55cqw;justify-content:flex-end;transform:skewX(-5deg);transform-origin:50% 100%}
+.fin-cell-svg{aspect-ratio:30/36;flex:1;height:auto;max-width:9%;min-width:0}
+.fin-cell-svg .sg{fill:rgba(26,38,20,.07)}
+.fin-cell-svg .sg.on{fill:#1a2616}
+.fin-cell-svg .mk{fill:rgba(26,38,20,0)}
+.fin-cell-svg .mk.on{fill:#1a2616}
+.fin-ind{display:flex;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;font-size:clamp(8px,1.5cqw,12px);font-weight:800;gap:2.4cqw;letter-spacing:.06em;margin-top:.7cqw}
+.fin-ind span{color:#1a2616;opacity:.14}
+.fin-ind span.on{opacity:.92}
+.fin-readout{height:1px;margin:-1px;overflow:hidden;position:absolute;width:1px;clip:rect(0 0 0 0)}
+.fin-keys{display:grid;gap:1.15cqw 1.25cqw;grid-template-columns:repeat(10,minmax(0,1fr));margin-top:2.6cqw}
+.fin-cell{display:flex;flex-direction:column;min-width:0}
+.fin-gold{color:#e7b94c;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;font-size:clamp(7px,1.4cqw,11.5px);font-weight:800;letter-spacing:.02em;line-height:1.5;text-align:center;white-space:nowrap}
+.fin-cell:not(:has(.fin-gold)){padding-top:clamp(10px,2.1cqw,17px)}
+.fin-key{background:linear-gradient(180deg,#34363c 0%,#222327 100%);border:0;border-radius:.8cqw;box-shadow:0 .5cqw 0 #08080a,0 .55cqw .8cqw rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);color:#f3f1ea;cursor:pointer;display:flex;flex:1;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif;margin:0 0 .5cqw;overflow:hidden;padding:0;position:relative;touch-action:manipulation;transition:transform .05s ease,box-shadow .05s ease}
+.fin-key.is-num{background:linear-gradient(180deg,#464850 0%,#2d2f35 100%)}
+.fin-face{align-items:center;display:flex;flex:1;font-size:clamp(11px,2.2cqw,18px);font-weight:700;justify-content:center;min-height:clamp(22px,4cqw,34px);padding:0 1px;white-space:nowrap}
+.fin-blue{background:#0f1013;border-top:1px solid #000;color:#7db8f5;font-size:clamp(7px,1.35cqw,11px);font-weight:800;letter-spacing:.01em;line-height:1;padding:.55cqw 0 .6cqw;text-align:center;white-space:nowrap}
+.fin-key:not(:has(.fin-blue)) .fin-face{padding-bottom:clamp(2px,.8cqw,6px)}
+.fin-key:hover{filter:brightness(1.12)}
+.fin-key:active,.fin-key.is-hit{box-shadow:0 .1cqw 0 #08080a,0 .15cqw .3cqw rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1);transform:translateY(.4cqw)}
+.fin-key:focus-visible{outline:3px solid #f0cf85;outline-offset:2px}
+.fin-key.is-f{background:linear-gradient(180deg,#f0c866 0%,#d29d2b 100%);color:#2a1d02}
+.fin-key.is-g{background:linear-gradient(180deg,#6fb0ee 0%,#3d7fc4 100%);color:#fff}
+.fin-key.is-f .fin-face,.fin-key.is-g .fin-face{font-size:clamp(13px,2.5cqw,20px)}
+.fin-key-on .fin-face{font-size:clamp(9px,1.7cqw,14px);letter-spacing:.04em}
+.fin-key-enter .fin-face{font-size:clamp(10px,1.9cqw,15px);letter-spacing:.1em;line-height:1}
+@container (min-width:0px){.fin-key-enter .fin-face{writing-mode:vertical-rl;text-orientation:upright}}
+.fin-status{color:#e7c47b;font-size:clamp(11px,1.7cqw,14px);line-height:1.4;margin:2cqw 0 0;min-height:1.5em}
+.fin-credit{color:#9a9ca3;font-size:clamp(9px,1.45cqw,12px);letter-spacing:.02em;margin:1.2cqw 0 0;text-align:center}
+.fin-hint{color:#5b716b;font-size:13px;line-height:1.5;margin:14px auto 0;max-width:800px;text-align:center}
+.fin-shortcuts{display:grid;gap:8px 18px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));list-style:none;margin:0;padding:0}
+.fin-shortcuts li{align-items:baseline;display:flex;font-size:15px;gap:10px}
+.fin-shortcuts kbd{background:#f2f6f4;border:1px solid #cbded4;border-bottom-width:2px;border-radius:6px;color:#0d5c46;font:700 13px/1 Inter,system-ui,sans-serif;min-width:28px;padding:5px 7px;text-align:center}
+.fin-seq{background:#f2f6f4;border:1px solid #e2e9e5;border-radius:8px;color:#0d5c46;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:700;line-height:1.5;padding:2px 8px;word-spacing:.15em}
+.fin-demo{background:#fff;border:1.5px solid #cbded4;border-radius:999px;color:#0d5c46;cursor:pointer;font:700 13px/1 Inter,system-ui,sans-serif;margin-top:10px;min-height:36px;padding:8px 14px}
+.fin-demo:hover{background:#e3f4ec;border-color:#13795b}
+.fin-keytable{border-collapse:collapse;font-size:14px;width:100%}
+.fin-keytable th,.fin-keytable td{border-bottom:1px solid #e2e9e5;padding:9px 10px;text-align:left;vertical-align:top}
+.fin-keytable th{background:#f2f6f4;color:#0d5c46;font-size:13px}
+.fin-keytable td:first-child{font-weight:800;white-space:nowrap}
+.fin-table-wrap{overflow-x:auto}
+@media (max-width:560px){.fin-seq{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.fin-key{transition:none}}
