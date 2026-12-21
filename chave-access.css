@@ -3143,6 +3143,14 @@ body.batch-print-mode > :not(#batch-print-container){
   display: grid;
   grid-template-columns: repeat(20, minmax(0, 1fr));
 }
+/* Mesmos cantos arredondados dos quadros do leiaute antigo (v64). */
+.danfe-nt-2026-010 .official-nt-totals{
+  border-radius: 1.4mm;
+  overflow: hidden;
+}
+.danfe-print.danfe-nt-2026-010 .official-nt-totals{
+  border-width: 0.12mm !important;
+}
 .danfe-nt-2026-010 .official-nt-totals .fiscal-field{
   min-height: 6.7mm;
 }
