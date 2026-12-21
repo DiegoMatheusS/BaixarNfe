@@ -918,7 +918,7 @@ const TAX_REGIMES = {
 /* NT 2026.010, item 4.1: os totais saem do quadro único "Cálculo do
    imposto" e vão para três quadros. Valores alinhados à direita. */
 function ntField(label, value, span, extraClass = "") {
-  return `<div class="fiscal-field nt-number ${extraClass}" style="grid-column: span ${span}"><span>${esc(label)}</span><b>${esc(value === "" ? "" : formatNumber(value))}</b></div>`;
+  return `<div class="fiscal-field nt-number ${extraClass}" style="grid-column: span ${span}"><span>${esc(label)}</span><b>${esc(value === "" || value == null ? "" : formatNumber(value))}</b></div>`;
 }
 
 function ntBlank(span) {
@@ -948,36 +948,34 @@ function nfeReformTotals(data) {
     ["VALOR DO ICMS ST", totals.st],
     ["VALOR DO IPI", totals.ipi],
   ])];
-  if (hasValue(totals.fcp, totals.fcpSt, totals.icmsUfDest, totals.fcpUfDest)) {
-    icmsLines.push(ntRow([
-      ["VALOR DO FCP", totals.fcp],
-      ["VALOR DO FCP RETIDO POR ST", totals.fcpSt],
-      ["VALOR DO DIFAL NA UF DE DESTINO", totals.icmsUfDest],
-      ["VALOR DO FCP NA UF DE DESTINO", totals.fcpUfDest],
-    ]));
-  }
-  if (hasValue(totals.icmsMonoBase, totals.icmsMono, totals.icmsMonoRetBase, totals.icmsMonoRet)) {
-    icmsLines.push(ntRow([
-      ["BC DO ICMS MONOFÁSICO", totals.icmsMonoBase],
-      ["VALOR DO ICMS MONOFÁSICO", totals.icmsMono],
-      ["BC DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRetBase],
-      ["VALOR DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRet],
-    ]));
-  }
+  /* Leiaute NT 2026.010 como impresso pelos emissores: as linhas de FCP e de
+     ICMS monofásico ficam sempre no quadro do ICMS/IPI (logo acima do quadro
+     do IBS/CBS/IS), e a do IBS/CBS monofásico sempre abaixo da do IBS/CBS,
+     em branco quando o XML não traz o campo (como no DANFE de referência). */
+  icmsLines.push(ntRow([
+    ["VALOR DO FCP", totals.fcp],
+    ["VALOR DO FCP RETIDO POR ST", totals.fcpSt],
+    ["VALOR DO DIFAL NA UF DE DESTINO", totals.icmsUfDest],
+    ["VALOR DO FCP NA UF DE DESTINO", totals.fcpUfDest],
+  ]));
+  icmsLines.push(ntRow([
+    ["BC DO ICMS MONOFÁSICO", totals.icmsMonoBase],
+    ["VALOR DO ICMS MONOFÁSICO", totals.icmsMono],
+    ["BC DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRetBase],
+    ["VALOR DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRet],
+  ]));
+  const reformMono = totals.reformMono || {};
   const reformLines = [ntRow([
     ["VALOR DA CBS", reform.cbs],
     ["VALOR DO IBS UF", reform.ibsState],
     ["VALOR DO IBS MUNICÍPIO", reform.ibsCity],
     ["VALOR DO IMPOSTO SELETIVO", totals.selectiveTax],
+  ]), ntRow([
+    ["VALOR DO IBS MONOFÁSICO", reformMono.ibs],
+    ["VALOR DA CBS MONOFÁSICA", reformMono.cbs],
+    ["VALOR DO IBS MONOFÁSICO POR RETENÇÃO", reformMono.ibsRet],
+    ["VALOR DA CBS MONOFÁSICA POR RETENÇÃO", reformMono.cbsRet],
   ])];
-  if (totals.reformMono) {
-    reformLines.push(ntRow([
-      ["VALOR DO IBS MONOFÁSICO", totals.reformMono.ibs],
-      ["VALOR DA CBS MONOFÁSICA", totals.reformMono.cbs],
-      ["VALOR DO IBS MONOFÁSICO POR RETENÇÃO", totals.reformMono.ibsRet],
-      ["VALOR DA CBS MONOFÁSICA POR RETENÇÃO", totals.reformMono.cbsRet],
-    ]));
-  }
   return `
     <h3 class="official-section-title">TOTAL DOS PRODUTOS E TOTAL DA NOTA</h3>
     <div class="official-nt-totals">
@@ -1148,7 +1146,7 @@ function buildDanfe(data, rendered) {
   const landscape = data.printType === "2";
   const reformLayout = Boolean(data.reformLayout);
   /* No leiaute da NT 2026.010 cada item ocupa mais linhas (um tributo por linha). */
-  const firstPageSize = reformLayout ? (landscape ? 5 : 8) : (landscape ? 7 : 10);
+  const firstPageSize = reformLayout ? (landscape ? 2 : 6) : (landscape ? 7 : 10);
   const followingPageSize = reformLayout ? (landscape ? 13 : 20) : (landscape ? 18 : 24);
   const service = data.serviceTaxes || {};
   const showServiceTaxes = !reformLayout || hasValue(service.services, service.taxBase, service.issqn);
