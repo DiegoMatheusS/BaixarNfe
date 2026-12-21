@@ -9,6 +9,8 @@
     jxl: { label: 'JXL', ext: 'jxl', mime: 'image/jxl' },
     avif: { label: 'AVIF', ext: 'avif', mime: 'image/avif' },
     webp: { label: 'WebP', ext: 'webp', mime: 'image/webp' },
+    jpg: { label: 'JPG', ext: 'jpg', mime: 'image/jpeg' },
+    png: { label: 'PNG', ext: 'png', mime: 'image/png' },
   };
   const MAX_INPUT_BYTES = 150 * 1048576;
   const MAX_PIXELS_NATIVE = 100e6; // WebP/AVIF nativos
@@ -203,21 +205,29 @@
   const syncOptions = () => {
     const format = el.format.value;
     const jxl = format === 'jxl';
+    const png = format === 'png';
+    if (png && el.targetOn.checked) el.targetOn.checked = false;
+    el.targetOn.disabled = png;
+    el.mode.disabled = png;
     const losslessOption = el.mode.querySelector('option[value="lossless"]');
     losslessOption.disabled = !jxl;
     if (!jxl && el.mode.value === 'lossless') el.mode.value = 'quality';
     const targetOn = el.targetOn.checked;
     if (targetOn && el.mode.value === 'lossless') el.mode.value = 'quality';
     const lossless = el.mode.value === 'lossless';
-    el.qualityField.hidden = lossless || targetOn;
+    el.qualityField.hidden = lossless || targetOn || png;
     el.targetField.hidden = !targetOn;
-    el.modeHint.textContent = lossless
+    el.modeHint.textContent = png
+      ? 'PNG não perde qualidade e preserva transparência, mas gera arquivos maiores. Bom para logos, capturas de tela e artes.'
+      : lossless
       ? 'JPG vira JXL sem nenhuma perda: o arquivo fica cerca de 20% menor e o JPG original pode ser recuperado bit a bit. Para PNG, WebP e HEIC, os pixels são preservados exatamente.'
       : targetOn
         ? 'A qualidade é ajustada automaticamente para ficar no tamanho informado.'
         : format === 'jxl'
           ? 'Qualidade 90 é visualmente idêntica na maioria das fotos. Valores menores reduzem mais o tamanho.'
-          : format === 'avif'
+          : format === 'jpg'
+            ? 'JPG é aceito em qualquer lugar. Qualidade 85 a 90 costuma ser um bom equilíbrio. Áreas transparentes ficam com fundo branco.'
+            : format === 'avif'
             ? 'AVIF costuma gerar os menores arquivos. Qualidade 60 a 80 é um bom ponto de partida.'
             : 'Qualidade 75 a 85 é um bom equilíbrio para o WebP.';
     el.qualityOut.value = `${el.quality.value}`;
@@ -282,6 +292,20 @@
   // Codifica uma vez com a qualidade (30–100) pedida e devolve um Blob.
   const encodeOnce = async (ctx, quality, fast) => {
     const { format, canvas, imageData, alpha } = ctx;
+    if (format === 'png') return canvasBlob(canvas, 'image/png');
+    if (format === 'jpg') {
+      if (!ctx.flat) {
+        // JPG não tem transparência: achata a imagem sobre fundo branco.
+        ctx.flat = document.createElement('canvas');
+        ctx.flat.width = canvas.width;
+        ctx.flat.height = canvas.height;
+        const fctx = ctx.flat.getContext('2d');
+        fctx.fillStyle = '#fff';
+        fctx.fillRect(0, 0, canvas.width, canvas.height);
+        fctx.drawImage(canvas, 0, 0);
+      }
+      return canvasBlob(ctx.flat, 'image/jpeg', quality / 100);
+    }
     if (format === 'webp' && caps.webp) return canvasBlob(canvas, 'image/webp', quality / 100);
     if (format === 'avif' && caps.avif) return canvasBlob(canvas, 'image/avif', quality / 100);
     // Na busca de tamanho alvo os pixels são reaproveitados (cópia); numa conversão única o buffer é transferido sem cópia.
