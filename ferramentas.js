@@ -1499,6 +1499,105 @@
     bind('iss-form', calcIss);
   }
 
+  // ---------- Horas extras, adicional noturno e DSR ----------
+  // CLT art. 59 (extras, mínimo de 50%), art. 73 (noturno: 20% e hora de 52min30s), Lei 605/1949 art. 7º
+  // e Súmula 172 do TST (DSR sobre extras). Usa FERIAS_TABELAS para INSS e IRRF de 2026.
+  const HORAS = { extra: 0.5, noturno: 0.2, horaNoturna: 60 / 52.5 };
+
+  // Dias do mês: segunda a sábado são dias úteis para o DSR e domingos são repouso.
+  const calendarioDsr = (ano, mes, feriados) => {
+    const total = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+    let domingos = 0;
+    for (let d = 1; d <= total; d += 1) if (new Date(Date.UTC(ano, mes, d)).getUTCDay() === 0) domingos += 1;
+    const feriadosUteis = Math.min(feriados, total - domingos);
+    return { total, domingos, feriados: feriadosUteis, diasUteis: total - domingos - feriadosUteis, diasDsr: domingos + feriadosUteis };
+  };
+
+  const calcHorasExtras = ({ salario, divisor, he50 = 0, he100 = 0, heNoturnas = 0, noturnas = 0, reduzida = true, ano, mes, feriados = 0, dsrNoturno = true, dependentes = 0 }) => {
+    const vh = salario / divisor;
+    const cal = calendarioDsr(ano, mes, feriados);
+    const v50 = round2(he50 * vh * (1 + HORAS.extra));
+    const v100 = round2(he100 * vh * 2);
+    const vNoturnaExtra = round2(heNoturnas * vh * (1 + HORAS.noturno) * (1 + HORAS.extra));
+    const horasComputadas = reduzida ? noturnas * HORAS.horaNoturna : noturnas;
+    const adicionalNoturno = round2(horasComputadas * vh * HORAS.noturno);
+    // Horas extras pagas em dobro (domingo e feriado) já remuneram o repouso e não geram DSR.
+    const baseDsr = round2(v50 + vNoturnaExtra + (dsrNoturno ? adicionalNoturno : 0));
+    const dsr = cal.diasUteis > 0 ? round2(baseDsr / cal.diasUteis * cal.diasDsr) : 0;
+    const extras = round2(v50 + v100 + vNoturnaExtra);
+    const bruto = round2(extras + adicionalNoturno + dsr);
+    const inssSem = calcInss(salario);
+    const irSem = calcIrrf(salario, inssSem, dependentes);
+    const inssCom = calcInss(salario + bruto);
+    const irCom = calcIrrf(round2(salario + bruto), inssCom, dependentes);
+    const descontos = round2(inssCom - inssSem + irCom.valor - irSem.valor);
+    const reflexos = {
+      decimo: round2(bruto / 12),
+      ferias: round2(bruto / 12 * 4 / 3),
+      fgts: round2(bruto * 0.08),
+    };
+    return {
+      vh, cal, v50, v100, vNoturnaExtra, horasComputadas, adicionalNoturno, baseDsr, dsr, extras, bruto,
+      inssSem, irSem, inssCom, irCom, descontos, liquidoExtra: round2(bruto - descontos),
+      liquidoSem: round2(salario - inssSem - irSem.valor), liquidoCom: round2(salario + bruto - inssCom - irCom.valor), reflexos,
+    };
+  };
+
+  function setupHoras() {
+    const form = $('#he-form');
+    if (!form) return;
+    const out = $('#he-result');
+    const hours = (id) => { const raw = $(`#${id}`).value.trim(); return raw ? parseAmount(raw) : 0; };
+    const nBr = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    ['he-salario'].forEach((id) => $(`#${id}`).addEventListener('blur', (e) => {
+      const n = parseAmount(e.target.value);
+      if (e.target.value.trim() && Number.isFinite(n) && n >= 0) e.target.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }));
+    const render = () => {
+      out.innerHTML = '';
+      const salario = parseAmount($('#he-salario').value);
+      const mesRaw = /^(\d{4})-(\d{2})$/.exec($('#he-mes').value);
+      const he50 = hours('he-50'); const he100 = hours('he-100'); const heNot = hours('he-not50'); const not = hours('he-noturnas');
+      const feriados = Math.max(0, parseInt($('#he-feriados').value, 10) || 0);
+      const dep = Math.max(0, parseInt($('#he-dep').value, 10) || 0);
+      if (!$('#he-salario').value.trim() || !mesRaw) { setTaxStatus('he-status', 'Informe o salário e o mês para ver o cálculo.'); return; }
+      if (!Number.isFinite(salario) || salario <= 0) { setTaxStatus('he-status', 'Informe um salário válido, por exemplo 3.500,00.', 'error'); return; }
+      if (![he50, he100, heNot, not].every((n) => Number.isFinite(n) && n >= 0)) { setTaxStatus('he-status', 'As horas precisam ser números positivos, como 20 ou 12,5.', 'error'); return; }
+      if (he50 + he100 + heNot + not === 0) { setTaxStatus('he-status', 'Informe ao menos um tipo de hora para calcular.'); return; }
+      setTaxStatus('he-status', '');
+      const r = calcHorasExtras({
+        salario, divisor: parseInt($('#he-divisor').value, 10), he50, he100, heNoturnas: heNot, noturnas: not,
+        reduzida: $('#he-reduzida').checked, ano: +mesRaw[1], mes: +mesRaw[2] - 1, feriados, dsrNoturno: $('#he-dsr-not').checked, dependentes: dep,
+      });
+      const rows = [[`Valor da hora normal (salário ÷ ${$('#he-divisor').value})`, money(r.vh)]];
+      if (he50) rows.push([`${nBr(he50)} h extras a 50%`, money(r.v50)]);
+      if (he100) rows.push([`${nBr(he100)} h extras a 100% (domingo ou feriado)`, money(r.v100)]);
+      if (heNot) rows.push([`${nBr(heNot)} h extras noturnas (hora + 20% + 50%)`, money(r.vNoturnaExtra)]);
+      if (not) rows.push([`Adicional noturno de 20% (${nBr(r.horasComputadas)} h computadas)`, money(r.adicionalNoturno)]);
+      rows.push([`DSR (${money(r.baseDsr)} ÷ ${r.cal.diasUteis} dias úteis × ${r.cal.diasDsr} de repouso)`, money(r.dsr)]);
+      rows.push(['Total bruto de extras, adicional e DSR', money(r.bruto), true]);
+      rows.push(['Mais INSS e IRRF por causa deles', `− ${money(r.descontos)}`]);
+      rows.push(['Quanto entra a mais no líquido', money(r.liquidoExtra), true]);
+      rows.push([`Líquido do mês sem extras → com extras`, `${money(r.liquidoSem)} → ${money(r.liquidoCom)}`]);
+      renderResult('he-result', money(r.bruto), 'Total bruto no mês (estimativa)', rows,
+        `Reflexos médios por mês, se as extras forem habituais: 13º ${money(r.reflexos.decimo)} · férias com 1/3 ${money(r.reflexos.ferias)} · FGTS ${money(r.reflexos.fgts)}`);
+      const ul = el('ul', 'ferias-notes');
+      [
+        `Mês com ${r.cal.total} dias: ${r.cal.domingos} domingos${r.cal.feriados ? ` e ${r.cal.feriados} feriado(s) em dia de semana` : ''}, ${r.cal.diasUteis} dias úteis (segunda a sábado).`,
+        r.cal.feriados === 0 && r.cal.diasDsr > 0 ? 'Se houve feriado em dia de semana no mês, informe no campo de feriados: ele aumenta o DSR.' : null,
+        'Horas extras a 100% (domingo ou feriado) já pagam o repouso e por isso ficam fora da base do DSR.',
+        'O INSS e o IRRF mostrados são a diferença entre o contracheque com e sem as horas, pelas tabelas de 2026.',
+      ].filter(Boolean).forEach((t) => ul.append(el('li', '', t)));
+      out.append(ul);
+      out.hidden = false;
+    };
+    form.addEventListener('input', render);
+    form.addEventListener('change', render);
+    form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+    form.addEventListener('reset', () => setTimeout(render, 0));
+    render();
+  }
+
   // ---------- Rescisão CLT e 13º salário ----------
   // Reaproveita FERIAS_TABELAS (INSS e IRRF de 2026). Base legal: CLT arts. 146 a 147, 477 e 484-A,
   // Lei 4.090/1962 (13º), Lei 12.506/2011 (aviso proporcional), Lei 8.036/1990 art. 18 (multa do FGTS)
@@ -1745,5 +1844,6 @@
   if (tool === 'cnpj') setupCnpj();
   if (tool === 'ferias') setupFerias();
   if (tool === 'taxes') setupTaxes();
+  if (tool === 'horas') setupHoras();
   if (tool === 'rescisao') setupRescisao();
 })();
