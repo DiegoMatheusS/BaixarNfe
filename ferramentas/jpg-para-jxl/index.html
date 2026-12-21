@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Converta JPG, PNG, WebP e HEIC para JXL, AVIF e WebP online e grátis. JPG para JXL sem perdas (cerca de 20% menor), redimensionar, tamanho alvo e ZIP. Tudo no navegador, sem enviar arquivos." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/jpg-para-jxl/" />
+<link rel="icon" href="/favicon.svg" />
+<title>Conversor de JPG para JXL, AVIF e WebP (PNG e HEIC) | ProcurandoNFe</title>
+<meta property="og:title" content="Conversor de JPG para JXL, AVIF e WebP" />
+<meta property="og:description" content="Recomprima JPG em JXL sem perdas e converta PNG, WebP e HEIC para JXL, AVIF e WebP no navegador, sem enviar arquivos." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://procurandodanfe.com.br/ferramentas/jpg-para-jxl/" />
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=241" />
+<link rel="stylesheet" href="/ferramentas.css?v=307" />
+<link rel="stylesheet" href="/conversor-imagens.css?v=1" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Conversor de JPG para JXL, AVIF e WebP",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Qualquer navegador moderno",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "BRL"},
+  "url": "https://procurandodanfe.com.br/ferramentas/jpg-para-jxl/",
+  "inLanguage": "pt-BR"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "O que é JXL (JPEG XL) e por que converter JPG para JXL?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "JXL é um formato de imagem moderno, criado pelo mesmo comitê que padronizou o JPG. Ele consegue guardar a mesma foto com cerca de 20% menos bytes e, no caso de um JPG, sem perder nenhum detalhe: o JPG original pode ser reconstruído bit a bit a partir do arquivo JXL. Para quem guarda muitas fotos, isso é espaço livre sem nenhum sacrifício de qualidade."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "A conversão de JPG para JXL perde qualidade?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No modo \"Sem perdas\", não. A página recomprime os dados do JPG sem decodificar os pixels e ainda confere, na hora, se o JPG original pode ser recuperado idêntico. Se você escolher \"Qualidade ajustável\", o JXL passa a ser com perdas, como acontece com AVIF e WebP, e o tamanho diminui conforme a qualidade escolhida."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Meu navegador abre arquivos JXL?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Depende. O Safari abre JXL desde a versão 17 e o Chrome passou a abrir a partir da versão 155, lançada em outubro de 2026. Navegadores baseados no Chromium, como o Edge, costumam acompanhar. O Firefox anunciou que vai suportar o formato; confira se a sua versão já abre. A página mostra, abaixo das opções, se o seu navegador abre JXL, e a comparação antes e depois funciona em qualquer navegador."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso enviar arquivos JXL por WhatsApp, e-mail ou redes sociais?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Em geral ainda não. Muitos serviços não aceitam ou não exibem JXL. Use o JXL para guardar e arquivar suas fotos (por exemplo, no computador ou no NAS) e converta para WebP ou JPG quando precisar compartilhar. Esta página também gera WebP e AVIF, que abrem em praticamente todos os navegadores atuais."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual é a diferença entre JXL, AVIF e WebP?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "WebP é o mais compatível e rápido de gerar. AVIF costuma gerar os menores arquivos para fotos de uso na web, mas demora mais para codificar. JXL é o único dos três que recomprime um JPG sem perdas, suporta fotos muito grandes e imagens de alta qualidade, e é o melhor para arquivar. A tabela acima resume cada caso."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso converter HEIC (fotos do iPhone) para JXL, AVIF ou WebP?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. Arraste os arquivos .heic ou .heif e a página decodifica localmente, usando um decodificador em WebAssembly que só é baixado quando você envia um HEIC. No Safari, a decodificação é feita pelo próprio navegador. Como o HEIC já é um formato com perdas, a conversão para JXL é feita por pixels, com qualidade ajustável ou sem perdas de pixels."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como reduzir uma imagem para um tamanho máximo, como 200 KB?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Em \"Opções avançadas\", ative \"Comprimir até\" e informe o tamanho em KB. A página testa várias qualidades e fica com a maior que cabe no limite. Se nem a menor qualidade chegar lá, ela avisa e sugere reduzir a largura em \"Redimensionar\". É útil para portais que limitam o tamanho do anexo."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Os metadados (EXIF, GPS) são mantidos?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Na recompressão sem perdas de JPG para JXL, os metadados são mantidos por padrão, para que o JPG original possa ser recuperado idêntico. Marque \"Remover metadados\" para apagar localização GPS, modelo da câmera e data. Nos demais casos (qualidade ajustável, redimensionar, AVIF e WebP), a imagem é recriada e os metadados já não são copiados."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Minhas fotos são enviadas para algum servidor?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Não. Os codificadores rodam no seu navegador, em WebAssembly, e as imagens nunca saem do seu dispositivo. Você pode até desligar a internet depois que a página carregar e a conversão continua funcionando, já que os arquivos dos codificadores vêm do próprio site."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual é o tamanho máximo de imagem que posso converter?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Arquivos de até 150 MB e imagens de até cerca de 60 megapixels com os codificadores em WebAssembly (100 megapixels no WebP e AVIF nativos do navegador). Fotos de celular comuns têm de 12 a 50 megapixels. Se uma foto for grande demais, use \"Redimensionar\" nas opções avançadas."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-tool="convert-images">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+  
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>JPG para JXL, AVIF e WebP</span></nav><section class="tools-hero"><span class="tools-kicker">CONVERSOR DE IMAGENS · JXL · AVIF · WEBP</span><h1>Converta JPG, PNG e HEIC para JXL, AVIF e WebP.</h1><p>Recomprima seus JPG em JXL sem perder nada (cerca de 20% menores) ou escolha AVIF e WebP. Redimensione, comprima até um tamanho e converta várias imagens de uma vez. Tudo roda no seu navegador, sem enviar arquivos.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace"><h2>Escolha as imagens</h2><p class="tool-intro">Aceita JPG, PNG, WebP, HEIC (fotos do iPhone), AVIF, GIF e BMP. Você pode selecionar vários arquivos de uma vez, arrastar para cá ou colar com Ctrl+V.</p>
+<label class="upload-zone ci-zone" id="ci-zone"><strong>Selecionar imagens ou arrastar para cá</strong><span>Os arquivos permanecem no seu dispositivo · até 150 MB cada</span><input id="ci-input" type="file" multiple accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.avif" /></label>
+
+<div class="tool-form-grid ci-options">
+<label class="tool-field"><span>Formato de saída</span><select id="ci-format"><option value="jxl" selected>JXL (JPEG XL)</option><option value="avif">AVIF</option><option value="webp">WebP</option></select></label>
+<label class="tool-field"><span>Modo</span><select id="ci-mode"><option value="lossless" selected>Sem perdas (JXL)</option><option value="quality">Qualidade ajustável</option></select></label>
+<label class="tool-field full" id="ci-quality-field" hidden><span>Qualidade <output id="ci-quality-out" for="ci-quality">80</output></span><input id="ci-quality" type="range" min="30" max="100" step="1" value="80" /></label>
+</div>
+<p class="ci-hint" id="ci-mode-hint"></p>
+<p class="ci-hint" id="ci-format-note" aria-live="polite"></p>
+
+<details class="ci-advanced"><summary>Opções avançadas: redimensionar, tamanho máximo e metadados</summary>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Redimensionar</span><select id="ci-resize-mode"><option value="none" selected>Manter o tamanho original</option><option value="width">Largura máxima em pixels</option><option value="percent">Porcentagem do original</option><option value="preset">Tamanho para redes sociais</option></select></label>
+<label class="tool-field" id="ci-resize-value-field" hidden><span id="ci-resize-value-label">Largura máxima (px)</span><input id="ci-resize-value" type="text" inputmode="numeric" placeholder="Ex.: 1600" /></label>
+<label class="tool-field" id="ci-resize-preset-field" hidden><span>Quadro</span><select id="ci-resize-preset"><option value="ig-feed">Instagram, feed (1080 × 1350)</option><option value="ig-story">Stories e Reels (1080 × 1920)</option><option value="fb-link">Facebook e LinkedIn, link (1200 × 630)</option><option value="x">X (Twitter), post (1600 × 900)</option><option value="yt">Miniatura do YouTube (1280 × 720)</option><option value="whatsapp">WhatsApp, envio leve (até 1600 px)</option><option value="fullhd">Full HD (1920 × 1080)</option><option value="4k">4K (3840 × 2160)</option></select></label>
+<div class="ci-block"><p class="ci-hint" style="margin:0">A imagem nunca é ampliada: se já for menor que o tamanho pedido, ela fica como está. A proporção é sempre mantida.</p></div>
+<label class="tool-check ci-block"><input id="ci-target-on" type="checkbox" /><span><b>Comprimir até um tamanho máximo</b>A página ajusta a qualidade sozinha para o arquivo caber no limite, como 200 KB para anexar em portais.</span></label>
+<label class="tool-field" id="ci-target-field" hidden><span>Tamanho máximo (KB)</span><input id="ci-target-kb" type="text" inputmode="numeric" value="200" /></label>
+<label class="tool-check ci-block"><input id="ci-strip" type="checkbox" /><span><b>Remover metadados (EXIF e GPS)</b>Apaga localização, modelo da câmera e data da foto na recompressão sem perdas de JPG. Nos outros modos eles já não são copiados.</span></label>
+</div></details>
+
+<div class="tool-actions"><button class="tool-primary" id="ci-convert" type="button" disabled>Converter</button><button class="tool-secondary" id="ci-zip" type="button" disabled>Baixar tudo em ZIP</button><button class="tool-secondary" id="ci-clear" type="button" disabled>Limpar lista</button></div>
+<p class="tool-hint" id="ci-stale" hidden>As opções mudaram desde a última conversão. Clique em Converter para aplicar.</p>
+<p id="ci-status" class="tool-status" role="status" aria-live="polite"></p>
+<p class="ci-summary" id="ci-summary" role="status" hidden></p>
+<ul class="ci-list" id="ci-list" hidden aria-label="Imagens"></ul>
+<div class="ci-compare" id="ci-compare" hidden></div>
+<p class="ci-compat" id="ci-compat"></p>
+<noscript><p class="tool-status is-error">Ative o JavaScript para usar o conversor.</p></noscript>
+</section>
+
+<section class="tool-info"><article><h3>JXL sem perdas</h3><p>Recomprime o JPG em um arquivo cerca de 20% menor e confere se o original pode ser recuperado idêntico.</p></article><article><h3>AVIF e WebP</h3><p>Escolha o formato de saída com qualidade ajustável. Em navegadores que não codificam sozinhos, o conversor da página assume.</p></article><article><h3>Sem upload</h3><p>Os codificadores rodam em WebAssembly no seu navegador. Suas fotos não saem do dispositivo.</p></article></section>
+
+<article class="tool-article">
+<h2>Como converter JPG para JXL sem perder qualidade</h2>
+<p>O JPEG XL (arquivo <code>.jxl</code>) foi projetado para substituir o JPG. Uma das suas características mais úteis é a <strong>recompressão sem perdas de JPG</strong>: em vez de decodificar a foto e codificar de novo, o JXL reaproveita os mesmos coeficientes do JPG e os guarda com uma compressão mais eficiente. O resultado costuma ser <strong>cerca de 20% menor</strong>, e é possível reconstruir o arquivo JPG original, byte a byte, a partir do JXL.</p>
+<p>Esta página faz exatamente isso. Com o formato JXL e o modo "Sem perdas" selecionados, cada JPG é recomprimido e, em seguida, a página reconstrói o JPG a partir do resultado e compara com o arquivo original. Só se os dois forem idênticos o arquivo é entregue como "sem perdas". Se a foto tiver outro formato de origem (PNG, WebP ou HEIC), o modo sem perdas preserva os pixels exatamente, mas não existe um JPG para reconstruir.</p>
+
+<h2>JPG, WebP, AVIF ou JXL: qual escolher</h2>
+<div class="ci-table-wrap"><table class="ci-table"><thead><tr><th></th><th>JPG</th><th>WebP</th><th>AVIF</th><th>JXL</th></tr></thead><tbody>
+<tr><td>Tamanho da foto</td><td>Referência</td><td>25% a 35% menor</td><td>40% a 50% menor, com perdas</td><td>20% menor sem perdas; bem menor com perdas</td></tr>
+<tr><td>Sem perdas</td><td>Não</td><td>Sim, para pixels</td><td>Sim, mas pesado</td><td>Sim, inclusive recomprimindo JPG</td></tr>
+<tr><td>Transparência</td><td>Não</td><td>Sim</td><td>Sim</td><td>Sim</td></tr>
+<tr><td>Abre em</td><td>Tudo</td><td>Todos os navegadores atuais</td><td>Chrome, Edge, Firefox e Safari recentes</td><td>Safari 17+ e Chrome 155+; outros em implantação</td></tr>
+<tr><td>Melhor para</td><td>Compatibilidade total</td><td>Sites e envio leve</td><td>Sites que querem o menor arquivo</td><td>Arquivar fotos e economizar espaço sem perder nada</td></tr>
+</tbody></table></div>
+<p>As porcentagens são ordens de grandeza para fotos típicas; o resultado real muda com cada imagem. Por isso a lista mostra o tamanho antes e depois e a economia de cada arquivo, e você pode comparar o resultado com o original lado a lado.</p>
+
+<h2>O que mais a ferramenta faz</h2>
+<ul>
+<li><strong>Lote e ZIP:</strong> selecione dezenas de imagens, converta todas e baixe uma a uma ou tudo num ZIP.</li>
+<li><strong>Redimensionar:</strong> por largura máxima, por porcentagem ou para o quadro de redes sociais (Instagram, Stories, Facebook, X, YouTube, WhatsApp). A imagem nunca é ampliada.</li>
+<li><strong>Tamanho máximo:</strong> informe 200 KB, por exemplo, e a qualidade é ajustada automaticamente para caber.</li>
+<li><strong>Comparador antes e depois:</strong> uma barra deslizante mostra o original e o resultado, com a economia em porcentagem.</li>
+<li><strong>HEIC do iPhone:</strong> converte as fotos .heic para formatos que abrem em qualquer lugar.</li>
+<li><strong>Metadados:</strong> opção para apagar EXIF e localização GPS antes de compartilhar.</li>
+</ul>
+
+<h2>Onde os arquivos JXL abrem</h2>
+<p>O suporte a JXL está crescendo. O Safari abre o formato desde a versão 17, e o Chrome passou a abrir a partir da versão 155, de outubro de 2026. O Firefox anunciou que vai suportar o formato. Fora do navegador, o JXL já abre em programas como GIMP, XnView, IrfanView, Photopea e em bibliotecas como a ImageMagick. Se o seu navegador ainda não abrir JXL, a comparação desta página continua funcionando, porque ela decodifica o arquivo pelo próprio conversor.</p>
+<p>Para compartilhar fotos em aplicativos e redes sociais, que em geral ainda não aceitam JXL, converta para WebP ou JPG. Use o JXL para guardar o acervo.</p>
+
+<h2>Como funciona no navegador</h2>
+<p>A conversão usa três componentes de código aberto, hospedados neste mesmo site e executados em segundo plano (Web Worker), para que a página não trave mesmo com fotos grandes:</p>
+<ul class="ci-lib">
+<li><strong>libjxl</strong> (JPEG XL, licença BSD de 3 cláusulas): codifica e decodifica JXL, inclusive a recompressão sem perdas de JPG.</li>
+<li><strong>libaom e libwebp via jSquash</strong> (licença Apache 2.0): usados para AVIF e WebP apenas quando o navegador não consegue codificá-los sozinho.</li>
+<li><strong>libheif</strong> (licença LGPL 3.0): decodifica HEIC, e só é baixado quando você envia um arquivo HEIC.</li>
+</ul>
+<p>Nada é enviado para servidores externos. As licenças e os arquivos dos codificadores estão em <a href="/vendor/jxl/LICENSE-libjxl.txt">/vendor</a>.</p>
+</article>
+
+<section class="tool-guide"><div><h2>Como usar</h2><ol><li>Arraste uma ou mais imagens para a área pontilhada ou clique para escolher.</li><li>Escolha o formato de saída. Para JXL, deixe "Sem perdas" se quiser recomprimir JPG sem alterar a imagem, ou use "Qualidade ajustável" para arquivos ainda menores.</li><li>Se precisar, abra "Opções avançadas" para redimensionar, limitar o tamanho ou remover metadados.</li><li>Clique em "Converter". Veja o tamanho antes e depois, compare com o original e baixe cada arquivo ou todos em um ZIP.</li></ol></div><div><h2>Perguntas frequentes</h2><div class="faq-list">
+<details><summary>O que é JXL (JPEG XL) e por que converter JPG para JXL?</summary><p>JXL é um formato de imagem moderno, criado pelo mesmo comitê que padronizou o JPG. Ele consegue guardar a mesma foto com cerca de 20% menos bytes e, no caso de um JPG, sem perder nenhum detalhe: o JPG original pode ser reconstruído bit a bit a partir do arquivo JXL. Para quem guarda muitas fotos, isso é espaço livre sem nenhum sacrifício de qualidade.</p></details>
+<details><summary>A conversão de JPG para JXL perde qualidade?</summary><p>No modo "Sem perdas", não. A página recomprime os dados do JPG sem decodificar os pixels e ainda confere, na hora, se o JPG original pode ser recuperado idêntico. Se você escolher "Qualidade ajustável", o JXL passa a ser com perdas, como acontece com AVIF e WebP, e o tamanho diminui conforme a qualidade escolhida.</p></details>
+<details><summary>Meu navegador abre arquivos JXL?</summary><p>Depende. O Safari abre JXL desde a versão 17 e o Chrome passou a abrir a partir da versão 155, lançada em outubro de 2026. Navegadores baseados no Chromium, como o Edge, costumam acompanhar. O Firefox anunciou que vai suportar o formato; confira se a sua versão já abre. A página mostra, abaixo das opções, se o seu navegador abre JXL, e a comparação antes e depois funciona em qualquer navegador.</p></details>
+<details><summary>Posso enviar arquivos JXL por WhatsApp, e-mail ou redes sociais?</summary><p>Em geral ainda não. Muitos serviços não aceitam ou não exibem JXL. Use o JXL para guardar e arquivar suas fotos (por exemplo, no computador ou no NAS) e converta para WebP ou JPG quando precisar compartilhar. Esta página também gera WebP e AVIF, que abrem em praticamente todos os navegadores atuais.</p></details>
+<details><summary>Qual é a diferença entre JXL, AVIF e WebP?</summary><p>WebP é o mais compatível e rápido de gerar. AVIF costuma gerar os menores arquivos para fotos de uso na web, mas demora mais para codificar. JXL é o único dos três que recomprime um JPG sem perdas, suporta fotos muito grandes e imagens de alta qualidade, e é o melhor para arquivar. A tabela acima resume cada caso.</p></details>
+<details><summary>Posso converter HEIC (fotos do iPhone) para JXL, AVIF ou WebP?</summary><p>Sim. Arraste os arquivos .heic ou .heif e a página decodifica localmente, usando um decodificador em WebAssembly que só é baixado quando você envia um HEIC. No Safari, a decodificação é feita pelo próprio navegador. Como o HEIC já é um formato com perdas, a conversão para JXL é feita por pixels, com qualidade ajustável ou sem perdas de pixels.</p></details>
+<details><summary>Como reduzir uma imagem para um tamanho máximo, como 200 KB?</summary><p>Em "Opções avançadas", ative "Comprimir até" e informe o tamanho em KB. A página testa várias qualidades e fica com a maior que cabe no limite. Se nem a menor qualidade chegar lá, ela avisa e sugere reduzir a largura em "Redimensionar". É útil para portais que limitam o tamanho do anexo.</p></details>
+<details><summary>Os metadados (EXIF, GPS) são mantidos?</summary><p>Na recompressão sem perdas de JPG para JXL, os metadados são mantidos por padrão, para que o JPG original possa ser recuperado idêntico. Marque "Remover metadados" para apagar localização GPS, modelo da câmera e data. Nos demais casos (qualidade ajustável, redimensionar, AVIF e WebP), a imagem é recriada e os metadados já não são copiados.</p></details>
+<details><summary>Minhas fotos são enviadas para algum servidor?</summary><p>Não. Os codificadores rodam no seu navegador, em WebAssembly, e as imagens nunca saem do seu dispositivo. Você pode até desligar a internet depois que a página carregar e a conversão continua funcionando, já que os arquivos dos codificadores vêm do próprio site.</p></details>
+<details><summary>Qual é o tamanho máximo de imagem que posso converter?</summary><p>Arquivos de até 150 MB e imagens de até cerca de 60 megapixels com os codificadores em WebAssembly (100 megapixels no WebP e AVIF nativos do navegador). Fotos de celular comuns têm de 12 a 50 megapixels. Se uma foto for grande demais, use "Redimensionar" nas opções avançadas.</p></details>
+</div></div></section>
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/conversor-imagens.js?v=1" defer></script>
+<script src="/content-nav.js?v=244" defer></script>
+</body></html>
