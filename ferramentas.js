@@ -1495,6 +1495,349 @@
     bind('iss-form', calcIss);
   }
 
+  /* ---------- Calendário de obrigações fiscais ---------- */
+  function setupCalendar() {
+    const REVISAO = '21/12/2026';
+    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const DIAS_CURTOS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const PERFIS = { mei: 'MEI', simples: 'Simples Nacional', presumido: 'Lucro Presumido', real: 'Lucro Real' };
+    const TIPOS = { pagamento: 'Pagamento de tributo', declaracao: 'Declaração / escrituração', trabalhista: 'Folha e trabalhista' };
+    const pad = (n) => String(n).padStart(2, '0');
+    const key = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const dow = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const addDays = (y, m, d, n) => {
+      const t = new Date(Date.UTC(y, m - 1, d + n));
+      return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()];
+    };
+    const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const br = (k) => `${k.slice(8, 10)}/${k.slice(5, 7)}`;
+
+    // Domingo de Páscoa (algoritmo de Meeus/Jones/Butcher).
+    const pascoa = (y) => {
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+      const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * mm + 114) / 31);
+      const day = ((h + l - 7 * mm + 114) % 31) + 1;
+      return [y, month, day];
+    };
+
+    // Feriados nacionais e dias sem expediente bancário (Carnaval e Corpus Christi são pontos facultativos, mas os bancos fecham).
+    const nacionais = (y) => {
+      const mapa = new Map();
+      const fixo = (m, d, nome) => mapa.set(key(y, m, d), nome);
+      fixo(1, 1, 'Confraternização Universal');
+      fixo(4, 21, 'Tiradentes');
+      fixo(5, 1, 'Dia do Trabalho');
+      fixo(9, 7, 'Independência do Brasil');
+      fixo(10, 12, 'Nossa Senhora Aparecida');
+      fixo(11, 2, 'Finados');
+      fixo(11, 15, 'Proclamação da República');
+      if (y >= 2024) fixo(11, 20, 'Consciência Negra');
+      fixo(12, 25, 'Natal');
+      const [py, pm, pd] = pascoa(y);
+      const rel = (n, nome) => { const [a, b, c] = addDays(py, pm, pd, n); mapa.set(key(a, b, c), nome); };
+      rel(-48, 'Carnaval (ponto facultativo)');
+      rel(-47, 'Carnaval (ponto facultativo)');
+      rel(-2, 'Sexta-feira Santa');
+      rel(60, 'Corpus Christi (ponto facultativo)');
+      return mapa;
+    };
+
+    // Principais feriados estaduais (mês-dia). Municipais podem ser acrescentados pelo usuário.
+    const ESTADUAIS = {
+      AC: [['06-15', 'Aniversário do Acre']], AL: [['09-16', 'Emancipação política de Alagoas']], AM: [['09-05', 'Elevação do Amazonas']],
+      AP: [['03-19', 'Dia de São José']], BA: [['07-02', 'Independência da Bahia']], CE: [['03-25', 'Data Magna do Ceará']],
+      DF: [['11-30', 'Dia do Evangélico']], MA: [['07-28', 'Adesão do Maranhão']], MS: [['10-11', 'Criação do estado']],
+      PA: [['08-15', 'Adesão do Pará']], PB: [['08-05', 'Fundação do estado']], PI: [['10-19', 'Dia do Piauí']],
+      PR: [['12-19', 'Emancipação do Paraná']], RJ: [['04-23', 'Dia de São Jorge']], RN: [['10-03', 'Mártires de Cunhaú e Uruaçu']],
+      RO: [['01-04', 'Criação de Rondônia']], RR: [['10-05', 'Criação de Roraima']], RS: [['09-20', 'Revolução Farroupilha']],
+      SC: [['08-11', 'Dia de Santa Catarina']], SE: [['07-08', 'Emancipação de Sergipe']], SP: [['07-09', 'Revolução Constitucionalista']],
+      TO: [['10-05', 'Criação do Tocantins']],
+    };
+
+    const FONTES = {
+      agenda: ['Agenda Tributária – Receita Federal', 'https://www.gov.br/receitafederal/pt-br/assuntos/agenda-tributaria'],
+      cgsn: ['Resolução CGSN nº 140/2018 (Portal do Simples Nacional)', 'https://www8.receita.fazenda.gov.br/simplesnacional/'],
+      mei: ['Portal do Empreendedor (gov.br)', 'https://www.gov.br/empresas-e-negocios/pt-br/empreendedor'],
+      pis: ['Lei nº 11.933/2009 (antecipação do PIS/Cofins)', 'https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/lei/l11933.htm'],
+      irpj: ['Lei nº 9.430/1996, arts. 5º e 6º', 'https://www.planalto.gov.br/ccivil_03/leis/l9430.htm'],
+      fgts: ['Lei nº 8.036/1990, art. 15 · FGTS Digital', 'https://www.gov.br/trabalho-e-emprego/pt-br/servicos/empregador/fgtsdigital'],
+      esocial: ['Portal do eSocial (gov.br)', 'https://www.gov.br/esocial'],
+      sped: ['SPED – Receita Federal', 'https://sped.rfb.gov.br'],
+      decimo: ['Lei nº 4.749/1965', 'https://www.planalto.gov.br/ccivil_03/leis/l4749.htm'],
+    };
+
+    const TODOS = ['mei', 'simples', 'presumido', 'real'];
+    const EMPRESAS = ['simples', 'presumido', 'real'];
+    const GRANDES = ['presumido', 'real'];
+    const prev = (m, y, n = 1) => { let mm = m - n, yy = y; while (mm < 1) { mm += 12; yy -= 1; } return `${MESES[mm - 1]}/${yy}`; };
+
+    // Regras recorrentes. "aj": ant = antecipa para o dia útil anterior, pror = prorroga para o próximo dia útil, nenhum = data fixa.
+    const REGRAS = [
+      { id: 'das', nome: 'DAS e PGDAS-D', sub: 'Simples Nacional', tipo: 'pagamento', perfis: ['simples'], aj: 'pror', fonte: 'cgsn',
+        regra: 'Dia 20 do mês seguinte. Sem dia útil, vai para o próximo.', data: (y, m) => [y, m, 20], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'das-mei', nome: 'DAS-MEI', sub: 'Microempreendedor Individual', tipo: 'pagamento', perfis: ['mei'], aj: 'pror', fonte: 'mei',
+        regra: 'Dia 20 do mês seguinte. Sem dia útil, vai para o próximo.', data: (y, m) => [y, m, 20], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'dasn-simei', nome: 'DASN-SIMEI', sub: 'Declaração anual do MEI', tipo: 'declaracao', perfis: ['mei'], aj: 'none', fonte: 'cgsn',
+        regra: 'Até o último dia de maio.', quando: (y, m) => (m === 5 ? [y, 5, 31] : null), ref: (y) => `Ano-calendário ${y - 1}` },
+      { id: 'defis', nome: 'DEFIS', sub: 'Declaração anual do Simples Nacional', tipo: 'declaracao', perfis: ['simples'], aj: 'none', fonte: 'cgsn',
+        regra: 'Até 31 de março.', quando: (y, m) => (m === 3 ? [y, 3, 31] : null), ref: (y) => `Ano-calendário ${y - 1}` },
+      { id: 'pis-cofins', nome: 'DARF de PIS e Cofins', sub: 'Códigos 8109/2172 (cumulativo) e 6912/5856 (não cumulativo)', tipo: 'pagamento', perfis: GRANDES, aj: 'ant', fonte: 'pis',
+        regra: 'Dia 25 do mês seguinte. Sem dia útil, antecipa para o anterior.', data: (y, m) => [y, m, 25], ref: (y, m) => `Fato gerador de ${prev(m, y)}` },
+      { id: 'irrf', nome: 'DARF de IRRF', sub: 'Imposto retido na fonte (salários, serviços, aluguéis)', tipo: 'pagamento', perfis: TODOS, aj: 'ant', fonte: 'agenda',
+        regra: 'Dia 20 do mês seguinte ao fato gerador. Antecipa quando não há dia útil.', data: (y, m) => [y, m, 20], ref: (y, m) => `Fato gerador de ${prev(m, y)}` },
+      { id: 'inss', nome: 'DARF previdenciário (INSS)', sub: 'Gerado pela DCTFWeb; GPS para quem não usa DCTFWeb', tipo: 'pagamento', perfis: TODOS, aj: 'ant', fonte: 'agenda',
+        regra: 'Dia 20 do mês seguinte. Antecipa quando não há dia útil.', data: (y, m) => [y, m, 20], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'fgts', nome: 'FGTS (guia do FGTS Digital)', sub: 'Depósito mensal dos empregados', tipo: 'trabalhista', perfis: TODOS, aj: 'ant', fonte: 'fgts',
+        regra: 'Dia 20 do mês seguinte. Antecipa quando não há dia útil.', data: (y, m) => [y, m, 20], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'esocial', nome: 'eSocial: eventos periódicos', sub: 'Folha de pagamento (S-1200, S-1210 e outros)', tipo: 'trabalhista', perfis: TODOS, aj: 'ant', fonte: 'esocial',
+        regra: 'Dia 15 do mês seguinte. Antecipa quando não há dia útil.', data: (y, m) => [y, m, 15], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'reinf', nome: 'EFD-Reinf', sub: 'Retenções e outras informações fiscais', tipo: 'declaracao', perfis: EMPRESAS, aj: 'ant', fonte: 'agenda',
+        regra: 'Dia 15 do mês seguinte. Antecipa quando não há dia útil.', data: (y, m) => [y, m, 15], ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'dctfweb', nome: 'DCTFWeb', sub: 'Débitos e créditos federais (com MIT)', tipo: 'declaracao', perfis: TODOS, aj: 'none', fonte: 'agenda',
+        regra: 'Último dia útil do mês seguinte.', data: (y, m, c) => c.ultimoUtil(y, m), ref: (y, m) => `Competência ${prev(m, y)}` },
+      { id: 'efd-contrib', nome: 'EFD-Contribuições', sub: 'Escrituração do PIS/Pasep e da Cofins', tipo: 'declaracao', perfis: GRANDES, aj: 'none', fonte: 'sped',
+        regra: '10º dia útil do 2º mês seguinte.', data: (y, m, c) => c.nUtil(y, m, 10), ref: (y, m) => `Competência ${prev(m, y, 2)}` },
+      { id: 'irpj-tri', nome: 'IRPJ e CSLL trimestrais', sub: 'Cota única ou 1ª cota (2ª e 3ª cotas com Selic)', tipo: 'pagamento', perfis: GRANDES, aj: 'none', fonte: 'irpj',
+        regra: 'Último dia útil do mês seguinte ao trimestre; 2ª e 3ª cotas nos dois meses seguintes (cota mínima de R$ 1.000).',
+        data: (y, m, c) => c.ultimoUtil(y, m),
+        titulo: (y, m) => (m % 3 === 1 ? 'Cota única ou 1ª cota' : (m % 3 === 2 ? '2ª cota' : '3ª cota')),
+        ref: (y, m) => { const q = Math.floor((m - 1) / 3); return `${q === 0 ? 4 : q}º trimestre de ${q === 0 ? y - 1 : y}`; } },
+      { id: 'irpj-est', nome: 'IRPJ e CSLL por estimativa', sub: 'Lucro Real com apuração anual', tipo: 'pagamento', perfis: ['real'], aj: 'none', fonte: 'irpj',
+        regra: 'Último dia útil do mês seguinte ao da estimativa.', data: (y, m, c) => c.ultimoUtil(y, m), ref: (y, m) => `Estimativa de ${prev(m, y)}` },
+      { id: 'irpj-saldo', nome: 'Saldo do IRPJ e CSLL do ajuste anual', sub: 'Lucro Real com apuração anual', tipo: 'pagamento', perfis: ['real'], aj: 'none', fonte: 'irpj',
+        regra: 'Último dia útil de março do ano seguinte.', quando: (y, m, c) => (m === 3 ? c.ultimoUtil(y, 3) : null), ref: (y) => `Ano-calendário ${y - 1}` },
+      { id: 'ecd', nome: 'ECD', sub: 'Escrituração Contábil Digital (quando obrigado)', tipo: 'declaracao', perfis: GRANDES, aj: 'none', fonte: 'sped',
+        regra: 'Último dia útil de maio.', quando: (y, m, c) => (m === 5 ? c.ultimoUtil(y, 5) : null), ref: (y) => `Ano-calendário ${y - 1}` },
+      { id: 'ecf', nome: 'ECF', sub: 'Escrituração Contábil Fiscal', tipo: 'declaracao', perfis: GRANDES, aj: 'none', fonte: 'sped',
+        regra: 'Último dia útil de julho.', quando: (y, m, c) => (m === 7 ? c.ultimoUtil(y, 7) : null), ref: (y) => `Ano-calendário ${y - 1}` },
+      { id: 'ipi', nome: 'DARF de IPI', sub: 'Indústrias e equiparados', tipo: 'pagamento', perfis: GRANDES, aj: 'ant', fonte: 'agenda', incerto: true,
+        regra: 'Dia 25 do mês seguinte. Antecipa quando não há dia útil (exceção para cigarros, que vencem antes).', data: (y, m) => [y, m, 25], ref: (y, m) => `Fato gerador de ${prev(m, y)}` },
+      { id: '13-1', nome: '13º salário: 1ª parcela', sub: 'Pode ser paga de fevereiro a novembro', tipo: 'trabalhista', perfis: TODOS, aj: 'ant', fonte: 'decimo',
+        regra: 'Até 30 de novembro.', quando: (y, m) => (m === 11 ? [y, 11, 30] : null), ref: (y) => `Exercício ${y}` },
+      { id: '13-2', nome: '13º salário: 2ª parcela', sub: 'Com os descontos de INSS e IRRF', tipo: 'trabalhista', perfis: TODOS, aj: 'ant', fonte: 'decimo',
+        regra: 'Até 20 de dezembro.', quando: (y, m) => (m === 12 ? [y, 12, 20] : null), ref: (y) => `Exercício ${y}` },
+    ];
+
+    const stateKey = 'calendario-fiscal-v1';
+    const salvo = (() => { try { return JSON.parse(localStorage.getItem(stateKey)) || {}; } catch (e) { return {}; } })();
+    const hoje = new Date();
+    const estado = {
+      y: hoje.getFullYear(), m: hoje.getMonth() + 1,
+      perfil: salvo.perfil || 'todos', tipo: salvo.tipo || 'todos', uf: salvo.uf || '',
+      extras: Array.isArray(salvo.extras) ? salvo.extras.filter((s) => /^\d{2}-\d{2}$/.test(s)) : [],
+      alarme: !!salvo.alarme,
+    };
+    const guardar = () => { try { localStorage.setItem(stateKey, JSON.stringify({ perfil: estado.perfil, tipo: estado.tipo, uf: estado.uf, extras: estado.extras, alarme: estado.alarme })); } catch (e) { /* sem armazenamento */ } };
+
+    const cache = new Map();
+    const feriados = (y) => {
+      const id = `${y}|${estado.uf}|${estado.extras.join(',')}`;
+      if (cache.has(id)) return cache.get(id);
+      const mapa = nacionais(y);
+      (ESTADUAIS[estado.uf] || []).forEach(([md, nome]) => mapa.set(`${y}-${md}`, `${nome} (${estado.uf})`));
+      estado.extras.forEach((md) => { const k = `${y}-${md}`; if (!mapa.has(k)) mapa.set(k, 'Feriado informado por você'); });
+      cache.set(id, mapa);
+      return mapa;
+    };
+    const ehUtil = (y, m, d) => {
+      const w = dow(y, m, d);
+      return w !== 0 && w !== 6 && !feriados(y).has(key(y, m, d));
+    };
+    const ctx = {
+      ultimoUtil: (y, m) => { let d = daysIn(y, m); while (!ehUtil(y, m, d)) d -= 1; return [y, m, d]; },
+      nUtil: (y, m, n) => { let d = 0, c = 0; while (c < n) { d += 1; if (ehUtil(y, m, d)) c += 1; } return [y, m, d]; },
+    };
+    const ajustar = (t, modo) => {
+      let [y, m, d] = t;
+      if (modo === 'none') return [y, m, d];
+      const passo = modo === 'ant' ? -1 : 1;
+      let guard = 0;
+      while (!ehUtil(y, m, d) && guard < 15) { [y, m, d] = addDays(y, m, d, passo); guard += 1; }
+      return [y, m, d];
+    };
+
+    const passaFiltro = (r) => (estado.perfil === 'todos' || r.perfis.includes(estado.perfil)) && (estado.tipo === 'todos' || r.tipo === estado.tipo);
+
+    const eventosDoMes = (y, m) => {
+      const lista = [];
+      REGRAS.filter(passaFiltro).forEach((r) => {
+        const nominal = r.quando ? r.quando(y, m, ctx) : r.data(y, m, ctx);
+        if (!nominal) return;
+        const efetiva = ajustar(nominal, r.aj);
+        const kn = key(...nominal);
+        const ke = key(...efetiva);
+        lista.push({ r, nominal: kn, data: ke, movido: kn !== ke, titulo: r.titulo ? `${r.nome}: ${r.titulo(y, m)}` : r.nome, ref: r.ref(y, m) });
+      });
+      return lista.sort((a, b) => a.data.localeCompare(b.data) || a.titulo.localeCompare(b.titulo, 'pt-BR'));
+    };
+
+    const nomeDia = (k) => {
+      const [y, m, d] = k.split('-').map(Number);
+      return `${DIAS[dow(y, m, d)]}, ${pad(d)}/${pad(m)}`;
+    };
+    const motivoNaoUtil = (k) => {
+      const [y, m, d] = k.split('-').map(Number);
+      const f = feriados(y).get(k);
+      if (f) return f;
+      return DIAS[dow(y, m, d)];
+    };
+
+    const el = (id) => document.getElementById(id);
+    const render = () => {
+      const { y, m } = estado;
+      el('cal-titulo').textContent = `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} de ${y}`;
+      el('cal-mes').value = String(m);
+      el('cal-ano').value = String(y);
+      const eventos = eventosDoMes(y, m);
+      const porDia = new Map();
+      eventos.forEach((e) => { if (!porDia.has(e.data)) porDia.set(e.data, []); porDia.get(e.data).push(e); });
+      const fer = feriados(y);
+      const hojeKey = key(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate());
+
+      // Grade do mês
+      const primeiro = dow(y, m, 1);
+      let grade = DIAS_CURTOS.map((d) => `<div class="cal-dow">${d}</div>`).join('');
+      for (let i = 0; i < primeiro; i += 1) grade += '<div class="cal-cell is-empty"></div>';
+      for (let d = 1; d <= daysIn(y, m); d += 1) {
+        const k = key(y, m, d);
+        const n = (porDia.get(k) || []).length;
+        const w = dow(y, m, d);
+        const cls = ['cal-cell'];
+        if (w === 0 || w === 6) cls.push('is-weekend');
+        if (fer.has(k)) cls.push('is-holiday');
+        if (k === hojeKey) cls.push('is-today');
+        if (n) cls.push('has-items');
+        const titulo = fer.has(k) ? ` title="${esc(fer.get(k))}"` : '';
+        const conteudo = `<b>${d}</b>${n ? `<span class="cal-count">${n}</span>` : ''}${fer.has(k) ? '<i class="cal-flag">feriado</i>' : ''}`;
+        grade += n ? `<a class="${cls.join(' ')}" href="#dia-${k}"${titulo}>${conteudo}</a>` : `<div class="${cls.join(' ')}"${titulo}>${conteudo}</div>`;
+      }
+      el('cal-grade').innerHTML = grade;
+
+      // Lista por dia
+      const diasOrdenados = [...porDia.keys()].sort();
+      let html = '';
+      diasOrdenados.forEach((k) => {
+        const itens = porDia.get(k).map((e) => {
+          const nota = e.movido
+            ? `<p class="cal-move">${e.r.aj === 'ant' ? 'Antecipado' : 'Prorrogado'} de ${br(e.nominal)} (${esc(motivoNaoUtil(e.nominal))}).</p>` : '';
+          const perfis = e.r.perfis.length === 4 ? 'Todos os regimes' : e.r.perfis.map((p) => PERFIS[p]).join(' · ');
+          const [ft, fu] = FONTES[e.r.fonte];
+          return `<li class="cal-item cal-${e.r.tipo}"><div><span class="cal-tag">${TIPOS[e.r.tipo]}</span><h4>${esc(e.titulo)}</h4><p class="cal-sub">${esc(e.r.sub)} · ${esc(e.ref)}</p>${nota}<p class="cal-rule"><b>Regra:</b> ${esc(e.r.regra)}${e.r.incerto ? ' <em>Confirme na fonte antes de pagar.</em>' : ''}</p><p class="cal-meta">${esc(perfis)} · Fonte: <a href="${esc(fu)}" target="_blank" rel="noopener">${esc(ft)}</a></p></div></li>`;
+        }).join('');
+        const dataTxt = nomeDia(k);
+        const marca = k === hojeKey ? ' <span class="cal-hoje">hoje</span>' : '';
+        html += `<section class="cal-day" id="dia-${k}"><h3>${dataTxt}${marca}</h3><ul>${itens}</ul></section>`;
+      });
+      if (!html) html = '<p class="cal-empty">Nenhum prazo deste filtro neste mês. Troque o regime ou o tipo para ver mais.</p>';
+      el('cal-lista').innerHTML = html;
+
+      const feriadosMes = [...fer.entries()].filter(([k]) => k.startsWith(`${y}-${pad(m)}-`)).sort();
+      el('cal-feriados').innerHTML = feriadosMes.length
+        ? `<strong>Dias sem expediente neste mês:</strong> ${feriadosMes.map(([k, n]) => `${br(k)} ${esc(n)}`).join(' · ')}`
+        : '<strong>Sem feriados</strong> nacionais ou do estado escolhido neste mês.';
+      el('cal-resumo').textContent = `${eventos.length} ${eventos.length === 1 ? 'prazo' : 'prazos'} em ${MESES[m - 1]} de ${y}${estado.perfil !== 'todos' ? ` para ${PERFIS[estado.perfil]}` : ''}.`;
+
+      // Feriados extras
+      el('cal-extras').innerHTML = estado.extras.map((md) => `<button type="button" class="cal-chip" data-remove="${md}" aria-label="Remover feriado ${md.slice(3)}/${md.slice(0, 2)}">${md.slice(3)}/${md.slice(0, 2)} ✕</button>`).join('');
+    };
+
+    // Exportação para .ics
+    const dobrar = (linha) => {
+      const enc = new TextEncoder();
+      let saida = '', atual = '', bytes = 0;
+      for (const ch of linha) {
+        const n = enc.encode(ch).length;
+        if (bytes + n > 73) { saida += `${atual}\r\n `; atual = ''; bytes = 1; }
+        atual += ch; bytes += n;
+      }
+      return saida + atual;
+    };
+    const icsTexto = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const exportar = (meses) => {
+      const agora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+      const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ProcurandoDanfe//Calendario Fiscal//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Obrigações fiscais', 'X-WR-TIMEZONE:America/Sao_Paulo'];
+      let total = 0;
+      let y = estado.y, m = estado.m;
+      for (let i = 0; i < meses; i += 1) {
+        eventosDoMes(y, m).forEach((e) => {
+          const [ey, em, ed] = e.data.split('-').map(Number);
+          const [fy, fm, fd] = addDays(ey, em, ed, 1);
+          const [ft, fu] = FONTES[e.r.fonte];
+          const desc = `${e.ref}\n${e.r.sub}\nRegra: ${e.r.regra}${e.movido ? `\n${e.r.aj === 'ant' ? 'Antecipado' : 'Prorrogado'} de ${br(e.nominal)} (${motivoNaoUtil(e.nominal)}).` : ''}\nFonte: ${ft}\nConfira sempre na fonte oficial: o calendário é uma estimativa.`;
+          linhas.push('BEGIN:VEVENT', `UID:${e.r.id}-${e.data}-${estado.perfil}@procurandodanfe.com.br`, `DTSTAMP:${agora}`,
+            `DTSTART;VALUE=DATE:${ey}${pad(em)}${pad(ed)}`, `DTEND;VALUE=DATE:${fy}${pad(fm)}${pad(fd)}`,
+            `SUMMARY:${icsTexto(e.titulo)}`, `DESCRIPTION:${icsTexto(desc)}`, `URL:${fu}`, 'TRANSP:TRANSPARENT');
+          if (estado.alarme) linhas.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsTexto(e.titulo)}`, 'TRIGGER:-P1D', 'END:VALARM');
+          linhas.push('END:VEVENT');
+          total += 1;
+        });
+        m += 1; if (m > 12) { m = 1; y += 1; }
+      }
+      linhas.push('END:VCALENDAR');
+      if (!total) { setStatus('Não há prazos para exportar com este filtro.', 'error'); return; }
+      const blob = new Blob([`${linhas.map(dobrar).join('\r\n')}\r\n`], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = meses === 1 ? `obrigacoes-fiscais-${estado.y}-${pad(estado.m)}.ics` : `obrigacoes-fiscais-${estado.y}-${pad(estado.m)}-12-meses.ics`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`${total} ${total === 1 ? 'prazo exportado' : 'prazos exportados'}. Importe o arquivo no Google Agenda, Outlook ou Apple Calendário.`, 'success');
+    };
+
+    const mover = (delta) => {
+      estado.m += delta;
+      while (estado.m > 12) { estado.m -= 12; estado.y += 1; }
+      while (estado.m < 1) { estado.m += 12; estado.y -= 1; }
+      render();
+    };
+
+    // Seletores
+    const selMes = el('cal-mes'); const selAno = el('cal-ano');
+    selMes.innerHTML = MESES.map((n, i) => `<option value="${i + 1}">${n[0].toUpperCase()}${n.slice(1)}</option>`).join('');
+    const anoBase = hoje.getFullYear();
+    selAno.innerHTML = Array.from({ length: 9 }, (_, i) => anoBase - 2 + i).map((a) => `<option value="${a}">${a}</option>`).join('');
+    el('cal-uf').innerHTML = `<option value="">Só feriados nacionais</option>${Object.keys(ESTADUAIS).concat(['ES', 'GO', 'MG', 'MT', 'PE']).sort().map((u) => `<option value="${u}">${u}${ESTADUAIS[u] ? '' : ' (sem feriado estadual na tabela)'}</option>`).join('')}`;
+    el('cal-perfil').value = estado.perfil; el('cal-tipo').value = estado.tipo; el('cal-uf').value = estado.uf; el('cal-alarme').checked = estado.alarme;
+    el('cal-revisao').textContent = REVISAO;
+
+    selMes.addEventListener('change', () => { estado.m = Number(selMes.value); render(); });
+    selAno.addEventListener('change', () => { estado.y = Number(selAno.value); render(); });
+    el('cal-prev').addEventListener('click', () => mover(-1));
+    el('cal-next').addEventListener('click', () => mover(1));
+    el('cal-hoje').addEventListener('click', () => { estado.y = hoje.getFullYear(); estado.m = hoje.getMonth() + 1; render(); });
+    [['cal-perfil', 'perfil'], ['cal-tipo', 'tipo'], ['cal-uf', 'uf']].forEach(([id, campo]) => el(id).addEventListener('change', (ev) => { estado[campo] = ev.target.value; guardar(); render(); }));
+    el('cal-alarme').addEventListener('change', (ev) => { estado.alarme = ev.target.checked; guardar(); });
+    el('cal-ics-mes').addEventListener('click', () => exportar(1));
+    el('cal-ics-ano').addEventListener('click', () => exportar(12));
+    el('cal-extra-form').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const campo = el('cal-extra');
+      const mt = campo.value.trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+      const d = mt ? Number(mt[1]) : 0; const mo = mt ? Number(mt[2]) : 0;
+      if (!mt || mo < 1 || mo > 12 || d < 1 || d > daysIn(2024, mo)) { setStatus('Digite o dia e o mês no formato dd/mm, por exemplo 25/01.', 'error'); return; }
+      const md = `${pad(mo)}-${pad(d)}`;
+      if (!estado.extras.includes(md)) estado.extras.push(md);
+      campo.value = ''; setStatus('', ''); guardar(); cache.clear(); render();
+    });
+    el('cal-extras').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-remove]');
+      if (!b) return;
+      estado.extras = estado.extras.filter((md) => md !== b.dataset.remove);
+      guardar(); cache.clear(); render();
+    });
+    el('cal-uf').addEventListener('change', () => cache.clear());
+
+    window.__calendarioFiscal = { eventosDoMes, estado, render, feriados };
+    render();
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') setupQr();
@@ -1503,4 +1846,5 @@
   if (tool === 'cnpj') setupCnpj();
   if (tool === 'ferias') setupFerias();
   if (tool === 'taxes') setupTaxes();
+  if (tool === 'calendar') setupCalendar();
 })();
