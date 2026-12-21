@@ -1519,6 +1519,7 @@ function enhanceSiteLinks() {
       if (link.textContent.trim() !== label) link.textContent = label;
       if (link.style.order !== String(order)) link.style.order = String(order);
       link.classList.toggle("dashboard-nav-link", href === "/procurandodashboard/");
+      link.classList.toggle("danfe-nav-link", href === "/");
       if (href === "/") {
         if (window.location.pathname === "/") link.setAttribute("aria-current", "page");
       } else if (link.hasAttribute("aria-current")) {

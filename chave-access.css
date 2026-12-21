@@ -3214,3 +3214,27 @@ body.batch-print-mode > :not(#batch-print-container){
 .danfe-print.danfe-nt-2026-010.fiscal-landscape-print table.official-products.official-products-nt td{
   font-size: 5.4pt !important;
 }
+
+/* ProcurandoDanfe no menu: branco em retângulo verde, como o ProcurandoDashboard */
+.site-header nav a.danfe-nav-link,
+.site-header .main-mobile-menu-panel a.danfe-nav-link {
+  background: #13795b;
+  border: 1px solid #0d684e;
+  border-radius: 8px;
+  color: #fff !important;
+  font-weight: 800 !important;
+}
+.site-header nav a.danfe-nav-link {
+  padding: 9px 12px;
+}
+.site-header nav a.danfe-nav-link:hover,
+.site-header .main-mobile-menu-panel a.danfe-nav-link:hover,
+.site-header .main-mobile-menu-panel a.danfe-nav-link:active {
+  background: #0d5c46;
+  color: #fff !important;
+}
+@media (max-width: 980px){
+  .site-header nav a.danfe-nav-link{
+    padding: 8px 10px;
+  }
+}

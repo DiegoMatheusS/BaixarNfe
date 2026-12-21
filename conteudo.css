@@ -682,3 +682,22 @@
 }
 
 @media print{.content-menu-toggle,.content-mobile-menu{display:none!important}}
+
+/* ProcurandoDanfe no menu: branco em retângulo verde, como o ProcurandoDashboard */
+.content-page .site-header nav a.danfe-nav-link,
+.content-page .content-mobile-menu a.danfe-nav-link {
+  background: #13795b;
+  border: 1px solid #0d684e;
+  border-radius: 8px;
+  color: #fff !important;
+  font-weight: 800;
+}
+.content-page .site-header nav a.danfe-nav-link {
+  padding: 9px 12px;
+}
+.content-page .site-header nav a.danfe-nav-link:hover,
+.content-page .content-mobile-menu a.danfe-nav-link:hover,
+.content-page .content-mobile-menu a.danfe-nav-link:active {
+  background: #0d5c46;
+  color: #fff !important;
+}
