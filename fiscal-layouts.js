@@ -931,9 +931,11 @@ function hasValue(...values) {
   return values.some((value) => Number(String(value || "0").replace(",", ".")) !== 0);
 }
 
-function ntRow(fields) {
+/* zeroFill: campo sem valor no XML sai como 0,00 (quadros de ICMS/IPI e de
+   IBS/CBS/IS do leiaute NT 2026.010, como já ocorre nos itens). */
+function ntRow(fields, zeroFill = false) {
   const span = 20 / fields.length;
-  return fields.map(([label, value]) => ntField(label, value, span)).join("");
+  return fields.map(([label, value]) => ntField(label, zeroFill && (value === "" || value == null) ? "0" : value, span)).join("");
 }
 
 function nfeReformTotals(data) {
@@ -949,35 +951,35 @@ function nfeReformTotals(data) {
     ["BASE DE CÁLCULO DO ICMS ST", totals.stBase],
     ["VALOR DO ICMS ST", totals.st],
     ["VALOR DO IPI", totals.ipi],
-  ])];
+  ], true)];
   /* Leiaute NT 2026.010 como impresso pelos emissores: as linhas de FCP e de
      ICMS monofásico ficam sempre no quadro do ICMS/IPI (logo acima do quadro
      do IBS/CBS/IS), e a do IBS/CBS monofásico sempre abaixo da do IBS/CBS,
-     em branco quando o XML não traz o campo (como no DANFE de referência). */
+     com 0,00 quando o XML não traz o campo. */
   icmsLines.push(ntRow([
     ["VALOR DO FCP", totals.fcp],
     ["VALOR DO FCP RETIDO POR ST", totals.fcpSt],
     ["VALOR DO DIFAL NA UF DE DESTINO", totals.icmsUfDest],
     ["VALOR DO FCP NA UF DE DESTINO", totals.fcpUfDest],
-  ]));
+  ], true));
   icmsLines.push(ntRow([
     ["BC DO ICMS MONOFÁSICO", totals.icmsMonoBase],
     ["VALOR DO ICMS MONOFÁSICO", totals.icmsMono],
     ["BC DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRetBase],
     ["VALOR DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRet],
-  ]));
+  ], true));
   const reformMono = totals.reformMono || {};
   const reformLines = [ntRow([
     ["VALOR DA CBS", reform.cbs],
     ["VALOR DO IBS UF", reform.ibsState],
     ["VALOR DO IBS MUNICÍPIO", reform.ibsCity],
     ["VALOR DO IMPOSTO SELETIVO", totals.selectiveTax],
-  ]), ntRow([
+  ], true), ntRow([
     ["VALOR DO IBS MONOFÁSICO", reformMono.ibs],
     ["VALOR DA CBS MONOFÁSICA", reformMono.cbs],
     ["VALOR DO IBS MONOFÁSICO POR RETENÇÃO", reformMono.ibsRet],
     ["VALOR DA CBS MONOFÁSICA POR RETENÇÃO", reformMono.cbsRet],
-  ])];
+  ], true)];
   return `
     <h3 class="official-section-title">TOTAL DOS PRODUTOS E TOTAL DA NOTA</h3>
     <div class="official-nt-totals">
