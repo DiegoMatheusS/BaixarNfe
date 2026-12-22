@@ -72,3 +72,8 @@ O e-mail administrativo recebe nome, sobrenome, telefone, e-mail, dashboard, val
 
 7) FLUXO
 Comprar > preencher Nome/Sobrenome/Telefone/E-mail > Gerar Pix > QR Code/Copia e Cola > Webhook Mercado Pago > confirmação real da order > Compra realizada com sucesso > envio automático do .pbip ao cliente > aviso automático para o administrador.
+
+8) PACOTES (R$ 49,99 cada)
+Os 3 pacotes usam o mesmo checkout Pix. IDs: pacote-financas-pessoais, pacote-investimentos, pacote-empresarial (definidos em DASHBOARD_PACKAGES no _worker.js).
+Cada pacote exige que TODOS os arquivos dos itens existam no R2 antes de cobrar. Não há arquivo próprio do pacote.
+Entrega: todos os arquivos anexados no e-mail (até 18 MB no total); se passar, o e-mail traz um link por item (…/download/{pedido}?token=…&file={id do item}).

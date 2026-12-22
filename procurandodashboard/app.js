@@ -1316,6 +1316,14 @@ modelsModalAction?.addEventListener("click", (event) => {
   openPurchaseModal(template, trigger);
 });
 
+// Pacotes: preço e arquivos são definidos no Worker; aqui só abrimos o checkout.
+const PACKAGE_PRICE = 49.99;
+document.querySelector(".package-grid")?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-package-id]");
+  if (!button) return;
+  openPurchaseModal({ id: button.dataset.packageId, nome: button.dataset.packageName, tipo: "pago", preco: PACKAGE_PRICE }, button);
+});
+
 purchaseModal?.addEventListener("click", (event) => {
   if (event.target === purchaseModal || event.target.closest("[data-close-purchase]")) closePurchaseModal();
 });
