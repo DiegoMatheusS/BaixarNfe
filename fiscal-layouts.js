@@ -924,7 +924,7 @@ function ntField(label, value, span, extraClass = "") {
 }
 
 function ntBlank(span) {
-  return `<div class="fiscal-field nt-blank" style="grid-column: span ${span}"><span></span><b></b></div>`;
+  return `<div class="fiscal-field nt-blank nt-edge-right nt-edge-bottom" style="grid-column: span ${span}"><span></span><b></b></div>`;
 }
 
 function hasValue(...values) {
@@ -933,18 +933,23 @@ function hasValue(...values) {
 
 /* zeroFill: campo sem valor no XML sai como 0,00 (quadros de ICMS/IPI e de
    IBS/CBS/IS do leiaute NT 2026.010, como já ocorre nos itens). */
-function ntRow(fields, zeroFill = false) {
+function ntRow(fields, zeroFill = false, lastRow = false) {
   const span = 20 / fields.length;
-  return fields.map(([label, value]) => ntField(label, zeroFill && (value === "" || value == null) ? "0" : value, span)).join("");
+  return fields.map(([label, value], index) => ntField(
+    label,
+    zeroFill && (value === "" || value == null) ? "0" : value,
+    span,
+    `${index === fields.length - 1 ? "nt-edge-right" : ""} ${lastRow ? "nt-edge-bottom" : ""}`,
+  )).join("");
 }
 
 function nfeReformTotals(data) {
   const totals = data.totals;
   const reform = totals.reform || {};
   const invoiceTotal = totals.invoiceWithTaxes || totals.invoice;
-  const secondLine = [ntField("VALOR TOTAL DA NOTA", invoiceTotal, 4, "official-total")];
-  if (hasValue(totals.estimatedTaxes)) secondLine.push(ntField("VALOR APROX. TRIBUTOS", totals.estimatedTaxes, 4));
-  secondLine.push(ntBlank(20 - secondLine.length * 4));
+  /* Ao lado do total da nota a caixa fica vazia; o valor aproximado dos
+     tributos vai para as informações complementares (ver data.additionalInfo). */
+  const secondLine = [ntField("VALOR TOTAL DA NOTA", invoiceTotal, 4, "official-total nt-edge-bottom"), ntBlank(16)];
   const icmsLines = [ntRow([
     ["BASE DE CÁLCULO DO ICMS", totals.taxBase],
     ["VALOR DO ICMS", totals.icms],
@@ -967,7 +972,7 @@ function nfeReformTotals(data) {
     ["VALOR DO ICMS MONOFÁSICO", totals.icmsMono],
     ["BC DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRetBase],
     ["VALOR DO ICMS MONOFÁSICO POR RETENÇÃO", totals.icmsMonoRet],
-  ], true));
+  ], true, true));
   const reformMono = totals.reformMono || {};
   const reformLines = [ntRow([
     ["VALOR DA CBS", reform.cbs],
@@ -979,7 +984,7 @@ function nfeReformTotals(data) {
     ["VALOR DA CBS MONOFÁSICA", reformMono.cbs],
     ["VALOR DO IBS MONOFÁSICO POR RETENÇÃO", reformMono.ibsRet],
     ["VALOR DA CBS MONOFÁSICA POR RETENÇÃO", reformMono.cbsRet],
-  ], true)];
+  ], true, true)];
   return `
     <h3 class="official-section-title">TOTAL DOS PRODUTOS E TOTAL DA NOTA</h3>
     <div class="official-nt-totals">
@@ -1065,10 +1070,17 @@ function nfeReformTaxes(data) {
 }
 
 function nfeAdditional(data) {
+  /* Leiaute NT 2026.010: o valor aproximado dos tributos não fica no quadro
+     de totais; sai ao fim das informações complementares. */
+  let additionalInfo = data.additionalInfo;
+  if (data.reformLayout && hasValue(data.totals.estimatedTaxes)) {
+    const approx = `Valor aproximado dos tributos: R$ ${formatNumber(data.totals.estimatedTaxes)}`;
+    if (!String(additionalInfo || "").includes(approx)) additionalInfo = [additionalInfo, approx].filter(Boolean).join(" | ");
+  }
   return `
     <h3 class="official-section-title">DADOS ADICIONAIS</h3>
     <div class="official-additional">
-      ${field("INFORMAÇÕES COMPLEMENTARES", data.additionalInfo, "span-8")}
+      ${field("INFORMAÇÕES COMPLEMENTARES", additionalInfo, "span-8")}
       ${field("RESERVADO AO FISCO", data.fiscalInfo, "span-4")}
     </div>`;
 }
