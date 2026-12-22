@@ -2715,6 +2715,11 @@ body.batch-print-mode > :not(#batch-print-container){
   grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
   grid-auto-flow: row !important;
 }
+/* NF-e: grade de 24 colunas; as divisões das três linhas coincidem em
+   3, 10, 16 e 20 (e a primeira linha em 10, 16 e 20). */
+.danfe-print .fiscal-transport-grid{
+  grid-template-columns: repeat(24, minmax(0, 1fr)) !important;
+}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(1),
 .danfe-print .danfe-transport > .danfe-field:nth-child(1){grid-column:1 / span 4 !important;grid-row:1 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(2),
@@ -3278,3 +3283,20 @@ body.batch-print-mode > :not(#batch-print-container){
   margin-right: -0.12mm;
   margin-bottom: -0.12mm;
 }
+
+/* Transportador/Volumes (NF-e): posições na grade de 24 colunas. */
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(1){grid-column:1 / span 10 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(2){grid-column:11 / span 6 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(3){grid-column:17 / span 4 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(4){grid-column:21 / span 4 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(5){grid-column:1 / span 3 !important;grid-row:2 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(6){grid-column:4 / span 7 !important;grid-row:2 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(7){grid-column:11 / span 6 !important;grid-row:2 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(8){grid-column:17 / span 4 !important;grid-row:2 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(9){grid-column:21 / span 4 !important;grid-row:2 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(10){grid-column:1 / span 3 !important;grid-row:3 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(11){grid-column:4 / span 7 !important;grid-row:3 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(12){grid-column:11 / span 3 !important;grid-row:3 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(13){grid-column:14 / span 3 !important;grid-row:3 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(14){grid-column:17 / span 4 !important;grid-row:3 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(15){grid-column:21 / span 4 !important;grid-row:3 !important}

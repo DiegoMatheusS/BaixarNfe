@@ -734,7 +734,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
     throw new Error("Não foi possível abrir a área de impressão.");
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=160", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=161", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   const browserClass = printBrowserClass(userAgent);
 
@@ -823,7 +823,7 @@ function ensurePdfCaptureFrame() {
     return Promise.reject(new Error("Não foi possível preparar a página do PDF."));
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=160", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=161", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   frameDocument.open();
   frameDocument.write(`<!doctype html>
