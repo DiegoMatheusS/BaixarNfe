@@ -787,15 +787,15 @@ function nfeHeader(data, rendered, page, totalPages) {
         <p>Consulta de autenticidade no portal nacional da NF-e<br><b>www.nfe.fazenda.gov.br/portal</b> ou no site da Sefaz Autorizadora</p>
       </div>
     </div>
-    <div class="fiscal-grid columns-12">
-      ${field("NATUREZA DA OPERAÇÃO", data.operation, "span-7")}
-      ${field("PROTOCOLO DE AUTORIZAÇÃO DE USO", data.protocol ? `${data.protocol} · ${formatDateTime(data.protocolDate)}` : "NÃO LOCALIZADO", "span-5")}
-      ${field("INSCRIÇÃO ESTADUAL", data.emitter.ie, "span-4")}
-      ${field("INSCRIÇÃO ESTADUAL DO SUBST. TRIBUTÁRIO", data.emitter.iesT, "span-4")}
-      ${field("CNPJ / CPF", formatDocument(data.emitter.document), "span-4")}
+    <div class="fiscal-grid columns-24">
+      ${field("NATUREZA DA OPERAÇÃO", data.operation, "span-16")}
+      ${field("PROTOCOLO DE AUTORIZAÇÃO DE USO", data.protocol ? `${data.protocol} · ${formatDateTime(data.protocolDate)}` : "NÃO LOCALIZADO", "span-8")}
+      ${field("INSCRIÇÃO ESTADUAL", data.emitter.ie, "span-8")}
+      ${field("INSCRIÇÃO ESTADUAL DO SUBST. TRIBUTÁRIO", data.emitter.iesT, "span-8")}
+      ${field("CNPJ / CPF", formatDocument(data.emitter.document), "span-8")}
       ${data.reformLayout ? `
-      ${field("CÓDIGO DO REGIME TRIBUTÁRIO", TAX_REGIMES[data.taxRegime] || data.taxRegime, "span-6")}
-      <div class="fiscal-field span-6"><span>TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS</span><b></b></div>` : ""}
+      ${field("CÓDIGO DO REGIME TRIBUTÁRIO", TAX_REGIMES[data.taxRegime] || data.taxRegime, "span-8")}
+      <div class="fiscal-field span-16"><span>TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS</span><b></b></div>` : ""}
     </div>`;
 }
 
@@ -815,19 +815,19 @@ function destination(data) {
   const recipient = data.recipient || party(null, "");
   return `
     <h3 class="official-section-title">DESTINATÁRIO / REMETENTE</h3>
-    <div class="fiscal-grid columns-12">
-      ${field("NOME / RAZÃO SOCIAL", recipient?.name, "span-6")}
-      ${field("CNPJ / CPF", formatDocument(recipient?.document), "span-3")}
-      ${field("DATA DA EMISSÃO", formatDate(data.issueDate), "span-3")}
-      ${field("ENDEREÇO", [recipient?.address?.street, recipient?.address?.number].filter(Boolean).join(", "), "span-5")}
-      ${field("BAIRRO / DISTRITO", recipient?.address?.district, "span-3")}
-      ${field("CEP", formatZip(recipient?.address?.zip), "span-2")}
-      ${field("DATA DA SAÍDA / ENTRADA", formatDate(data.exitDate), "span-2")}
-      ${field("MUNICÍPIO", recipient?.address?.city, "span-4")}
-      ${field("FONE / FAX", recipient?.address?.phone, "span-2")}
-      ${field("UF", recipient?.address?.state, "span-1")}
-      ${field("INSCRIÇÃO ESTADUAL", recipient?.ie, "span-3")}
-      ${field("HORA DA SAÍDA / ENTRADA", formatTime(data.exitTime), "span-2")}
+    <div class="fiscal-grid columns-24">
+      ${field("NOME / RAZÃO SOCIAL", recipient?.name, "span-16")}
+      ${field("CNPJ / CPF", formatDocument(recipient?.document), "span-4")}
+      ${field("DATA DA EMISSÃO", formatDate(data.issueDate), "span-4")}
+      ${field("ENDEREÇO", [recipient?.address?.street, recipient?.address?.number].filter(Boolean).join(", "), "span-10")}
+      ${field("BAIRRO / DISTRITO", recipient?.address?.district, "span-6")}
+      ${field("CEP", formatZip(recipient?.address?.zip), "span-4")}
+      ${field("DATA DA SAÍDA / ENTRADA", formatDate(data.exitDate), "span-4")}
+      ${field("MUNICÍPIO", recipient?.address?.city, "span-8")}
+      ${field("FONE / FAX", recipient?.address?.phone, "span-4")}
+      ${field("UF", recipient?.address?.state, "span-2")}
+      ${field("INSCRIÇÃO ESTADUAL", recipient?.ie, "span-6")}
+      ${field("HORA DA SAÍDA / ENTRADA", formatTime(data.exitTime), "span-4")}
     </div>`;
 }
 
@@ -1162,7 +1162,7 @@ function buildDanfe(data, rendered) {
   const landscape = data.printType === "2";
   const reformLayout = Boolean(data.reformLayout);
   /* No leiaute da NT 2026.010 cada item ocupa mais linhas (um tributo por linha). */
-  const firstPageSize = reformLayout ? (landscape ? 2 : 6) : (landscape ? 7 : 10);
+  const firstPageSize = reformLayout ? (landscape ? 1 : 6) : (landscape ? 7 : 10);
   const followingPageSize = reformLayout ? (landscape ? 13 : 20) : (landscape ? 18 : 24);
   const service = data.serviceTaxes || {};
   const showServiceTaxes = !reformLayout || hasValue(service.services, service.taxBase, service.issqn);
