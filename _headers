@@ -18,3 +18,9 @@
 
 /guias/danfe-novo-leiaute-ibs-cbs/*
   Cache-Control: public, max-age=0, must-revalidate
+
+/og-image.png
+  Cache-Control: public, max-age=86400
+
+/vendor/*
+  Cache-Control: public, max-age=86400
