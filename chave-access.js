@@ -1,4 +1,4 @@
-import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=77";
+import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=78";
 
 const API_URL = "/api/consultar-chave";
 const ACCEPTED_UPLOAD_EXTENSIONS = [".xml", ".txt", ".doc", ".docx"];
@@ -326,6 +326,7 @@ function buildBatchPanel() {
     <p id="batch-message" class="batch-message" role="status"></p>
     <div class="batch-actions">
       <button id="batch-download-pdf" class="primary-button" type="button" disabled>Baixar PDF único <span>↓</span></button>
+      <button id="batch-download-each" class="primary-button" type="button" disabled>Baixar um PDF por nota <span>↓</span></button>
       <button id="batch-print" class="primary-button batch-print-button" type="button" disabled>Imprimir todos <span aria-hidden="true">↗</span></button>
     </div>
     <button id="batch-clear" class="change-xml-button" type="button">Escolher outros arquivos</button>
@@ -456,6 +457,8 @@ async function processBatchFiles(files) {
     ? `${failures} arquivo(s) não puderam ser processados. Os demais continuam disponíveis.`
     : "Tudo pronto. Baixe um PDF único ou abra a impressão em lote.";
   downloadButton.disabled = ready === 0;
+  const eachButton = panel.querySelector("#batch-download-each");
+  if (eachButton) eachButton.disabled = ready === 0;
   printButton.disabled = ready === 0;
   clearButton.disabled = false;
   updateLocalStatistics(batchDocuments.map((descriptor) => descriptor.fiscalDocument));
@@ -699,6 +702,12 @@ function isolatedPrintCss({ legacyCte = false } = {}) {
   `;
 }
 
+/* Nome de arquivo do PDF: a chave de acesso (44 dígitos) do documento. */
+function accessKeyFileName(node, fallback = "") {
+  const key = String(node?.dataset?.accessKey || fallback || "").replace(/[^0-9A-Za-z_-]/g, "");
+  return key || "documento-fiscal";
+}
+
 async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint = false } = {}) {
   const nodes = documentNodes.filter(Boolean);
   if (!nodes.length) throw new Error("Documento fiscal ainda não está pronto para impressão.");
@@ -725,7 +734,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
     throw new Error("Não foi possível abrir a área de impressão.");
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=156", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=159", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   const browserClass = printBrowserClass(userAgent);
 
@@ -764,8 +773,13 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
     window.setTimeout(() => frame.remove(), 250);
   };
 
-  frameWindow.addEventListener("afterprint", clean, { once: true });
-  window.setTimeout(clean, 120_000);
+  /* O navegador sugere o título da página como nome do PDF salvo pela
+     janela de impressão: usa a chave de acesso quando há um só documento. */
+  const previousTitle = document.title;
+  if (nodes.length === 1) document.title = accessKeyFileName(nodes[0]);
+  const restoreTitle = () => { document.title = previousTitle; };
+  frameWindow.addEventListener("afterprint", () => { clean(); restoreTitle(); }, { once: true });
+  window.setTimeout(() => { clean(); restoreTitle(); }, 120_000);
   frameWindow.focus();
   frameWindow.print();
 
@@ -809,7 +823,7 @@ function ensurePdfCaptureFrame() {
     return Promise.reject(new Error("Não foi possível preparar a página do PDF."));
   }
 
-  const stylesheetUrl = new URL("/chave-access.css?v=156", window.location.href).href;
+  const stylesheetUrl = new URL("/chave-access.css?v=159", window.location.href).href;
   const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
   frameDocument.open();
   frameDocument.write(`<!doctype html>
@@ -923,6 +937,32 @@ function appendCanvasPage(pdf, canvas, hasPage, orientation) {
   );
 }
 
+/* Um PDF por nota, cada arquivo com a chave de acesso no nome. */
+async function downloadBatchPdfEach(panel) {
+  if (!batchDocuments.length) return;
+  const button = panel.querySelector("#batch-download-each");
+  const message = panel.querySelector("#batch-message");
+  button.disabled = true;
+  try {
+    const used = new Set();
+    for (let index = 0; index < batchDocuments.length; index += 1) {
+      const item = batchDocuments[index];
+      message.textContent = `Gerando PDF ${index + 1} de ${batchDocuments.length}…`;
+      const pdf = await createCompatiblePrintPdf([item.node]);
+      let name = accessKeyFileName(item.node, item.fiscalDocument?.accessKey);
+      if (used.has(name)) name = `${name}-${index + 1}`;
+      used.add(name);
+      pdf.save(`${name}.pdf`);
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
+    }
+    message.textContent = "PDFs baixados, um por nota, com a chave de acesso no nome do arquivo.";
+  } catch {
+    message.textContent = "Falha ao gerar os PDFs. Tente novamente.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function downloadBatchPdf(panel, compatibilityMode = false) {
   if (!batchDocuments.length) return;
 
@@ -954,7 +994,9 @@ async function downloadBatchPdf(panel, compatibilityMode = false) {
     }
 
     const date = new Date().toISOString().slice(0, 10);
-    pdf.save(`documentos-fiscais-${date}.pdf`);
+    pdf.save(batchDocuments.length === 1
+      ? `${accessKeyFileName(batchDocuments[0].node, batchDocuments[0].fiscalDocument?.accessKey)}.pdf`
+      : `documentos-fiscais-${date}.pdf`);
     message.textContent = compatibilityMode
       ? "PDF compatível baixado. Abra o arquivo e imprima normalmente."
       : "PDF gerado e baixado com sucesso.";
@@ -1079,6 +1121,7 @@ function enhanceBatchUpload(toolBody) {
     panel = buildBatchPanel();
     toolBody.append(panel);
     panel.querySelector("#batch-download-pdf").addEventListener("click", () => void downloadBatchPdf(panel));
+    panel.querySelector("#batch-download-each").addEventListener("click", () => void downloadBatchPdfEach(panel));
     panel.querySelector("#batch-print").addEventListener("click", () => void printBatchDocuments(panel));
     panel.querySelector("#batch-clear").addEventListener("click", resetBatch);
   }

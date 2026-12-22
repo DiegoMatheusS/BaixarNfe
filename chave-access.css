@@ -3147,9 +3147,21 @@ body.batch-print-mode > :not(#batch-print-container){
 .danfe-nt-2026-010 .official-nt-totals{
   border-radius: 1.4mm;
   overflow: hidden;
+  /* Moldura completa: as bordas direita/inferior das células da borda saem
+     (nt-edge-*), então a linha externa não duplica nem some na paisagem. */
+  border-right: 0.12mm solid #999;
+  border-bottom: 0.12mm solid #999;
 }
 .danfe-print.danfe-nt-2026-010 .official-nt-totals{
   border-width: 0.12mm !important;
+}
+.danfe-print.danfe-nt-2026-010 .official-nt-totals .nt-edge-right,
+.danfe-nt-2026-010 .official-nt-totals .nt-edge-right{
+  border-right-width: 0 !important;
+}
+.danfe-print.danfe-nt-2026-010 .official-nt-totals .nt-edge-bottom,
+.danfe-nt-2026-010 .official-nt-totals .nt-edge-bottom{
+  border-bottom-width: 0 !important;
 }
 .danfe-nt-2026-010 .official-nt-totals .fiscal-field{
   min-height: 6.7mm;
