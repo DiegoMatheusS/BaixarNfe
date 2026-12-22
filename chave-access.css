@@ -3300,3 +3300,26 @@ body.batch-print-mode > :not(#batch-print-container){
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(13){grid-column:14 / span 3 !important;grid-row:3 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(14){grid-column:17 / span 4 !important;grid-row:3 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(15){grid-column:21 / span 4 !important;grid-row:3 !important}
+
+/* A folha é de altura fixa; sem isto os quadros encolhiam (overflow oculto =>
+   altura mínima 0), cortando o texto e sobrepondo as bordas. */
+.fiscal-sheet > *,
+.official-landscape-main > *{
+  flex-shrink: 0;
+}
+
+/* Paisagem NT 2026.010: a folha tem 193 mm e o leiaute novo tem mais
+   quadros; caixas mais baixas para tudo caber sem encolher/cortar. */
+.fiscal-landscape.danfe-nt-2026-010 .official-nt-totals .fiscal-field,
+.fiscal-landscape .danfe-nt-2026-010 .official-nt-totals .fiscal-field,
+.danfe-nt-2026-010.fiscal-landscape .official-nt-totals .fiscal-field,
+.danfe-nt-2026-010 .fiscal-landscape .official-nt-totals .fiscal-field{
+  min-height: 5.2mm;
+}
+.danfe-nt-2026-010 .fiscal-landscape .official-products-area{
+  min-height: 13mm;
+}
+.danfe-nt-2026-010 .fiscal-landscape .official-additional,
+.danfe-nt-2026-010 .fiscal-landscape .official-additional .fiscal-field{
+  min-height: 12mm;
+}

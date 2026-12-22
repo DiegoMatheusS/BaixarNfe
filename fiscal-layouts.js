@@ -1162,7 +1162,7 @@ function buildDanfe(data, rendered) {
   const landscape = data.printType === "2";
   const reformLayout = Boolean(data.reformLayout);
   /* No leiaute da NT 2026.010 cada item ocupa mais linhas (um tributo por linha). */
-  const firstPageSize = reformLayout ? (landscape ? 2 : 6) : (landscape ? 7 : 10);
+  const firstPageSize = reformLayout ? (landscape ? 1 : 6) : (landscape ? 7 : 10);
   const followingPageSize = reformLayout ? (landscape ? 13 : 20) : (landscape ? 18 : 24);
   const service = data.serviceTaxes || {};
   const showServiceTaxes = !reformLayout || hasValue(service.services, service.taxBase, service.issqn);
