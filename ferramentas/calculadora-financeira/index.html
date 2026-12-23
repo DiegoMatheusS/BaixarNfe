@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
 <link rel="stylesheet" href="/conteudo.css?v=242" />
 <link rel="stylesheet" href="/ferramentas.css?v=324" />
-<link rel="stylesheet" href="/calc-financeira.css?v=1" />
+<link rel="stylesheet" href="/calc-financeira.css?v=2" />
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -135,6 +135,62 @@
 </section>
 
 <section class="tool-info"><article><h3>Pilha RPN de 4 níveis</h3><p>Registradores X, Y, Z e T, ENTER, troca x⇄y, rolar R↓ e último valor LSTx, como nas calculadoras financeiras clássicas.</p></article><article><h3>Matemática financeira completa</h3><p>n, i, PV, PMT, FV com modos BEG e END, VPL, TIR, amortização, juros simples, depreciação e datas.</p></article><article><h3>Nada é enviado</h3><p>O cálculo acontece no seu navegador. O site não recebe nem guarda nenhum valor digitado.</p></article></section>
+
+<article class="tool-article" id="guia-rapido">
+<h2>Guia rápido para quem nunca usou</h2>
+<p>Não precisa saber matemática financeira. Pense assim: cada tecla guarda uma informação da sua conta, e você pede para a calculadora descobrir a que falta. <strong>Digite o número e aperte a tecla para guardar. Aperte a tecla de novo, sem digitar nada, para calcular.</strong></p>
+<div class="fin-table-wrap"><table class="fin-keytable"><thead><tr><th>Tecla</th><th>O que é, em palavras simples</th></tr></thead><tbody>
+<tr><td>n</td><td>Total de períodos, na maioria das vezes o número de meses. Financiamento em 24 vezes: n = 24.</td></tr>
+<tr><td>i</td><td>Juros (%) de cada período. Se n está em meses, i é a taxa ao mês. Taxa de 2% ao mês: digite 2 (não 0,02).</td></tr>
+<tr><td>PV</td><td>Valor de hoje: o valor do financiamento ou o dinheiro que você aplica agora.</td></tr>
+<tr><td>PMT</td><td>A prestação (parcela) que se repete todo mês.</td></tr>
+<tr><td>FV</td><td>Valor no fim: quanto você terá ao final da aplicação, ou o que sobra a pagar no último mês (zero se a dívida acaba).</td></tr>
+<tr><td>CHS</td><td>Troca o sinal (positivo vira negativo). Regra: dinheiro que entra é positivo, dinheiro que sai é negativo. Por isso a parcela de um financiamento aparece negativa.</td></tr>
+<tr><td>ENTER</td><td>Separa um número do próximo. Só é necessário em contas como 3 ENTER 4 +.</td></tr>
+<tr><td>f e g</td><td>Teclas de “segunda função”: apertando f ou g antes, vale a escrita dourada ou azul da tecla.</td></tr>
+<tr><td>CLx</td><td>Apaga o número do visor. Para começar uma conta nova, use f e depois CLx (limpa tudo).</td></tr>
+</tbody></table></div>
+
+<h3>Exemplos passo a passo</h3>
+<p>Em todos, cada botão limpa a calculadora e digita as teclas para você. Compare com a sequência escrita.</p>
+<div class="ferias-examples">
+<section><h3>A. Qual será a parcela?</h3>
+<p>Financiamento de R$ 20.000 em 24 meses, com juros de 2% ao mês: <span class="fin-seq">20000 PV 24 n 2 i PMT</span>. O visor mostra <strong>−1.057,42</strong>: a parcela é R$ 1.057,42 (negativa porque é dinheiro que sai).</p><button class="fin-demo" type="button" data-fin-demo="20000 pv 24 n 2 i pmt">Testar na calculadora</button></section>
+<section><h3>B. Quanto de juros terei pago no total?</h3>
+<p>Continue do exemplo A. Juros = (parcela × meses) − valor financiado. Digite <span class="fin-seq">CHS 24 × 20000 −</span>. O visor mostra <strong>5.378,13</strong>: cerca de R$ 5.378 de juros, ou seja, você paga R$ 25.378 por um dinheiro de R$ 20.000.</p><button class="fin-demo" type="button" data-fin-demo="20000 pv 24 n 2 i pmt chs 24 mul 20000 sub">Testar na calculadora</button></section>
+<section><h3>C. Em quantos meses eu termino de pagar?</h3>
+<p>Dívida de R$ 10.000, juros de 2% ao mês, e você consegue pagar R$ 500 por mês: <span class="fin-seq">10000 PV 500 CHS PMT 2 i n</span>. O visor mostra <strong>26</strong> meses. Se aumentar a parcela, o prazo diminui; teste outros valores.</p><button class="fin-demo" type="button" data-fin-demo="10000 pv 500 chs pmt 2 i n">Testar na calculadora</button></section>
+<section><h3>D. Se eu investir um valor uma única vez, quanto fica?</h3>
+<p>Investir R$ 5.000 uma vez, a 1,5% ao mês, por 12 meses. Passo a passo: <span class="fin-seq">5000 CHS PV</span> (o dinheiro sai do seu bolso, por isso negativo), <span class="fin-seq">12 n</span> (meses), <span class="fin-seq">1.5 i</span> (taxa ao mês; use o ponto ou a vírgula decimal) e <span class="fin-seq">FV</span> para calcular. O visor mostra <strong>5.978,09</strong>, o valor que você terá no fim.</p><button class="fin-demo" type="button" data-fin-demo="5000 chs pv 12 n 1.5 i fv">Testar na calculadora</button></section>
+<section><h3>E. Quanto de juros esse investimento rendeu?</h3>
+<p>Continue do exemplo D, com o valor final no visor. Juros = valor final − valor investido. Digite <span class="fin-seq">5000 −</span>. O visor mostra <strong>978,09</strong>: R$ 978,09 de juros sobre os R$ 5.000 iniciais. Vale para qualquer valor inicial: calcule o FV e subtraia o que você colocou.</p><button class="fin-demo" type="button" data-fin-demo="5000 chs pv 12 n 1.5 i fv 5000 sub">Testar na calculadora</button></section>
+<section><h3>F. Se eu investir um valor todo mês, quanto fica?</h3>
+<p>Guardar R$ 300 por mês durante 12 meses, rendendo 1% ao mês. Passo a passo: <span class="fin-seq">300 CHS PMT</span> (cada depósito é uma saída, por isso negativo), <span class="fin-seq">12 n</span>, <span class="fin-seq">1 i</span> e <span class="fin-seq">FV</span>. O visor mostra <strong>3.804,75</strong>. Não digite nada em PV: começando de zero, a conta considera só os depósitos mensais (no fim de cada mês).</p><button class="fin-demo" type="button" data-fin-demo="300 chs pmt 12 n 1 i fv">Testar na calculadora</button></section>
+<section><h3>G. Quanto desses depósitos mensais é juros?</h3>
+<p>Continue do exemplo F. Você colocou 300 × 12 = R$ 3.600. Digite <span class="fin-seq">3600 −</span>. O visor mostra <strong>204,75</strong>: esse é o rendimento. Resumindo, juros de qualquer investimento = valor final (FV) − tudo o que você colocou.</p><button class="fin-demo" type="button" data-fin-demo="300 chs pmt 12 n 1 i fv 3600 sub">Testar na calculadora</button></section>
+<section><h3>H. Que juros estão cobrando de mim?</h3>
+<p>Um produto de R$ 3.000 à vista sai em 10 parcelas de R$ 350. Qual a taxa ao mês? <span class="fin-seq">3000 PV 350 CHS PMT 10 n i</span>. O visor mostra <strong>2,91</strong> (% ao mês). Serve para descobrir se o "parcelado" compensa.</p><button class="fin-demo" type="button" data-fin-demo="3000 pv 350 chs pmt 10 n i">Testar na calculadora</button></section>
+<section><h3>I. Quanto posso financiar com a parcela que cabe no bolso?</h3>
+<p>Você pode pagar R$ 800 por mês, em 24 meses, com juros de 2% ao mês: <span class="fin-seq">800 CHS PMT 24 n 2 i PV</span>. O visor mostra <strong>15.131,14</strong>: esse é o valor máximo que dá para financiar.</p><button class="fin-demo" type="button" data-fin-demo="800 chs pmt 24 n 2 i pv">Testar na calculadora</button></section>
+<section><h3>J. Quanto guardar por mês para chegar a uma meta?</h3>
+<p>Meta de R$ 10.000 em 24 meses, rendendo 1% ao mês: <span class="fin-seq">10000 FV 24 n 1 i PMT</span>. O visor mostra <strong>−370,73</strong>: guarde cerca de R$ 370,73 por mês (negativo porque é dinheiro que sai do seu bolso).</p><button class="fin-demo" type="button" data-fin-demo="10000 fv 24 n 1 i pmt">Testar na calculadora</button></section>
+<section><h3>K. Transformar taxa ao mês em taxa ao ano</h3>
+<p>2% ao mês não é 24% ao ano, por causa dos juros sobre juros. A conta é (1 + taxa)<sup>12</sup> − 1: <span class="fin-seq">1.02 ENTER 12 yˣ 1 − 100 ×</span>. O visor mostra <strong>26,82</strong> (% ao ano).</p><button class="fin-demo" type="button" data-fin-demo="1.02 enter 12 pow 1 sub 100 mul">Testar na calculadora</button></section>
+<section><h3>L. Sei o valor inicial e o final: quanto foi de juros?</h3>
+<p>Você colocou R$ 2.000 e hoje tem R$ 2.500. Os juros são o valor final menos o inicial: <span class="fin-seq">2500 ENTER 2000 −</span>. O visor mostra <strong>500,00</strong> de juros.</p><button class="fin-demo" type="button" data-fin-demo="2500 enter 2000 sub">Testar na calculadora</button>
+<p><strong>Bônus: qual foi a taxa ao mês?</strong> Se isso levou 12 meses, digite <span class="fin-seq">2000 CHS PV 2500 FV 12 n i</span>. O visor mostra <strong>1,88</strong> (% ao mês). O valor inicial entra negativo (CHS) porque saiu do seu bolso, e o final entra positivo.</p><button class="fin-demo" type="button" data-fin-demo="2000 chs pv 2500 fv 12 n i">Testar a taxa na calculadora</button></section>
+</div>
+<h3>Como apagar</h3>
+<div class="fin-table-wrap"><table class="fin-keytable"><thead><tr><th>Quero apagar...</th><th>Use</th></tr></thead><tbody>
+<tr><td>O último dígito que errei ao digitar</td><td>No computador, a tecla <kbd>Backspace</kbd> apaga um dígito por vez. Na calculadora da tela, use <strong>CLx</strong> e digite o número de novo.</td></tr>
+<tr><td>O número do visor</td><td><strong>CLx</strong> (no computador, <kbd>Delete</kbd>). Zera só o visor; n, i, PV, PMT e FV continuam guardados.</td></tr>
+<tr><td>Só n, i, PV, PMT e FV, para começar uma conta financeira nova</td><td><strong>f</strong> e depois <strong>x⇄y</strong> (FIN). Zera as cinco teclas financeiras e os fluxos de caixa, mantendo o resto.</td></tr>
+<tr><td>Tudo: visor, pilha, memórias e variáveis financeiras</td><td><strong>f</strong> e depois <strong>CLx</strong> (REG). É o que os botões "Testar na calculadora" fazem antes de cada exemplo. Na dúvida, use esta.</td></tr>
+<tr><td>Só os dados de estatística (Σ+)</td><td><strong>f</strong> e depois <strong>SST</strong> (Σ).</td></tr>
+<tr><td>Um f ou g apertado sem querer</td><td>Aperte a mesma tecla de novo para desligá-lo (o indicador some do visor).</td></tr>
+</tbody></table></div>
+<p>Dica: o resultado de bancos pode diferir um pouco, pois eles somam tarifas, seguros e IOF. Use estas contas para entender e comparar, e confira o Custo Efetivo Total do contrato.</p>
+</article>
 
 <article class="tool-article">
 <h2>Como usar a calculadora</h2>
