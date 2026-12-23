@@ -168,7 +168,7 @@
     n: 'n', i: 'i', v: 'pv', p: 'pmt', F: 'fv', c: 'chs', s: 'sto', r: 'rcl', x: 'xy', d: 'rdn', f: 'f', g: 'g', e: 'eex', S: 'sigma', '%': 'pct',
     '^': 'pow', Escape: 'on',
   };
-  document.addEventListener('keydown', (e) => {
+  function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target;
     if (t && (t.matches('input, textarea, select, [contenteditable]') || (t.closest && t.closest('details, summary')))) return;
@@ -191,7 +191,38 @@
     press(id);
     const btn = keyboard.querySelector('[data-key="' + id + '"]');
     if (btn) { btn.classList.add('is-hit'); setTimeout(() => btn.classList.remove('is-hit'), 110); }
-  });
+  }
+  document.addEventListener('keydown', onKey);
+
+  /* ---------- Abrir Calculadora: janela separada (ou Picture-in-Picture, quando existir) ---------- */
+  const openBtn = document.getElementById('fin-open');
+  if (openBtn) {
+    openBtn.addEventListener('click', async () => {
+      const wrap = mount.closest('.fin-wrap');
+      if (window.documentPictureInPicture && wrap) {
+        try {
+          const pip = await window.documentPictureInPicture.requestWindow({ width: 440, height: 560 });
+          const home = wrap.parentNode, marker = document.createComment('calc');
+          home.insertBefore(marker, wrap);
+          document.querySelectorAll('link[rel="stylesheet"]').forEach((l) => {
+            const n = pip.document.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; pip.document.head.appendChild(n);
+          });
+          pip.document.title = 'Calculadora financeira';
+          pip.document.body.className = 'fin-popped';
+          pip.document.body.style.margin = '0';
+          pip.document.body.appendChild(wrap);
+          pip.document.addEventListener('keydown', onKey);
+          const note = document.createElement('p');
+          note.className = 'fin-hint'; note.textContent = 'A calculadora está na janela flutuante. Feche-a para trazê-la de volta aqui.';
+          home.insertBefore(note, marker);
+          pip.addEventListener('pagehide', () => { note.remove(); marker.replaceWith(wrap); });
+          return;
+        } catch (err) { /* sem PiP: cai no popup */ }
+      }
+      const w = window.open(openBtn.dataset.janela, 'calculadora-financeira', 'popup=yes,width=460,height=600,resizable=yes,scrollbars=no');
+      if (w) w.focus(); else location.href = openBtn.dataset.janela;
+    });
+  }
 
   /* ---------- Exemplos que preenchem a calculadora ---------- */
   document.querySelectorAll('[data-fin-demo]').forEach((node) => {
