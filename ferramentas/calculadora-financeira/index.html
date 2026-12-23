@@ -168,6 +168,14 @@
 <p>Guardar R$ 300 por mês durante 12 meses, rendendo 1% ao mês. Passo a passo: <span class="fin-seq">300 CHS PMT</span> (cada depósito é uma saída, por isso negativo), <span class="fin-seq">12 n</span>, <span class="fin-seq">1 i</span> e <span class="fin-seq">FV</span>. O visor mostra <strong>3.804,75</strong>. Não digite nada em PV: começando de zero, a conta considera só os depósitos mensais (no fim de cada mês).</p><button class="fin-demo" type="button" data-fin-demo="300 chs pmt 12 n 1 i fv">Testar na calculadora</button></section>
 <section><h3>G. Quanto desses depósitos mensais é juros?</h3>
 <p>Continue do exemplo F. Você colocou 300 × 12 = R$ 3.600. Digite <span class="fin-seq">3600 −</span>. O visor mostra <strong>204,75</strong>: esse é o rendimento. Resumindo, juros de qualquer investimento = valor final (FV) − tudo o que você colocou.</p><button class="fin-demo" type="button" data-fin-demo="300 chs pmt 12 n 1 i fv 3600 sub">Testar na calculadora</button></section>
+<section><h3>H. Que juros estão cobrando de mim?</h3>
+<p>Um produto de R$ 3.000 à vista sai em 10 parcelas de R$ 350. Qual a taxa ao mês? <span class="fin-seq">3000 PV 350 CHS PMT 10 n i</span>. O visor mostra <strong>2,91</strong> (% ao mês). Serve para descobrir se o "parcelado" compensa.</p><button class="fin-demo" type="button" data-fin-demo="3000 pv 350 chs pmt 10 n i">Testar na calculadora</button></section>
+<section><h3>I. Quanto posso financiar com a parcela que cabe no bolso?</h3>
+<p>Você pode pagar R$ 800 por mês, em 24 meses, com juros de 2% ao mês: <span class="fin-seq">800 CHS PMT 24 n 2 i PV</span>. O visor mostra <strong>15.131,14</strong>: esse é o valor máximo que dá para financiar.</p><button class="fin-demo" type="button" data-fin-demo="800 chs pmt 24 n 2 i pv">Testar na calculadora</button></section>
+<section><h3>J. Quanto guardar por mês para chegar a uma meta?</h3>
+<p>Meta de R$ 10.000 em 24 meses, rendendo 1% ao mês: <span class="fin-seq">10000 FV 24 n 1 i PMT</span>. O visor mostra <strong>−370,73</strong>: guarde cerca de R$ 370,73 por mês (negativo porque é dinheiro que sai do seu bolso).</p><button class="fin-demo" type="button" data-fin-demo="10000 fv 24 n 1 i pmt">Testar na calculadora</button></section>
+<section><h3>K. Transformar taxa ao mês em taxa ao ano</h3>
+<p>2% ao mês não é 24% ao ano, por causa dos juros sobre juros. A conta é (1 + taxa)<sup>12</sup> − 1: <span class="fin-seq">1.02 ENTER 12 yˣ 1 − 100 ×</span>. O visor mostra <strong>26,82</strong> (% ao ano).</p><button class="fin-demo" type="button" data-fin-demo="1.02 enter 12 pow 1 sub 100 mul">Testar na calculadora</button></section>
 </div>
 <h3>Como apagar</h3>
 <div class="fin-table-wrap"><table class="fin-keytable"><thead><tr><th>Quero apagar...</th><th>Use</th></tr></thead><tbody>
