@@ -51,3 +51,9 @@
 .fin-table-wrap{overflow-x:auto}
 @media (max-width:560px){.fin-seq{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.fin-key{transition:none}}
+.fin-popout{align-items:center;display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 16px}
+.fin-popout span{color:#5b716b;font-size:14px}
+.fin-open{background:#13795b;border:0;border-radius:999px;color:#fff;cursor:pointer;font:800 15px/1 Inter,system-ui,sans-serif;min-height:44px;padding:12px 22px}
+.fin-open:hover{background:#0d5c46}
+.fin-open:focus-visible{outline:3px solid #f0cf85;outline-offset:2px}
+.fin-popped{background:#15171a;color:#e7c47b;padding:12px;text-align:center}
