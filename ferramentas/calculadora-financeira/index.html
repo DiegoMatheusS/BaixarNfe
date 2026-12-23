@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
 <link rel="stylesheet" href="/conteudo.css?v=242" />
 <link rel="stylesheet" href="/ferramentas.css?v=324" />
-<link rel="stylesheet" href="/calc-financeira.css?v=3" />
+<link rel="stylesheet" href="/calc-financeira.css?v=4" />
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -88,10 +88,10 @@
   },
   {
    "@type": "Question",
-   "name": "Quais funções ainda não existem?",
+   "name": "Falta alguma função?",
    "acceptedAnswer": {
     "@type": "Answer",
-    "text": "Programação (R/S, SST, GTO, PRGM, P/R, PSE, BST, testes x≤y e x=0), títulos de renda fixa (PRICE e YTM), MEM e a entrada em notação científica (EEX). Essas teclas aparecem no desenho, mas avisam que não estão disponíveis. Tudo que é de matemática financeira, fluxo de caixa, depreciação, datas e estatística está implementado."
+    "text": "Todas as teclas do desenho funcionam: matemática financeira, fluxo de caixa, depreciação, datas, estatística, títulos (PRICE e YTM), programação (P/R, R/S, SST, BST, GTO, PSE e os testes x≤y e x=0), MEM e a entrada em notação científica (EEX). Diferenças em relação a uma calculadora de verdade: um programa é interrompido depois de 500 mil passos, para não travar a página, e a tecla Backspace do computador apaga a linha de programa atual no modo PRGM."
    }
   },
   {
@@ -126,7 +126,7 @@
 <div class="fin-wrap"><div class="fin-body" id="fin-calc" role="group" aria-label="Calculadora financeira estilo 12C">
 <div class="fin-top"><span class="fin-brand">Calculadora financeira</span><span class="fin-model">Estilo 12C</span></div>
 <div class="fin-stripe" aria-hidden="true"></div>
-<div class="fin-lcdbox"><div class="fin-lcd"><div class="fin-digits" aria-hidden="true"></div><div class="fin-ind" aria-hidden="true"><span data-ind="f">f</span><span data-ind="g">g</span><span data-ind="beg">BEG</span><span data-ind="dmy">D.MY</span><span data-ind="sto">STO</span></div><span class="fin-readout" role="status" aria-live="polite"></span></div></div>
+<div class="fin-lcdbox"><div class="fin-lcd"><div class="fin-digits" aria-hidden="true"></div><div class="fin-ind" aria-hidden="true"><span data-ind="f">f</span><span data-ind="g">g</span><span data-ind="beg">BEG</span><span data-ind="dmy">D.MY</span><span data-ind="sto">STO</span><span data-ind="prgm">PRGM</span></div><span class="fin-readout" role="status" aria-live="polite"></span></div></div>
 <div class="fin-keys"></div>
 <p class="fin-status" role="status" aria-live="polite"></p>
 <p class="fin-credit">Ilustração própria, inspirada no estilo das calculadoras financeiras clássicas. Sem ligação com nenhum fabricante.</p>
@@ -223,6 +223,14 @@
 <p>Máquina de R$ 10.000, valor residual de R$ 1.000 e vida útil de 5 anos: <span class="fin-seq">10000 PV 1000 FV 5 n</span>. Para o ano 2, <span class="fin-seq">2 f %T</span> (SL, linha reta) dá <strong>1.800,00</strong>, <span class="fin-seq">2 f Δ%</span> (SOYD, soma dos dígitos) dá <strong>2.400,00</strong> e, com <span class="fin-seq">200 i</span>, <span class="fin-seq">2 f %</span> (DB, saldo decrescente a 200%) também dá <strong>2.400,00</strong>. O que ainda falta depreciar fica no Y (x⇄y).</p><button class="fin-demo" type="button" data-fin-demo="10000 pv 1000 fv 5 n 2 f pctt">Testar na calculadora</button></section>
 <section><h3>8. Conta simples em RPN</h3>
 <p>Para (3 + 4) × 5, digite <span class="fin-seq">3 ENTER 4 + 5 ×</span>. Resultado: <strong>35,00</strong>. Para 15% de 200, <span class="fin-seq">200 ENTER 15 %</span> dá <strong>30,00</strong>.</p><button class="fin-demo" type="button" data-fin-demo="3 enter 4 add 5 mul">Testar na calculadora</button></section>
+<section><h3>8. Preço de um título (PRICE)</h3>
+<p>Um título que paga cupom de 6,75% ao ano, em duas parcelas por ano, é comprado em 28/04/2004 e vence em 04/06/2018. Você quer um rendimento de 8,25% ao ano. Digite <span class="fin-seq">g 5</span> (datas em mês.dia ano), <span class="fin-seq">8.25 i</span>, <span class="fin-seq">6.75 PMT</span>, a data da compra <span class="fin-seq">4.282004 ENTER</span>, a data do vencimento <span class="fin-seq">6.042018</span> e <span class="fin-seq">f yˣ</span> (PRICE). O visor mostra <strong>87,62</strong>, o preço por 100 de valor de face, sem os juros acumulados do cupom. Com <span class="fin-seq">x⇄y</span> aparecem os juros acumulados, <strong>2,69</strong>, e com <span class="fin-seq">+</span> o valor total a pagar, <strong>90,31</strong>.</p><button class="fin-demo" type="button" data-fin-demo="g 5 8.25 i 6.75 pmt 4.282004 enter 6.042018 f pow">Testar na calculadora</button></section>
+<section><h3>9. Rendimento de um título (YTM)</h3>
+<p>O caminho inverso: se o mesmo título está cotado a 87,62, qual é o rendimento até o vencimento? Digite <span class="fin-seq">g 5</span>, <span class="fin-seq">87.62 PV</span>, <span class="fin-seq">6.75 PMT</span>, <span class="fin-seq">4.282004 ENTER</span>, <span class="fin-seq">6.042018</span> e <span class="fin-seq">f 1/x</span> (YTM). O visor mostra <strong>8,25</strong> (% ao ano), que também fica guardado em i.</p><button class="fin-demo" type="button" data-fin-demo="g 5 87.62 pv 6.75 pmt 4.282004 enter 6.042018 f inv">Testar na calculadora</button></section>
+<section><h3>10. Um programa curto: somar 10%</h3>
+<p>Um programa é uma lista de teclas que a calculadora grava e repete sozinha. Este soma 10% a qualquer valor. Passo 1: <span class="fin-seq">f R/S</span> (P/R) entra no modo programação, e o indicador PRGM acende. Passo 2: <span class="fin-seq">f R↓</span> (CLEAR PRGM) apaga o que havia. Passo 3: digite as teclas do programa, que agora são só gravadas: <span class="fin-seq">ENTER 1 0 % +</span> (cinco linhas). Passo 4: <span class="fin-seq">f R/S</span> volta ao modo normal. Para usar, digite um valor e aperte <span class="fin-seq">R/S</span>: com <span class="fin-seq">200 R/S</span> o visor mostra <strong>220,00</strong>.</p><button class="fin-demo" type="button" data-fin-demo="f rs f rdn enter 10 pct add f rs 200 rs">Testar na calculadora</button></section>
+<section><h3>11. Programa com repetição: fatorial</h3>
+<p>Programas podem repetir trechos com <span class="fin-seq">g R↓</span> (GTO, ir para a linha tal) e decidir com <span class="fin-seq">g CLx</span> (x=0): se o teste for verdadeiro, a calculadora executa a próxima linha; se for falso, pula essa linha. Este programa de 11 linhas calcula o fatorial: STO 0, STO 1, 1, STO − 0, RCL 0, g x=0, GTO 10, STO × 1, GTO 03, RCL 1, R/S. Depois de gravar, digite <span class="fin-seq">5 R/S</span> e o visor mostra <strong>120,00</strong>. Para rodar de novo, volte ao começo com <span class="fin-seq">g R↓ 0 0</span> (GTO 00) antes de digitar o novo número e apertar R/S.</p><button class="fin-demo" type="button" data-fin-demo="f rs f rdn sto 0 sto 1 1 sto sub 0 rcl 0 g clx g rdn 1 0 sto mul 1 g rdn 0 3 rcl 1 rs f rs 5 rs">Testar na calculadora</button></section>
 </div>
 
 <h2>O que cada tecla faz</h2>
@@ -242,6 +250,15 @@
 <tr><td>Σ+, g Σ+, g 0, g •, g 1, g 2, g 6, g 3</td><td>Estatística: acumula (x, y), remove, médias x̄ e ȳ, desvio padrão s, regressão linear ŷ,r e x̂,r, média ponderada x̄w e fatorial n!.</td></tr>
 <tr><td>STO, RCL</td><td>Guardam e chamam os registradores 0 a 9 (e .0 a .9) ou n, i, PV, PMT e FV. STO + número soma ao registrador (também − × ÷).</td></tr>
 <tr><td>ENTER, x⇄y, R↓, CLx, g ENTER</td><td>Empurra X na pilha, troca X e Y, rola a pilha, limpa X e traz o último X (LSTx).</td></tr>
+<tr><td>EEX</td><td>Notação científica na digitação: <span class="fin-seq">1.5 EEX 6</span> vale 1.500.000. EEX sem número antes vale 1 × 10 elevado ao expoente. CHS logo depois do EEX troca o sinal do expoente.</td></tr>
+<tr><td>f yˣ / f 1/x (PRICE / YTM)</td><td>Preço e rendimento de título com cupom semestral. Informe i (rendimento) ou PV (preço), PMT (cupom anual em %), a data da compra em Y e a do vencimento em X. O resgate é 100 e o prazo conta os dias reais entre as datas.</td></tr>
+<tr><td>f R/S (P/R)</td><td>Entra e sai do modo programação (indicador PRGM). Ao sair, o programa volta para a linha 00.</td></tr>
+<tr><td>R/S, SST, g SST (BST)</td><td>R/S roda o programa a partir da linha atual e, dentro do programa, faz parar. SST executa uma linha por vez. BST volta uma linha e mostra seu número e o código das teclas.</td></tr>
+<tr><td>g R↓ (GTO)</td><td>GTO e dois dígitos: no teclado, vai para a linha indicada sem executar nada; dentro de um programa, desvia a execução para aquela linha.</td></tr>
+<tr><td>g x≷y, g CLx (x≤y, x=0)</td><td>Testes dentro de programas: se verdadeiros, executa a linha seguinte; se falsos, pula essa linha.</td></tr>
+<tr><td>g R/S (PSE)</td><td>Pausa de cerca de 1 segundo dentro de um programa, mostrando o valor de X.</td></tr>
+<tr><td>f R↓ (CLEAR PRGM)</td><td>No modo PRGM, apaga o programa inteiro. No modo normal, volta para a linha 00.</td></tr>
+<tr><td>g 9 (MEM)</td><td>Mostra o uso da memória no formato P-xx r-yy: xx linhas de programa usadas (de 99) e yy registradores livres (de 20). A cada 7 linhas além das 8 primeiras, um registrador de número alto é cedido ao programa.</td></tr>
 <tr><td>f x⇄y, f CLx, f SST</td><td>Limpam as variáveis financeiras (FIN), todos os registradores (REG) e as somas estatísticas (Σ).</td></tr>
 </tbody></table></div>
 
@@ -259,7 +276,8 @@
 <li><kbd>s</kbd><kbd>r</kbd> STO e RCL</li>
 <li><kbd>x</kbd> trocar x e y</li>
 <li><kbd>d</kbd> R↓ (rolar)</li>
-<li><kbd>Backspace</kbd> apaga o último dígito</li>
+<li><kbd>Backspace</kbd> apaga o último dígito (no modo PRGM, a linha atual do programa)</li>
+<li><kbd>R</kbd> R/S e <kbd>t</kbd> SST</li>
 <li><kbd>Delete</kbd> CLx (limpar X)</li>
 </ul>
 
@@ -275,7 +293,7 @@
 <details><summary>Para que servem BEG e END?</summary><p>END (padrão) considera as prestações no fim de cada período, como na maioria dos financiamentos. BEG considera no começo do período, como em aluguéis e planos de consórcio com pagamento antecipado. O indicador BEG acende no visor quando está ativo.</p></details>
 <details><summary>O cálculo de n arredonda?</summary><p>Sim. Quando n não é inteiro, a calculadora arredonda para cima, porque o último pagamento parcial ainda precisa existir. Por isso 1000 CHS PV, 2000 FV, 1 i, n resulta em 70 meses, e não em 69,66.</p></details>
 <details><summary>Posso usar o teclado do computador?</summary><p>Sim. Números, + − × ÷, Enter e a vírgula funcionam direto. As letras n, i, v (PV), p (PMT), F maiúsculo (FV), c (CHS), s (STO), r (RCL), x (troca x e y), d (R↓), f e g também têm atalho. Backspace apaga o último dígito digitado e Delete limpa o visor.</p></details>
-<details><summary>Quais funções ainda não existem?</summary><p>Programação (R/S, SST, GTO, PRGM, P/R, PSE, BST, testes x≤y e x=0), títulos de renda fixa (PRICE e YTM), MEM e a entrada em notação científica (EEX). Essas teclas aparecem no desenho, mas avisam que não estão disponíveis. Tudo que é de matemática financeira, fluxo de caixa, depreciação, datas e estatística está implementado.</p></details>
+<details><summary>Falta alguma função?</summary><p>Todas as teclas do desenho funcionam: matemática financeira, fluxo de caixa, depreciação, datas, estatística, títulos (PRICE e YTM), programação (P/R, R/S, SST, BST, GTO, PSE e os testes x≤y e x=0), MEM e a entrada em notação científica (EEX). Diferenças em relação a uma calculadora de verdade: um programa é interrompido depois de 500 mil passos, para não travar a página, e a tecla Backspace do computador apaga a linha de programa atual no modo PRGM.</p></details>
 <details><summary>Os resultados batem com os de um banco?</summary><p>A conta de juros compostos é exata, mas bancos adicionam tarifas, seguros, IOF e arredondam prestações de formas próprias. Use a calculadora para conferir a taxa e o valor da prestação, não como substituta do contrato. O Custo Efetivo Total (CET) do contrato é o número que vale.</p></details>
 <details><summary>Meus dados são enviados para algum servidor?</summary><p>Não. Todo o cálculo acontece no seu navegador e nada é gravado ou enviado.</p></details>
 </div>
@@ -289,7 +307,7 @@
   <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
   <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
 </footer></main>
-<script src="/calc-financeira.js?v=1" defer></script>
-<script src="/calc-financeira-ui.js?v=2" defer></script>
+<script src="/calc-financeira.js?v=2" defer></script>
+<script src="/calc-financeira-ui.js?v=3" defer></script>
 <script src="/content-nav.js?v=245" defer></script>
 </body></html>
