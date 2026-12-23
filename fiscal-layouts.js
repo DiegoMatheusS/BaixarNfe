@@ -879,7 +879,7 @@ function transport(data) {
       ${field("CÓDIGO ANTT", value.rntc, "span-2")}
       ${field("ENDEREÇO", value.address, "span-3")}
       ${field("MUNICÍPIO", value.city, "span-3")}
-      ${field("UF", value.plate ? value.plateState : "", "span-1")}
+      ${field("UF", value.state, "span-1")}
       ${field("INSCRIÇÃO ESTADUAL", value.ie, "span-3")}
       ${field("QUANTIDADE", value.quantity, "span-2")}
       ${field("ESPÉCIE", value.species, "span-2")}
@@ -887,6 +887,7 @@ function transport(data) {
       ${field("NUMERAÇÃO", value.numbering, "span-2")}
       ${field("PESO BRUTO", value.grossWeight ? formatNumber(value.grossWeight, 3) : "", "span-2")}
       ${field("PESO LÍQUIDO", value.netWeight ? formatNumber(value.netWeight, 3) : "", "span-2")}
+      ${field("UF", value.plate ? value.plateState : "", "span-1 fiscal-field-plate-uf")}
     </div>`;
 }
 

@@ -3286,8 +3286,8 @@ body.batch-print-mode > :not(#batch-print-container){
 
 /* Transportador/Volumes (NF-e): posições na grade de 24 colunas. */
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(1){grid-column:1 / span 10 !important;grid-row:1 !important}
-.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(2){grid-column:11 / span 6 !important;grid-row:1 !important}
-.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(3){grid-column:17 / span 4 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(2){grid-column:11 / span 5 !important;grid-row:1 !important}
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(3){grid-column:16 / span 3 !important;grid-row:1 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(4){grid-column:21 / span 4 !important;grid-row:1 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(5){grid-column:1 / span 3 !important;grid-row:2 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(6){grid-column:4 / span 7 !important;grid-row:2 !important}
@@ -3300,6 +3300,8 @@ body.batch-print-mode > :not(#batch-print-container){
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(13){grid-column:14 / span 3 !important;grid-row:3 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(14){grid-column:17 / span 4 !important;grid-row:3 !important}
 .danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(15){grid-column:21 / span 4 !important;grid-row:3 !important}
+/* UF do veículo: colada à direita da placa (preenchida só com placa). */
+.danfe-print .fiscal-transport-grid > .fiscal-field:nth-child(16){grid-column:19 / span 2 !important;grid-row:1 !important}
 
 /* A folha é de altura fixa; sem isto os quadros encolhiam (overflow oculto =>
    altura mínima 0), cortando o texto e sobrepondo as bordas. */
