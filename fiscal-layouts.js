@@ -879,7 +879,7 @@ function transport(data) {
       ${field("CÓDIGO ANTT", value.rntc, "span-2")}
       ${field("ENDEREÇO", value.address, "span-3")}
       ${field("MUNICÍPIO", value.city, "span-3")}
-      ${field("UF", value.state, "span-1")}
+      ${field("UF", value.plate ? value.plateState : "", "span-1")}
       ${field("INSCRIÇÃO ESTADUAL", value.ie, "span-3")}
       ${field("QUANTIDADE", value.quantity, "span-2")}
       ${field("ESPÉCIE", value.species, "span-2")}
