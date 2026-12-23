@@ -1,4 +1,4 @@
-import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=80";
+import { buildOfficialDocument, fitCteTextToBounds, parseFiscalXml } from "./fiscal-layouts.js?v=81";
 
 const API_URL = "/api/consultar-chave";
 const ACCEPTED_UPLOAD_EXTENSIONS = [".xml", ".txt", ".doc", ".docx"];
