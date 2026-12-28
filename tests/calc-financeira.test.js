@@ -108,4 +108,73 @@ assert.strictEqual(formatFixed(-0.004, 2).text, '0,00'); n++;
 assert.strictEqual(formatFixed(12345678901, 2).kind, 'sci'); n++;
 c = create(); run(c, '1234.5'); assert.strictEqual(c.getDisplay().text, '1234,5'); n++;
 
+
+// --- EEX (notação científica na entrada)
+c = create(); near(run(c, '1.5 eex 3'), 1500, 1e-9, '1,5 EEX 3');
+c = create(); near(run(c, 'eex 3'), 1000, 1e-9, 'EEX sem mantissa vale 1');
+c = create(); near(run(c, '2 eex 3 chs'), 0.002, 1e-15, 'EEX com expoente negativo');
+c = create(); near(run(c, '7 eex 1 2 3'), 7e23, 1e10, 'EEX guarda os dois últimos dígitos');
+c = create(); near(run(c, '2 eex 3 enter 1 add'), 2001, 1e-9, 'EEX e depois conta');
+c = create(); run(c, '1 2 eex 5'); assert.deepStrictEqual(c.getDisplay(), { kind: 'sci', text: '12', exp: ' 05' }); n++;
+c = create(); run(c, '2 eex 3 bsp'); near(c.x, 2, 0, 'Backspace tira dígito do expoente'); run(c, 'bsp bsp'); near(c.x, 0, 0, 'Backspace esvazia a entrada');
+
+// --- PRICE / YTM (cupom semestral, dias reais; exemplo do manual: 6,75% a 8,25% a.a., 28/4/2004 a 4/6/2018)
+const BOND = '8.25 i 6.75 pmt 4.282004 enter 6.042018 ';
+c = create(); run(c, BOND + 'f pow');
+near(c.x, 87.6221, 5e-4, 'PRICE: preço limpo 87,62'); near(c.state.fin.pv, c.x, 0, 'PRICE guarda o preço em PV');
+near(c.state.stack[1], 2.6926, 5e-4, 'PRICE: juros acumulados em Y'); near(c.x + c.state.stack[1], 90.31, 0.005, 'PRICE: preço total 90,31');
+// YTM devolve a taxa original
+c = create(); run(c, '87.6221055814302 pv 6.75 pmt 4.282004 enter 6.042018 f inv');
+near(c.x, 8.25, 1e-6, 'YTM volta a 8,25%'); near(c.state.fin.i, 8.25, 1e-6, 'YTM guarda a taxa em i');
+// cupom igual ao rendimento, comprando num dia de cupom: preço 100
+c = create(); run(c, '6 i 6 pmt 6.042004 enter 6.042018 f pow'); near(c.x, 100, 1e-9, 'PRICE ao par');
+// menos de um cupom restante: juros simples dentro do período (conferido à mão)
+c = create(); run(c, '10 i 8 pmt 1.012026 enter 3.152026 f pow');
+{
+  const e = 181 /* 15/9/2025 a 15/3/2026 */, dsc = 73 /* 1/1 a 15/3 */, a = e - dsc;
+  const ref = (100 + 4) / (1 + dsc / e * 0.05) - 4 * a / e;
+  near(c.x, ref, 1e-9, 'PRICE com um cupom restante');
+}
+// preço abaixo do par com cupom menor que o rendimento, acima do par no caso contrário
+c = create(); run(c, '10 i 6 pmt 1.012026 enter 1.012036 f pow'); assert(c.x < 100); n++;
+c = create(); run(c, '4 i 6 pmt 1.012026 enter 1.012036 f pow'); assert(c.x > 100); n++;
+// datas inválidas: liquidação depois do vencimento
+c = create(); run(c, '6 i 6 pmt 6.042018 enter 4.282004 f pow'); assert.strictEqual(c.state.error, 8); n++;
+
+// --- Programação
+const PROG = 'f rs f rdn sto 0 sto 1 1 sto sub 0 rcl 0 g clx g rdn 1 0 sto mul 1 g rdn 0 3 rcl 1 rs f rs';
+c = create(); run(c, PROG);
+assert.strictEqual(c.state.prog.length, 11); n++;
+assert.strictEqual(c.state.mode, 'run'); n++;
+near(run(c, '5 rs'), 120, 0, 'programa 5! (laço, STO×, teste x=0, GTO)');
+near(run(c, 'g rdn 0 0 10 rs'), 3628800, 0, 'programa 10!');
+// MEM
+run(c, 'g 9'); assert.deepStrictEqual(c.getDisplay(), { kind: 'text', text: 'P-11 r-19' }); n++;
+c = create(); run(c, 'g 9'); assert.strictEqual(c.getDisplay().text, 'P-00 r-20'); n++;
+// SST executa uma linha por vez e BST volta
+c = create(); run(c, 'f rs f rdn 2 enter 3 mul f rs');
+run(c, 'sst'); near(c.x, 2, 0, 'SST linha 1'); run(c, 'sst'); run(c, 'sst'); near(c.x, 3, 0, 'SST linha 3');
+near(run(c, 'sst'), 6, 0, 'SST linha 4'); c.press('g'); c.press('sst'); assert.strictEqual(c.getDisplay().kind, 'prog'); n++;
+// f PRGM no modo normal volta à linha 0
+c = create(); run(c, 'f rs 2 3 f rs'); c.press('rs'); near(c.x, 23, 0, 'programa sem R/S roda até o fim'); assert.strictEqual(c.state.pc, 0); n++;
+// R/S no meio: para e continua
+c = create(); run(c, 'f rs f rdn 1 rs 2 f rs'); run(c, 'rs'); near(c.x, 1, 0, 'para no R/S'); run(c, 'rs'); near(c.x, 2, 0, 'continua após R/S');
+// PSE guarda o que mostrou
+c = create(); run(c, 'f rs f rdn 7 g rs 8 f rs'); run(c, 'rs'); assert.strictEqual(c.state.trace.length, 1); near(c.x, 8, 0, 'PSE e fim'); n++;
+// teste falso pula a linha seguinte
+c = create(); run(c, 'f rs f rdn 1 enter 2 g xy 9 3 f rs rs'); near(c.x, 3, 0, 'x≤y falso (2≤1) pula o 9');
+c = create(); run(c, 'f rs f rdn 5 enter 2 g xy 9 3 f rs rs'); near(c.x, 93, 0, 'x≤y verdadeiro (2≤5) executa o 9');
+// GTO do teclado e erro 4
+c = create(); run(c, 'f rs f rdn 1 2 3 f rs'); run(c, 'g rdn 0 2 rs'); near(c.x, 3, 0, 'GTO 02 e R/S executa da linha 03');
+c = create(); run(c, 'g rdn 0 5'); assert.strictEqual(c.state.error, 4); n++;
+// laço infinito é interrompido
+c = create(); run(c, 'f rs f rdn g rdn 0 0 f rs rs'); assert.strictEqual(c.state.running, false); assert(c.state.msg.includes('interrompido')); n++;
+// limite de 99 linhas (Erro 4) e registradores tomados pelo programa (Erro 3)
+c = create(); run(c, 'f rs f rdn'); for (let k = 0; k < 99; k++) c.press('1'); assert.strictEqual(c.state.error, null); c.press('1'); assert.strictEqual(c.state.error, 4); n++;
+c = create(); run(c, 'f rs f rdn'); for (let k = 0; k < 99; k++) c.press('1'); run(c, 'f rs g 9'); assert.strictEqual(c.getDisplay().text, 'P-99 r-07'); n++;
+run(c, '5 sto 8'); assert.strictEqual(c.state.error, 3); n++;
+// linhas de programa mostram número e código
+c = create(); run(c, 'f rs sto 1 g rdn 0 4 f 4'); assert.deepStrictEqual(c.getDisplay(), { kind: 'prog', line: '03', code: '42 4' }); n++;
+c.press('g'); c.press('sst'); c.press('g'); c.press('sst'); assert.deepStrictEqual(c.getDisplay(), { kind: 'prog', line: '01', code: '44 1' }); n++;
+
 console.log(`OK: ${n} verificações`);

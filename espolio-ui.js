@@ -280,17 +280,29 @@
     return { id, nome, def, total: ids.length };
   }
 
-  function render(foco) {
+  // ---- animação: só a barra de progresso anima entre os passos; o texto nunca muda de opacidade nem de posição ----
+  const reduz = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let pctAnterior = 0;
+  const trocar = (delta) => { S.step += delta; render(true, delta); };
+
+  function render(foco, dir) {
     const { nome, def, total } = stepAtual();
     const pct = Math.round(((S.step + 1) / total) * 100);
+    const animar = foco !== false && !reduz();
+    const larguraInicial = animar ? pctAnterior : pct;
+    pctAnterior = pct;
     const ultimo = !!def.ultimo;
     const primeiro = S.step === 0;
-    root.innerHTML = `<div class="esp-top"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso"><i style="width:${pct}%"></i></div><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div></div>
+    root.innerHTML = `<div class="esp-top"><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="esp-progwrap"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Passo ${S.step + 1} de ${total}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="esp-stage"><div class="esp-inner"><h2 id="esp-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="esp-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="esp-erro" class="esp-erro" role="alert"></p></div></main>
 <footer class="esp-foot"><div class="esp-footin">${primeiro ? '<span></span>' : '<button type="button" class="esp-btn esp-sec" data-act="voltar">Voltar</button>'}<span class="esp-extra">${def.extra || ''}</span>${ultimo ? '<span></span>' : `<button type="button" class="esp-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.esp-stage');
     if (foco !== false) { stage.scrollTop = 0; const h = $('#esp-h'); if (h) h.focus({ preventScroll: true }); }
     root.dataset.nome = nome;
+    if (animar) {
+      const barra = root.querySelector('.esp-prog i');
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (barra) barra.style.width = pct + '%'; }));
+    }
   }
   function renderSemPular() { // mantém a posição de rolagem ao reagir a uma escolha
     const st = root.querySelector('.esp-stage'); const y = st ? st.scrollTop : 0;
@@ -302,9 +314,9 @@
   function continuar() {
     const { def } = stepAtual();
     if (def.validar) { const e = def.validar(); if (e) { erro(e); return; } }
-    S.step += 1; render();
+    trocar(1);
   }
-  function voltar() { if (S.step > 0) { S.step -= 1; render(); } }
+  function voltar() { if (S.step > 0) trocar(-1); }
 
   function baixarWord() {
     const css = 'body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#111}h1{font-size:18pt}h2{font-size:14pt;color:#0d5c46;margin-top:16pt}h3{font-size:12pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt;vertical-align:top;font-size:9.5pt;text-align:left}';
@@ -352,7 +364,7 @@
     else if (a === 'reiniciar') reiniciar();
     else if (a === 'add-bem') { const e = salvarDraft('Informe os valores do bem antes de adicionar outro.'); if (e) erro(e); else renderSemPular(); }
     else if (a === 'rm-bem') { lerDraft(); S.bens.splice(+b.dataset.i, 1); renderSemPular(); }
-    else if (a === 'pular-bens') { S.bens = []; S.draft = novoDraft(); S.step += 1; render(); }
+    else if (a === 'pular-bens') { S.bens = []; S.draft = novoDraft(); trocar(1); }
   });
   root.addEventListener('change', (ev) => {
     const { nome, def } = stepAtual();

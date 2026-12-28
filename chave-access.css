@@ -3325,3 +3325,5 @@ body.batch-print-mode > :not(#batch-print-container){
 .danfe-nt-2026-010 .fiscal-landscape .official-additional .fiscal-field{
   min-height: 12mm;
 }
+
+footer>div{flex-wrap:wrap;gap:10px 18px}

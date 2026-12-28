@@ -112,6 +112,47 @@
     return (b.year - a.year) * 360 + (b.month - a.month) * 30 + (d2 - d1);
   };
 
+  /* ---------- Títulos (PRICE / YTM): cupom semestral, dias reais, resgate a 100 ---------- */
+
+  const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+  // datas de cupom: vencimento menos 6k meses (fim de mês se o vencimento for fim de mês)
+  function couponDays(mat, k) {
+    const total = mat.year * 12 + (mat.month - 1) - 6 * k;
+    const y = Math.floor(total / 12), m = total - y * 12 + 1;
+    const eom = mat.day === dim(mat.year, mat.month);
+    return Date.UTC(y, m - 1, eom ? dim(y, m) : Math.min(mat.day, dim(y, m))) / 86400000;
+  }
+
+  // preço limpo (sem juros acumulados) e juros acumulados, por 100 de valor de face
+  function bondPrice(settle, mat, cpn, yld) {
+    let k = 1;
+    while (couponDays(mat, k) > settle.days) k++;
+    const pcd = couponDays(mat, k), ncd = couponDays(mat, k - 1);
+    const e = ncd - pcd, dsc = ncd - settle.days, a = settle.days - pcd, n = k;
+    const c = cpn / 2, h = yld / 2;
+    let price;
+    if (n === 1) price = (100 + c) / (1 + (dsc / e) * h);
+    else {
+      price = 100 / Math.pow(1 + h, n - 1 + dsc / e);
+      for (let j = 1; j <= n; j++) price += c / Math.pow(1 + h, j - 1 + dsc / e);
+    }
+    const accrued = c * a / e;
+    return { price: price - accrued, accrued };
+  }
+
+  function bondYield(settle, mat, cpn, target) {
+    const f = (y) => bondPrice(settle, mat, cpn, y).price - target;
+    let lo = -1.9, hi = 1000;
+    const flo = f(lo), fhi = f(hi);
+    if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo * fhi > 0) return NaN;
+    for (let it = 0; it < 300; it++) {
+      const mid = (lo + hi) / 2;
+      if (f(mid) > 0) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
   /* ---------- Formatação do visor ---------- */
 
   const group = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -148,7 +189,7 @@
   function create() {
     const s = {
       stack: [0, 0, 0, 0], lastx: 0, entry: null, lift: false,
-      dec: 2, prefix: null, pending: null, error: null, msg: '',
+      dec: 2, prefix: null, pending: null, error: null, msg: '', exp: null, mode: 'run', prog: [], pc: 0, rec: [], show: null, trace: [], running: false,
       fin: { n: 0, i: 0, pv: 0, pmt: 0, fv: 0 }, begin: false,
       reg: new Array(20).fill(0), cf0: 0, cfs: [], njs: [],
       sig: [0, 0, 0, 0, 0, 0], dateFmt: 'MDY', weekday: null, amortK: 0,
@@ -157,7 +198,7 @@
     const FINKEYS = ['n', 'i', 'pv', 'pmt', 'fv'];
     const check = (v, code) => { if (!Number.isFinite(v)) throw new CalcError(code === undefined ? 0 : code); return v; };
 
-    function finishEntry() { if (s.entry !== null) { s.entry = null; s.lift = true; } }
+    function finishEntry() { if (s.entry !== null) { s.entry = null; s.exp = null; s.lift = true; } }
     const lift = () => { s.stack = [0, s.stack[0], s.stack[1], s.stack[2]]; };
 
     function pushValue(v) {
@@ -184,29 +225,50 @@
       s.lastx = x; s.stack[0] = r; s.lift = true; s.weekday = null;
     };
 
+    // valor do número em digitação (mantissa e, se houver, expoente de EEX)
+    function recalcEntry() {
+      let v = Number(s.entry === '' || s.entry === '-' ? '0' : s.entry) || 0;
+      if (s.exp) v *= Math.pow(10, (s.exp.neg ? -1 : 1) * (Number(s.exp.d) || 0));
+      s.stack[0] = v;
+    }
+    function startEntry() { if (s.lift) lift(); s.stack[0] = 0; s.entry = ''; s.exp = null; s.lift = false; }
     function digit(d) {
       s.weekday = null;
-      if (s.entry === null) {
-        if (s.lift) lift();
-        s.stack[0] = 0; s.entry = ''; s.lift = false;
-      }
+      if (s.entry === null) startEntry();
+      if (s.exp) { s.exp.d = (s.exp.d + d).slice(-2); recalcEntry(); return; }
       const count = s.entry.replace(/[^0-9]/g, '').length;
       if (count >= 10) return;
       if (s.entry === '0' || s.entry === '-0') s.entry = s.entry.slice(0, -1);
       s.entry += d;
-      s.stack[0] = Number(s.entry) || 0;
+      recalcEntry();
     }
     function dot() {
-      if (s.entry === null) { if (s.lift) lift(); s.stack[0] = 0; s.entry = ''; s.lift = false; }
-      if (s.entry.includes('.')) return;
+      if (s.entry === null) startEntry();
+      if (s.exp || s.entry.includes('.')) return;
       s.entry += (s.entry === '' || s.entry === '-') ? '0.' : '.';
-      s.stack[0] = Number(s.entry) || 0;
+      recalcEntry();
     }
     function chs() {
       if (s.entry !== null) {
-        s.entry = s.entry.startsWith('-') ? s.entry.slice(1) : '-' + s.entry;
-        s.stack[0] = Number(s.entry) || 0;
+        if (s.exp) s.exp.neg = !s.exp.neg;
+        else s.entry = s.entry.startsWith('-') ? s.entry.slice(1) : '-' + s.entry;
+        recalcEntry();
       } else { s.stack[0] = -s.stack[0]; s.lift = true; s.weekday = null; }
+    }
+    function eex() {
+      s.weekday = null;
+      if (s.entry === null) startEntry();
+      if (s.exp) return;
+      if (s.entry === '' ) s.entry = '1';
+      else if (s.entry === '-') s.entry = '-1';
+      s.exp = { neg: false, d: '' };
+      recalcEntry();
+    }
+    function backspace() {
+      if (s.entry === null) { s.stack[0] = 0; s.lift = false; s.weekday = null; return; }
+      if (s.exp) { if (s.exp.d) s.exp.d = s.exp.d.slice(0, -1); else s.exp = null; }
+      else s.entry = s.entry.slice(0, -1);
+      recalcEntry();
     }
 
     /* --- teclas financeiras --- */
@@ -376,8 +438,11 @@
     function clearSigma() { s.sig = [0, 0, 0, 0, 0, 0]; s.stack = [0, 0, 0, 0]; s.entry = null; s.lift = false; }
 
     /* --- STO / RCL --- */
-    function regGet(ref) { return ref.fin ? s.fin[ref.fin] : s.reg[ref.idx]; }
-    function regSet(ref, v) { if (ref.fin) s.fin[ref.fin] = v; else s.reg[ref.idx] = v; }
+    // cada 7 linhas de programa além das 8 primeiras tomam um dos 20 registradores (os de maior número)
+    const regsFree = () => 20 - Math.ceil(Math.max(s.prog.length - 8, 0) / 7);
+    function regCheck(ref) { if (!ref.fin && ref.idx >= regsFree()) throw new CalcError(3); }
+    function regGet(ref) { regCheck(ref); return ref.fin ? s.fin[ref.fin] : s.reg[ref.idx]; }
+    function regSet(ref, v) { regCheck(ref); if (ref.fin) s.fin[ref.fin] = v; else s.reg[ref.idx] = v; }
     function storeTo(ref, op) {
       finishEntry();
       const x = s.stack[0];
@@ -388,6 +453,15 @@
     }
     function handlePending(id) {
       const p = s.pending;
+      if (p.kind === 'gto') {
+        if (/^[0-9]$/.test(id)) {
+          p.d += id;
+          if (p.d.length === 2) { s.pending = null; gotoLine(Number(p.d)); }
+          return true;
+        }
+        s.pending = null;
+        return false;
+      }
       if (/^[0-9]$/.test(id)) {
         const ref = { idx: p.dot ? 10 + Number(id) : Number(id) };
         s.pending = null;
@@ -405,23 +479,159 @@
       return false;
     }
 
-    const unavailable = () => { s.msg = 'Programação, PRICE, YTM e MEM não existem nesta versão da calculadora.'; };
+    /* --- títulos --- */
+    function bondInputs() {
+      finishEntry();
+      const mat = decodeDate(s.stack[0], s.dateFmt), settle = decodeDate(s.stack[1], s.dateFmt);
+      if (settle.days >= mat.days) throw new CalcError(8);
+      return { mat, settle };
+    }
+    function price() {
+      const { mat, settle } = bondInputs();
+      const r = bondPrice(settle, mat, s.fin.pmt, s.fin.i / 100);
+      check(r.price, 5); check(r.accrued, 5);
+      s.fin.pv = r.price; s.lastx = s.stack[0];
+      s.stack = [r.price, r.accrued, s.stack[2], s.stack[3]]; s.lift = true; s.weekday = null;
+    }
+    function ytm() {
+      const { mat, settle } = bondInputs();
+      if (!(s.fin.pv > 0)) throw new CalcError(5);
+      const y = bondYield(settle, mat, s.fin.pmt, s.fin.pv);
+      if (!Number.isFinite(y)) throw new CalcError(5);
+      const accrued = bondPrice(settle, mat, s.fin.pmt, y).accrued;
+      s.fin.i = y * 100; s.lastx = s.stack[0];
+      s.stack = [y * 100, accrued, s.stack[2], s.stack[3]]; s.lift = true; s.weekday = null;
+    }
+
+    /* --- programação --- */
+    const MAX_LINES = 99, MAX_STEPS = 500000;
+    // códigos de tecla (linha·10 + coluna) como no painel da 12C
+    const KEYCODE = {
+      n: '11', i: '12', pv: '13', pmt: '14', fv: '15', chs: '16', div: '10', pow: '21', inv: '22', pctt: '23', delta: '24', pct: '25',
+      eex: '26', mul: '20', rs: '31', sst: '32', rdn: '33', xy: '34', clx: '35', enter: '36', sub: '30', on: '41', f: '42', g: '43',
+      sto: '44', rcl: '45', dot: '48', sigma: '49', add: '40',
+    };
+    function lineCode(ins) {
+      const out = [];
+      for (let k = 0; k < ins.length; k++) {
+        if (/^[0-9]$/.test(ins[k])) {
+          // os dois dígitos do GTO formam um número só
+          if (ins[1] === 'rdn' && k >= 2) { out.push(ins[2] + ins[3]); break; }
+          out.push(ins[k]);
+        } else out.push(KEYCODE[ins[k]] || '');
+      }
+      return out.join(' ');
+    }
+    const lineView = (n) => ({ kind: 'prog', line: String(n).padStart(2, '0'), code: n > 0 && s.prog[n - 1] ? lineCode(s.prog[n - 1]) : '' });
+    function togglePrgm() {
+      finishEntry();
+      s.mode = s.mode === 'run' ? 'prgm' : 'run';
+      s.rec = []; s.prefix = null; s.pending = null; s.pc = s.mode === 'run' ? 0 : s.pc;
+    }
+    function gotoLine(nn) {
+      if (nn > s.prog.length) throw new CalcError(4);
+      s.pc = nn;
+    }
+    function commit(ins) {
+      if (s.prog.length >= MAX_LINES) throw new CalcError(4);
+      s.prog.splice(s.pc, 0, ins); s.pc++;
+    }
+    function stepLine(dir) {
+      const len = s.prog.length;
+      s.pc = dir > 0 ? (s.pc >= len ? 0 : s.pc + 1) : (s.pc === 0 ? len : s.pc - 1);
+      s.show = lineView(s.pc);
+    }
+    function deleteLine() {
+      if (s.pc > 0) { s.prog.splice(s.pc - 1, 1); s.pc--; }
+    }
+    function prgmKey(id) {
+      const b = s.rec;
+      if (!b.length) {
+        if (id === 'f' || id === 'g') { b.push(id); s.prefix = id; return; }
+        if (id === 'sto' || id === 'rcl') { b.push(id); return; }
+        if (id === 'sst') { stepLine(1); return; }
+        if (id === 'bsp') { deleteLine(); return; }
+        if (id === 'on') return;
+        commit([id]); return;
+      }
+      const h = b[0];
+      if (h === 'f' || h === 'g') {
+        if (b.length === 1) {
+          if (id === 'f' || id === 'g') { b[0] = id; s.prefix = id; return; }
+          s.prefix = null;
+          if (h === 'f' && id === 'rs') { b.length = 0; togglePrgm(); return; }
+          if (h === 'f' && id === 'rdn') { b.length = 0; s.prog = []; s.pc = 0; return; }
+          if (h === 'g' && id === 'sst') { b.length = 0; stepLine(-1); return; }
+          if (h === 'g' && id === 'rdn') { b.push(id); return; }
+          b.length = 0; commit([h, id]); return;
+        }
+        if (/^[0-9]$/.test(id)) {
+          b.push(id);
+          if (b.length === 4) { const ins = b.slice(); b.length = 0; commit(ins); }
+          return;
+        }
+        b.length = 0; return;
+      }
+      if (/^[0-9]$/.test(id) || FINKEYS.includes(id)) { const ins = b.concat(id); b.length = 0; commit(ins); return; }
+      if (id === 'dot' && !b.includes('dot')) { b.push('dot'); return; }
+      if (h === 'sto' && b.length === 1 && ['add', 'sub', 'mul', 'div'].includes(id)) { b.push(id); return; }
+      b.length = 0;
+    }
+    // executa uma linha; devolve 'halt' (R/S) ou 'skip' (teste falso)
+    function execLine(ins) {
+      if (ins.length === 1 && ins[0] === 'rs') return 'halt';
+      if (ins[0] === 'g' && ins[1] === 'rs') { finishEntry(); s.trace.push(getDisplay()); return undefined; }
+      if (ins[0] === 'g' && ins[1] === 'rdn') {
+        const nn = Number(ins[2] + ins[3]);
+        if (nn > s.prog.length) throw new CalcError(4);
+        s.pc = Math.max(nn - 1, 0); // a próxima linha executada é a nn
+        return undefined;
+      }
+      if (ins[0] === 'g' && (ins[1] === 'xy' || ins[1] === 'clx')) {
+        finishEntry();
+        const ok = ins[1] === 'xy' ? s.stack[0] <= s.stack[1] : s.stack[0] === 0;
+        return ok ? undefined : 'skip';
+      }
+      for (const id of ins) dispatch(id);
+      return undefined;
+    }
+    function runProgram(single) {
+      finishEntry();
+      s.running = true; s.trace = [];
+      let steps = 0;
+      try {
+        while (true) {
+          if (s.pc >= s.prog.length) { s.pc = 0; break; }
+          const ins = s.prog[s.pc]; s.pc++;
+          const r = execLine(ins);
+          if (r === 'halt') break;
+          if (r === 'skip') s.pc++;
+          if (single) break;
+          if (++steps > MAX_STEPS) { s.msg = 'O programa rodou ' + MAX_STEPS + ' passos sem parar (provável laço infinito) e foi interrompido.'; break; }
+        }
+      } finally { s.running = false; }
+    }
+    function memInfo() {
+      s.show = { kind: 'text', text: 'P-' + String(s.prog.length).padStart(2, '0') + ' r-' + String(regsFree()).padStart(2, '0') };
+      s.msg = 'MEM: ' + s.prog.length + ' de ' + MAX_LINES + ' linhas de programa usadas e ' + regsFree() + ' de 20 registradores livres.';
+    }
+    const notInRun = () => { s.msg = 'Esta tecla só age dentro de um programa.'; };
 
     /* --- tabelas de teclas --- */
     const F = {
       n: amort, i: simpleInterest, pv: npv, pmt: () => unary((x) => roundTo(x, s.dec)), fv: irr,
       pctt: () => depreciation('sl'), delta: () => depreciation('soyd'), pct: () => depreciation('db'),
       sst: clearSigma, xy: clearFin, clx: clearReg, enter: () => { finishEntry(); },
-      pow: unavailable, inv: unavailable, rs: unavailable, rdn: unavailable,
+      pow: price, inv: ytm, rs: togglePrgm, rdn: () => { s.pc = 0; },
     };
     const G = {
       n: () => mult12('n'), i: () => mult12('i'), pv: () => cashFlow('cf0'), pmt: () => cashFlow('cfj'), fv: () => cashFlow('nj'),
-      chs: dateAdd, 7: () => { s.begin = true; }, 8: () => { s.begin = false; }, 9: unavailable,
+      chs: dateAdd, 7: () => { s.begin = true; }, 8: () => { s.begin = false; }, 9: memInfo,
       pow: () => unary((x) => { if (x < 0) throw new CalcError(0); return Math.sqrt(x); }),
       inv: () => unary(Math.exp), pctt: () => unary((x) => { if (x <= 0) throw new CalcError(0); return Math.log(x); }),
       delta: () => unary((x) => x - Math.trunc(x)), pct: () => unary(Math.trunc), eex: dateDiff,
       4: () => { finishEntry(); s.dateFmt = 'DMY'; }, 5: () => { finishEntry(); s.dateFmt = 'MDY'; }, 6: weightedMean,
-      rs: unavailable, sst: unavailable, rdn: unavailable, xy: unavailable, clx: unavailable,
+      rs: notInRun, sst: () => stepLine(-1), rdn: () => { s.pending = { kind: 'gto', d: '' }; }, xy: notInRun, clx: notInRun,
       enter: () => pushValue(s.lastx),
       1: () => regression(true), 2: () => regression(false), 3: factorial,
       0: means, dot: deviations, sigma: () => sigma(-1),
@@ -431,7 +641,8 @@
       switch (id) {
         case 'dot': return dot();
         case 'chs': return chs();
-        case 'eex': s.msg = 'Notação científica (EEX) não está disponível na entrada de números.'; return undefined;
+        case 'eex': return eex();
+        case 'bsp': return s.mode === 'prgm' ? undefined : backspace();
         case 'enter': finishEntry(); s.stack = [s.stack[0], s.stack[0], s.stack[1], s.stack[2]]; s.lift = false; s.weekday = null; return undefined;
         case 'clx': s.stack[0] = 0; s.entry = null; s.lift = false; s.weekday = null; return undefined;
         case 'xy': finishEntry(); s.stack = [s.stack[1], s.stack[0], s.stack[2], s.stack[3]]; s.lift = true; s.weekday = null; return undefined;
@@ -448,7 +659,8 @@
         case 'sigma': return sigma(1);
         case 'sto': finishEntry(); s.pending = { kind: 'sto', op: null, dot: false }; return undefined;
         case 'rcl': finishEntry(); s.pending = { kind: 'rcl', op: null, dot: false }; return undefined;
-        case 'rs': case 'sst': unavailable(); return undefined;
+        case 'rs': return runProgram(false);
+        case 'sst': return runProgram(true);
         case 'on': return undefined;
         default:
           if (/^[0-9]$/.test(id)) return digit(id);
@@ -458,6 +670,7 @@
     }
 
     function dispatch(id) {
+      if (s.mode === 'prgm' && !s.running) { prgmKey(id); return; }
       const typed = s.entry !== null;
       if (s.pending && handlePending(id)) return;
       const p = s.prefix;
@@ -481,20 +694,23 @@
     }
 
     function press(id) {
-      s.msg = '';
+      s.msg = ''; s.show = null;
       if (s.error !== null) { s.error = null; s.prefix = null; s.pending = null; return; }
       try { dispatch(id); }
       catch (e) {
         if (!(e instanceof CalcError)) throw e;
-        s.error = e.code; s.entry = null; s.prefix = null; s.pending = null;
+        s.error = e.code; s.entry = null; s.exp = null; s.prefix = null; s.pending = null; s.rec = []; s.running = false;
       }
     }
 
     function getDisplay() {
       if (s.error !== null) return { kind: 'error', text: 'Error ' + s.error };
+      if (s.show) return s.show;
+      if (s.mode === 'prgm') return lineView(s.pc);
       if (s.entry !== null) {
         let e = s.entry;
         if (e === '' || e === '-') e += '0';
+        if (s.exp) return { kind: 'sci', text: e.replace('.', ','), exp: (s.exp.neg ? '-' : ' ') + (s.exp.d || '').padStart(2, '0') };
         return { kind: 'num', text: e.replace('.', ',') };
       }
       const x = s.stack[0];
@@ -505,7 +721,7 @@
     return { state: s, press, getDisplay, get x() { return s.stack[0]; } };
   }
 
-  const api = { create, solveFin, npvOf, expandFlows, findRoot, decodeDate, encodeDate, days360, formatFixed, CalcError };
+  const api = { create, solveFin, bondPrice, bondYield, npvOf, expandFlows, findRoot, decodeDate, encodeDate, days360, formatFixed, CalcError };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FinCalc = api;
 })(typeof window !== 'undefined' ? window : globalThis);
