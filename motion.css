@@ -1,0 +1,75 @@
+/* Animações leves do site. Só transform/opacity, nada que mexa no layout (sem CLS).
+   Tudo fica dentro de prefers-reduced-motion: no-preference; sem JS o conteúdo aparece normalmente. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --mo-ease: cubic-bezier(.22, .8, .24, 1); }
+
+  /* Revelar ao rolar: só entra em ação em elementos que o motion.js marcou abaixo da dobra. */
+  [data-rv] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition: opacity .5s var(--mo-ease), transform .5s var(--mo-ease);
+    transition-delay: calc(var(--rv-i, 0) * 70ms);
+    will-change: opacity, transform;
+  }
+  [data-rv="in"], [data-rv="done"] { opacity: 1; transform: none; will-change: auto; }
+  /* Depois de revelado, o hover antigo do card volta a mandar no transform. */
+  [data-rv="done"] { transition-delay: 0s; }
+
+  /* Primeira dobra: títulos e textos ficam parados; só o cartão da ferramenta entra. */
+  .workspace .tool-card { animation: mo-rise .6s var(--mo-ease) .18s backwards; }
+  @keyframes mo-rise { from { opacity: .35; transform: translate3d(0, 14px, 0); } }
+
+  /* Microinterações de hover e foco. */
+  .tool-entry, .guide-card, .online-tools-grid > a, .steps > article, .dashboard-promo-window {
+    transition-property: transform, border-color, box-shadow, opacity;
+  }
+  .tool-entry:hover, .guide-card:hover, .online-tools-grid > a:hover { transform: translateY(-4px); }
+  .tool-entry-icon { transition: transform .3s var(--mo-ease), background-color .2s; }
+  .tool-entry:hover .tool-entry-icon { transform: translateY(-2px) rotate(-6deg) scale(1.1); }
+  .tool-entry > span:last-child, .guide-card > span:last-child, .online-tools-grid > a > span:last-child {
+    display: inline-block; transition: transform .22s var(--mo-ease);
+  }
+  .tool-entry:hover > span:last-child, .guide-card:hover > span:last-child,
+  .online-tools-grid > a:hover > span:last-child { transform: translateX(5px); }
+  .brand-mark { transition: transform .35s var(--mo-ease); }
+  .brand:hover .brand-mark { transform: rotate(-8deg) scale(1.08); }
+  .trust-row > div > span { transition: transform .3s var(--mo-ease); }
+  .trust-row > div:hover > span { transform: scale(1.18) rotate(-6deg); }
+  .site-header nav a { transition: color .18s, background-color .18s, transform .18s; }
+  .site-header nav a:active { transform: scale(.96); }
+  :where(button, .tool-primary, .tool-secondary, .tool-card a[class*="button"]):active:not(:disabled) { transform: scale(.97); }
+  :where(a, button, input, select, textarea, summary):focus-visible {
+    outline: 3px solid rgba(19, 121, 91, .35); outline-offset: 2px;
+    transition: outline-offset .15s var(--mo-ease);
+  }
+
+  /* Barra de progresso do total de NF-e e janela do dashboard. */
+  [data-rv="in"] .national-stat-meter i, .national-stat-primary[data-rv="in"] .national-stat-meter i,
+  .national-stat-meter i { transform-origin: left center; }
+  .national-stat-primary[data-rv] .national-stat-meter i { transform: scaleX(0); }
+  .national-stat-primary[data-rv="in"] .national-stat-meter i,
+  .national-stat-primary[data-rv="done"] .national-stat-meter i { transform: none; transition: transform 1.1s var(--mo-ease) .25s; }
+  .dashboard-promo-window { animation: mo-float 7s ease-in-out infinite; }
+  @keyframes mo-float { 50% { transform: translate3d(0, -7px, 0); } }
+
+  /* Cabeçalho ganha sombra ao rolar; menus abrem com suavidade. */
+  .site-header { transition: box-shadow .25s ease; }
+  html[data-scrolled] .site-header { box-shadow: 0 8px 24px rgba(23, 58, 49, .08); }
+  .content-mobile-menu.is-open, .site-header .main-mobile-menu-panel.is-open { animation: mo-drop .22s var(--mo-ease); }
+  @keyframes mo-drop { from { opacity: 0; transform: translate3d(0, -8px, 0); } }
+
+  /* Resultados que aparecem depois de uma ação (marcados com data-fade pelo motion.js). */
+  [data-fade] { animation: mo-rise .35s var(--mo-ease) backwards; }
+
+  /* Transição suave entre páginas (Chrome/Edge; os demais navegadores ignoram). */
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-header; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+  ::view-transition-group(site-header) { animation-duration: 0s; }
+}
+
+.mo-num { font-variant-numeric: tabular-nums; }
+
+@media print {
+  [data-rv], [data-fade] { opacity: 1 !important; transform: none !important; animation: none !important; }
+}
