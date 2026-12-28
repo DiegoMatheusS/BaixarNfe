@@ -126,9 +126,12 @@
     outro: { nome: 'Outro bem ou direito', imovel: false },
   };
 
+  const fmtBRL = (v) => 'R$ ' + v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
   // bem: { descricao, categoria, valorDeclarado, valorMercado, opcao: 'declarado'|'mercado', unicoImovel, ate1969 }
-  function calcGanhoBens(bens) {
+  function calcGanhoBens(bens, opcoes) {
     const avisos = [];
+    const h = Math.max(1, Math.round((opcoes && opcoes.herdeiros) || 1));
     const base = bens.map((b) => {
       const cat = CATEGORIAS[b.categoria] || CATEGORIAS.outro;
       const declarado = round2(+b.valorDeclarado || 0);
@@ -138,25 +141,36 @@
       const ganhoBruto = mercadoOpt ? Math.max(0, round2(mercado - declarado)) : 0;
       return { ...b, categoriaNome: cat.nome, ehImovel: cat.imovel, declarado, mercado, mercadoOpt, valorTransferencia: transf, ganhoBruto };
     });
-    // Bem de pequeno valor: soma dos valores de transferência dos bens da mesma natureza (P&R 575, atenção do item 7 e P&R 609).
-    const somaPorCat = {};
-    base.forEach((b) => { if (b.mercadoOpt && b.ganhoBruto > 0) somaPorCat[b.categoria] = round2((somaPorCat[b.categoria] || 0) + b.valorTransferencia); });
+    // Bem de pequeno valor: soma dos valores de transferência de TODOS os bens da mesma natureza, inclusive
+    // os transferidos pelo valor declarado (P&R 609). Imóvel urbano e terra nua são da mesma natureza (P&R 575, item 7).
+    const natureza = (b) => (b.ehImovel ? 'imovel' : b.categoria);
+    const somaPorNatureza = {};
+    base.forEach((b) => { somaPorNatureza[natureza(b)] = round2((somaPorNatureza[natureza(b)] || 0) + b.valorTransferencia); });
+    // Quem tem mais de um imóvel não tem "único imóvel" (P&R 575, item 3 e P&R 686).
+    const variosImoveis = base.filter((b) => b.ehImovel).length > 1;
+    // O contribuinte é o espólio (P&R 609, a.1): os limites são comparados com o valor total. A P&R só fala em
+    // "parte de cada um" para condomínio (575 e 679), sem dizer se isso vale para herdeiros; por isso a leitura
+    // por herdeiro não reduz o imposto calculado, só aparece como ponto a conferir.
+    const isencaoCom = (b, partes) => {
+      if (b.ehImovel && b.ate1969) return 'Imóvel adquirido até 1969: ganho isento (P&R 575, item 4).';
+      if (b.ehImovel && b.unicoImovel && !variosImoveis && b.valorTransferencia / partes <= LIMITE_UNICO_IMOVEL) return 'Único imóvel com valor de até R$ 440.000,00: ganho isento (P&R 575, item 3 e P&R 666).';
+      if (somaPorNatureza[natureza(b)] / partes <= LIMITE_PEQUENO_VALOR) return 'Bens da mesma natureza somando até R$ 35.000,00: ganho isento (P&R 575, item 7 e P&R 609).';
+      return null;
+    };
     const itens = base.map((b) => {
-      let isencao = null;
-      if (b.ganhoBruto > 0) {
-        if (b.ehImovel && b.ate1969) isencao = 'Imóvel adquirido até 1969: ganho isento (P&R 575, item 4).';
-        else if (b.ehImovel && b.unicoImovel && b.valorTransferencia <= LIMITE_UNICO_IMOVEL) isencao = 'Único imóvel até R$ 440.000,00: ganho isento (P&R 575, item 3 e P&R 666).';
-        else if (somaPorCat[b.categoria] <= LIMITE_PEQUENO_VALOR) isencao = 'Bens da mesma natureza somando até R$ 35.000,00: ganho isento (P&R 575, item 7 e P&R 609).';
-      }
+      const isencao = b.ganhoBruto > 0 ? isencaoCom(b, 1) : null;
       const ganhoTributavel = isencao ? 0 : b.ganhoBruto;
       const imposto = round2(ganhoTributavel * ALIQUOTA_HERANCA);
-      return { ...b, isencao, ganhoTributavel, imposto };
+      const conferirHerdeiros = imposto > 0 && h > 1 && !!isencaoCom(b, h);
+      return { ...b, isencao, ganhoTributavel, imposto, conferirHerdeiros };
     });
     const total = round2(itens.reduce((s, i) => s + i.imposto, 0));
     if (itens.some((i) => i.ehImovel && i.ganhoTributavel > 0)) avisos.push('Este cálculo não aplica as reduções do ganho de capital de imóveis (percentual da Lei 7.713/1988 para imóveis comprados de 1970 a 1988 e fatores de redução da Lei 11.196/2005, P&R 656 e 667). Se o imóvel se enquadra, o imposto real pode ser menor: o programa da Receita faz essa conta.');
     if (itens.some((i) => i.mercadoOpt && i.mercado > 0 && i.mercado < i.declarado)) avisos.push('Há bem com valor de mercado menor que o declarado. A Receita só trata a diferença positiva como ganho; aqui o bem foi transferido pelo valor declarado. Se quiser outro valor, confirme com um contador.');
-    if (itens.some((i) => i.unicoImovel || (i.mercadoOpt && i.ganhoBruto > 0))) avisos.push('Os limites de R$ 440.000 (único imóvel) e R$ 35.000 (pequeno valor) valem para a parte de cada herdeiro/condômino (P&R 575). Aqui foram aplicados sobre o valor total do bem, o que pode mostrar imposto maior do que o devido quando há vários herdeiros.');
-    return { itens, total, avisos, aliquota: ALIQUOTA_HERANCA };
+    if (variosImoveis && itens.some((i) => i.unicoImovel)) avisos.push('A isenção de único imóvel não foi aplicada: há mais de um imóvel na lista (P&R 575, item 3 e P&R 686).');
+    const totalPorHerdeiro = round2(itens.reduce((s, i) => s + (i.conferirHerdeiros ? 0 : i.imposto), 0));
+    if (totalPorHerdeiro < total) avisos.push(`Conferir: os limites de isenção foram comparados com o valor total, porque quem paga o imposto é o espólio (P&R 609). Se eles valerem para a parte de cada um dos ${h} herdeiros, em partes iguais, o imposto cairia para ${fmtBRL(totalPorHerdeiro)}. As Perguntas e Respostas só preveem limite por parte para bens em condomínio (P&R 575 e 679) e não dizem se isso vale na herança. Confirme com um contador ou com a Receita antes de pagar.`);
+    return { itens, total, avisos, aliquota: ALIQUOTA_HERANCA, herdeiros: h, totalPorHerdeiro };
   }
 
   // Comparativo informativo: imposto que o herdeiro pagaria numa venda futura (Lei 8.981/1995, art. 21, faixas progressivas).

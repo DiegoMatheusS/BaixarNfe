@@ -18,15 +18,23 @@
     const n = parseFloat(v);
     return Number.isFinite(n) ? n : 0;
   };
+  // Valor em reais no padrão brasileiro: 1.250,90 ou 1250,90. Não aceita sinal negativo, ponto decimal nem letras.
+  const RE_MOEDA = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+  function lerMoeda(str, rotulo, obrigatorio) {
+    const t = String(str == null ? '' : str).trim();
+    if (!t) return obrigatorio ? { erro: `${rotulo}: informe o valor (digite 0 se não houver).` } : { v: 0 };
+    if (!RE_MOEDA.test(t)) return { erro: `${rotulo}: use só números, com vírgula nos centavos (exemplo: 1.250,90). Valores negativos não são aceitos.` };
+    return { v: parseMoney(t) };
+  }
   const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 
   const S = {
-    step: 0, obito: '', anterior: 'entregue', forma: 'judicial', decisao: '', transito: '',
+    step: 0, obito: '', anterior: '', forma: '', decisao: '', transito: '', herdeiros: '',
     bens: [], draft: null, estimarDFE: null,
     rend: { rendimentos: '', irrf: '' }, deduc: { inss: '', dependentes: '', pensao: '', saude: '' },
     uf: '', itcmdBase: '', erro: '',
   };
-  const novoDraft = () => ({ descricao: '', categoria: 'imovel_urbano', valorDeclarado: '', valorMercado: '' });
+  const novoDraft = () => ({ descricao: '', categoria: '', valorDeclarado: '', valorMercado: '' });
   S.draft = novoDraft();
 
   // ---------- modelo calculado ----------
@@ -35,7 +43,7 @@
     const o = E.parseISO(S.obito), p = E.parseISO(S.decisao);
     m.prazo = p ? E.prazoDFE({ forma: S.forma, decisao: S.decisao, transito: S.transito }) : null;
     m.decl = o && p ? E.declaracoes({ obito: S.obito, partilha: S.decisao, anterior: S.anterior }) : null;
-    m.ganho = S.bens.length ? E.calcGanhoBens(S.bens) : null;
+    m.ganho = S.bens.length ? E.calcGanhoBens(S.bens, { herdeiros: parseInt(S.herdeiros, 10) || 1 }) : null;
     if (S.estimarDFE && p) {
       m.dfe = E.calcImpostoDFE({
         meses: p.m, rendimentos: parseMoney(S.rend.rendimentos), irrfRetido: parseMoney(S.rend.irrf),
@@ -109,12 +117,17 @@
   const campo = (id, rotulo, valor, extra) => `<label class="esp-field"><span>${esc(rotulo)}</span><input id="${id}" ${extra || ''} value="${esc(valor)}"></label>`;
 
   function listaSteps() {
-    const s = ['inicio', 'obito', 'anterior', 'forma', 'datas', 'res-decl', 'bens'];
+    const s = ['inicio', 'obito', 'anterior', 'forma', 'datas', 'res-decl', 'herdeiros', 'bens'];
     S.bens.forEach((_, i) => s.push('opcao:' + i));
     s.push('res-ganho', 'quer-dfe');
     if (S.estimarDFE) s.push('rend', 'deduc', 'res-dfe');
     s.push('itcmd', 'relatorio');
     return s;
+  }
+
+  function itcmdTexto() {
+    const r = lerMoeda(S.itcmdBase, 'Valor dos bens', true);
+    return r.erro ? 'informe o valor dos bens' : brl(E.calcItcmdMG(r.v));
   }
 
   const PASSOS = {
@@ -129,12 +142,12 @@
     anterior() {
       return { titulo: 'A declaração do ano anterior ao óbito já tinha sido entregue?', lead: 'Isso importa principalmente quando o óbito foi no começo do ano. Se a pessoa morreu antes de entregar a declaração que estava obrigada, ela passa a ser entregue em nome dela.',
         corpo: radio('anterior', 'entregue', 'Sim, já tinha sido entregue', '', S.anterior === 'entregue') + radio('anterior', 'nao_entregue', 'Não foi entregue, ou não sei', 'Vamos incluir essa declaração na lista para você conferir.', S.anterior === 'nao_entregue') + radio('anterior', 'nao_obrigado', 'A pessoa não estava obrigada a declarar', '', S.anterior === 'nao_obrigado'),
-        validar() { const r = root.querySelector('input[name=anterior]:checked'); S.anterior = r ? r.value : 'entregue'; return null; } };
+        validar() { const r = root.querySelector('input[name=anterior]:checked'); S.anterior = r ? r.value : ''; return r ? null : 'Escolha uma das opções para continuar.'; } };
     },
     forma() {
       return { titulo: 'Como o inventário foi (ou será) feito?', lead: 'O prazo da declaração final depende disso.',
         corpo: radio('forma', 'judicial', 'Na Justiça (inventário judicial)', 'A partilha é decidida pelo juiz e depois transita em julgado.', S.forma === 'judicial') + radio('forma', 'escritura', 'No cartório (escritura pública)', 'Inventário extrajudicial, em que a escritura é lavrada no cartório.', S.forma === 'escritura'),
-        validar() { const r = root.querySelector('input[name=forma]:checked'); S.forma = r ? r.value : 'judicial'; return null; } };
+        validar() { const r = root.querySelector('input[name=forma]:checked'); S.forma = r ? r.value : ''; return r ? null : 'Escolha como o inventário foi (ou será) feito.'; } };
     },
     datas() {
       const jud = S.forma === 'judicial';
@@ -156,10 +169,15 @@
       return { titulo: 'Estas são as declarações que você precisa conferir.', lead: 'A mais importante é a Declaração Final de Espólio.',
         corpo: `<div class="esp-deadline"><span>Prazo da Declaração Final de Espólio e do imposto</span><strong>${E.fmtBR(p.data)}</strong><button type="button" class="esp-copy" data-copy="${E.fmtBR(p.data)}">Copiar data</button>${vencido ? '<em>Esse prazo já passou. Entregue o quanto antes: há multa por atraso.</em>' : ''}</div>${avisosHTML(p.avisos.concat(m.decl.avisos))}<ul class="esp-cards">${cards}</ul><h3>Como preencher a Declaração Final de Espólio</h3>${tabelaGuia(guiaDFE(m), true)}`, proximo: 'Continuar para os bens' };
     },
+    herdeiros() {
+      return { titulo: 'Quantas pessoas vão receber os bens?', lead: 'Conte os herdeiros e legatários que recebem bens na partilha, inclusive o cônjuge, se ele também herda. Isso serve para avisar quando a divisão entre eles puder mudar uma isenção do ganho de capital.',
+        corpo: campo('f-herd', 'Número de herdeiros', S.herdeiros, 'inputmode="numeric" placeholder="Ex.: 3"') + '<p class="esp-note"><span class="esp-tag">Conferir</span> A Receita não diz se os limites de isenção (R$ 440.000,00 e R$ 35.000,00) valem para o valor total ou para a parte de cada herdeiro. O cálculo usa o valor total e avisa quando a outra leitura, com partes iguais, daria isenção.</p>',
+        validar() { S.herdeiros = $('#f-herd').value.trim(); if (!/^\d{1,2}$/.test(S.herdeiros) || +S.herdeiros < 1) return 'Informe um número inteiro de herdeiros, de 1 a 99.'; return null; } };
+    },
     bens() {
       const dr = S.draft;
       const lista = S.bens.length ? `<ul class="esp-bens">${S.bens.map((b, i) => `<li><span>${esc(b.descricao || 'Bem ' + (i + 1))} <small>${esc(E.CATEGORIAS[b.categoria].nome)}: declarado ${brl(+b.valorDeclarado)} · mercado ${brl(+b.valorMercado)}</small></span><button type="button" class="esp-link" data-act="rm-bem" data-i="${i}">Remover</button></li>`).join('')}</ul>` : '';
-      const cats = Object.keys(E.CATEGORIAS).map((k) => `<option value="${k}"${dr.categoria === k ? ' selected' : ''}>${esc(E.CATEGORIAS[k].nome)}</option>`).join('');
+      const cats = `<option value=""${dr.categoria === '' ? ' selected' : ''}>Escolha…</option>` + Object.keys(E.CATEGORIAS).map((k) => `<option value="${k}"${dr.categoria === k ? ' selected' : ''}>${esc(E.CATEGORIAS[k].nome)}</option>`).join('');
       return { titulo: S.bens.length ? 'Quer incluir outro bem?' : 'Vamos calcular o ganho de capital bem a bem.', lead: 'Informe um bem de cada vez. Se a partilha não tem bens que possam gerar ganho (por exemplo, só dinheiro em conta), use "Pular".',
         corpo: `${lista}<div class="esp-form"><label class="esp-field"><span>Descrição (opcional)</span><input id="b-desc" value="${esc(dr.descricao)}" placeholder="Ex.: Apartamento na Rua das Flores"></label><label class="esp-field"><span>Tipo do bem</span><select id="b-cat">${cats}</select></label>${campo('b-decl', 'Valor na última declaração do falecido (R$)', dr.valorDeclarado, 'inputmode="decimal" placeholder="0,00"')}${campo('b-merc', 'Valor de mercado hoje (R$)', dr.valorMercado, 'inputmode="decimal" placeholder="0,00"')}</div><p class="esp-note">Informe só a parte do falecido (a herança). A meação do cônjuge sobrevivente entra pelo valor da última declaração e não gera ganho (P&R 610). Se o bem foi comprado depois de 1995, o valor declarado é o de aquisição.</p>`,
         extra: '<button type="button" class="esp-btn esp-sec" data-act="add-bem">Salvar e adicionar outro</button><button type="button" class="esp-link" data-act="pular-bens">Pular, não tenho bens para analisar</button>', proximo: 'Salvar e continuar',
@@ -167,15 +185,16 @@
     },
     opcao(i) {
       const b = S.bens[i];
-      const ganho = E.calcGanhoBens(S.bens.map((x, k) => (k === i ? { ...x, opcao: 'mercado' } : { ...x })));
+      const ganho = E.calcGanhoBens(S.bens.map((x, k) => (k === i ? { ...x, opcao: 'mercado' } : { ...x })), { herdeiros: parseInt(S.herdeiros, 10) || 1 });
       const it = ganho.itens[i];
-      const dec = E.calcGanhoBens(S.bens.map((x, k) => (k === i ? { ...x, opcao: 'declarado' } : { ...x }))).itens[i];
+      const dec = E.calcGanhoBens(S.bens.map((x, k) => (k === i ? { ...x, opcao: 'declarado' } : { ...x })), { herdeiros: parseInt(S.herdeiros, 10) || 1 }).itens[i];
       const ehImovel = it.ehImovel;
-      const extras = ehImovel ? `<div class="esp-extras"><label class="esp-check"><input type="checkbox" id="o-unico"${b.unicoImovel ? ' checked' : ''}><span>O falecido tinha só este imóvel e não vendeu outro imóvel nos últimos 5 anos <small>(isenção de ganho até R$ 440.000,00)</small></span></label><label class="esp-check"><input type="checkbox" id="o-1969"${b.ate1969 ? ' checked' : ''}><span>O imóvel foi adquirido até 1969 <small>(ganho isento)</small></span></label></div>` : '';
-      const opcaoAtual = b.opcao || 'declarado';
+      const soUm = ganho.itens.filter((x) => x.ehImovel).length === 1;
+      const extras = ehImovel ? `<div class="esp-extras">${!soUm ? '<p class="esp-note">Como há mais de um imóvel na lista, a isenção de único imóvel não se aplica (P&R 575 e 686).</p>' : `<label class="esp-check"><input type="checkbox" id="o-unico"${b.unicoImovel ? ' checked' : ''}><span>O falecido tinha só este imóvel e não vendeu outro imóvel nos últimos 5 anos <small>(o ganho fica isento se o valor do imóvel for de até R$ 440.000,00; o limite é sobre o valor do imóvel, não sobre o ganho)</small></span></label>`}<label class="esp-check"><input type="checkbox" id="o-1969"${b.ate1969 ? ' checked' : ''}><span>O imóvel foi adquirido até 1969 <small>(ganho isento)</small></span></label></div>` : '';
+      const opcaoAtual = b.opcao || '';
       return { titulo: `Como transferir ${b.descricao ? '“' + esc(b.descricao) + '”' : 'este bem'} aos herdeiros?`, lead: `Bem ${i + 1} de ${S.bens.length}. A escolha vale para todos os herdeiros deste bem e não pode ser corrigida depois da entrega.`, raw: true,
-        corpo: `<div class="esp-two">${radio('opcao', 'declarado', 'Pelo valor declarado', `Imposto agora: R$ 0,00. O herdeiro recebe o bem com custo de ${brl(dec.valorTransferencia)}.`, opcaoAtual === 'declarado')}${radio('opcao', 'mercado', 'Pelo valor de mercado', `Imposto agora: ${brl(it.imposto)}${it.isencao ? ' (isento)' : ''}. O herdeiro recebe o bem com custo de ${brl(it.valorTransferencia)}.`, opcaoAtual === 'mercado')}</div>${extras}${it.isencao ? `<p class="esp-note is-ok">${esc(it.isencao)}</p>` : ''}${it.ganhoBruto > 0 ? `<p class="esp-note">Ganho apurado se for pelo valor de mercado: ${brl(it.ganhoBruto)}. Alíquota na herança: 15% fixos (Lei 9.532/1997, art. 23). Custo maior para o herdeiro reduz o ganho dele numa venda futura, que usa alíquotas de 15% a 22,5%.</p>` : '<p class="esp-note">Pelo valor de mercado informado não há ganho (o valor não passa do declarado).</p>'}${avisosHTML(ganho.avisos.filter((a) => /reduções|valor total/.test(a)))}`,
-        validar() { const r = root.querySelector('input[name=opcao]:checked'); b.opcao = r ? r.value : 'declarado'; const u = $('#o-unico'); const a = $('#o-1969'); b.unicoImovel = !!(u && u.checked); b.ate1969 = !!(a && a.checked); return null; },
+        corpo: `<div class="esp-two">${radio('opcao', 'declarado', 'Pelo valor declarado', `Imposto agora: R$ 0,00. O herdeiro recebe o bem com custo de ${brl(dec.valorTransferencia)}.`, opcaoAtual === 'declarado')}${radio('opcao', 'mercado', 'Pelo valor de mercado', `Imposto agora: ${brl(it.imposto)}${it.isencao ? ' (isento)' : ''}. O herdeiro recebe o bem com custo de ${brl(it.valorTransferencia)}.`, opcaoAtual === 'mercado')}</div>${extras}${it.isencao ? `<p class="esp-note is-ok">${esc(it.isencao)}</p>` : ''}${it.ganhoBruto > 0 ? `<p class="esp-note">Ganho apurado se for pelo valor de mercado: ${brl(it.ganhoBruto)}. Alíquota na herança: 15% fixos (Lei 9.532/1997, art. 23). Custo maior para o herdeiro reduz o ganho dele numa venda futura, que usa alíquotas de 15% a 22,5%.</p>` : '<p class="esp-note">Pelo valor de mercado informado não há ganho (o valor não passa do declarado).</p>'}${avisosHTML(ganho.avisos.filter((a) => /reduções|^Conferir/.test(a)))}`,
+        validar() { const r = root.querySelector('input[name=opcao]:checked'); b.opcao = r ? r.value : ''; const u = $('#o-unico'); const a = $('#o-1969'); b.unicoImovel = !!(u && u.checked); b.ate1969 = !!(a && a.checked); return r ? null : 'Escolha como transferir este bem para continuar.'; },
         aoMudar() { const r = root.querySelector('input[name=opcao]:checked'); b.opcao = r ? r.value : b.opcao; const u = $('#o-unico'); const a = $('#o-1969'); b.unicoImovel = !!(u && u.checked); b.ate1969 = !!(a && a.checked); renderSemPular(); } };
     },
     'res-ganho'() {
@@ -188,19 +207,19 @@
     },
     'quer-dfe'() {
       return { titulo: 'Quer estimar o imposto sobre os rendimentos da declaração final?', lead: 'Na declaração final, os rendimentos de 1º de janeiro até a partilha (aposentadoria, aluguéis, salários etc.) também são tributados, pela soma das tabelas mensais. Se o espólio teve poucos rendimentos, pode pular.',
-        corpo: radio('dfe', 'sim', 'Sim, estimar', 'Pergunto os rendimentos e as deduções principais.', S.estimarDFE === true) + radio('dfe', 'nao', 'Não, pular', 'O programa da Receita calcula quando você lançar os rendimentos.', S.estimarDFE !== true),
-        validar() { const r = root.querySelector('input[name=dfe]:checked'); S.estimarDFE = !!(r && r.value === 'sim'); return null; } };
+        corpo: radio('dfe', 'sim', 'Sim, estimar', 'Pergunto os rendimentos e as deduções principais.', S.estimarDFE === true) + radio('dfe', 'nao', 'Não, pular', 'O programa da Receita calcula quando você lançar os rendimentos.', S.estimarDFE === false),
+        validar() { const r = root.querySelector('input[name=dfe]:checked'); if (!r) return 'Escolha uma das opções para continuar.'; S.estimarDFE = r.value === 'sim'; return null; } };
     },
     rend() {
       const p = E.parseISO(S.decisao);
       return { titulo: 'Quanto o espólio recebeu de rendimentos tributáveis no período?', lead: `De 1º/01/${p.y} até ${E.fmtBR(S.decisao)} (${p.m} ${p.m === 1 ? 'mês' : 'meses'}). Some salários, aposentadoria, pensão, aluguéis e outros rendimentos tributáveis brutos.`,
         corpo: campo('r-rend', 'Rendimentos tributáveis no período (R$)', S.rend.rendimentos, 'inputmode="decimal" placeholder="0,00"') + campo('r-irrf', 'Imposto já retido na fonte nesses rendimentos (R$)', S.rend.irrf, 'inputmode="decimal" placeholder="0,00"') + '<p class="esp-note">Os meses contados vão de janeiro até o mês da decisão, inclusive. A Receita explica que o imposto usa a soma das tabelas mensais desses meses (P&R 108).</p>',
-        validar() { S.rend.rendimentos = $('#r-rend').value; S.rend.irrf = $('#r-irrf').value; return parseMoney(S.rend.rendimentos) < 0 ? 'Valor inválido.' : null; } };
+        validar() { S.rend.rendimentos = $('#r-rend').value; S.rend.irrf = $('#r-irrf').value; const a = lerMoeda(S.rend.rendimentos, 'Rendimentos tributáveis', true); if (a.erro) return a.erro.replace('digite 0 se não houver', 'digite 0 se o espólio não teve rendimentos'); const b = lerMoeda(S.rend.irrf, 'Imposto retido na fonte', false); return b.erro || null; } };
     },
     deduc() {
       return { titulo: 'Quais deduções legais o espólio teve no período?', lead: 'Deixe em branco o que não houve. Despesas de funeral e honorários do inventário não são dedutíveis (P&R 100).',
         corpo: campo('d-inss', 'Contribuição à previdência oficial (R$)', S.deduc.inss, 'inputmode="decimal" placeholder="0,00"') + campo('d-dep', 'Número de dependentes', S.deduc.dependentes, 'inputmode="numeric" placeholder="0"') + campo('d-pen', 'Pensão alimentícia paga (R$)', S.deduc.pensao, 'inputmode="decimal" placeholder="0,00"') + campo('d-sau', 'Despesas médicas e de saúde (R$)', S.deduc.saude, 'inputmode="decimal" placeholder="0,00"'),
-        validar() { S.deduc.inss = $('#d-inss').value; S.deduc.dependentes = $('#d-dep').value; S.deduc.pensao = $('#d-pen').value; S.deduc.saude = $('#d-sau').value; return null; } };
+        validar() { S.deduc.inss = $('#d-inss').value; S.deduc.dependentes = $('#d-dep').value.trim(); S.deduc.pensao = $('#d-pen').value; S.deduc.saude = $('#d-sau').value; for (const [v, r] of [[S.deduc.inss, 'Previdência oficial'], [S.deduc.pensao, 'Pensão alimentícia'], [S.deduc.saude, 'Despesas médicas']]) { const x = lerMoeda(v, r, false); if (x.erro) return x.erro; } if (S.deduc.dependentes && !/^\d{1,2}$/.test(S.deduc.dependentes)) return 'Número de dependentes: use só um número inteiro, como 0, 1 ou 2.'; return null; } };
     },
     'res-dfe'() {
       const m = modelo(); const d = m.dfe;
@@ -211,15 +230,14 @@
       const ufs = UFS.map((u) => `<option value="${u}"${S.uf === u ? ' selected' : ''}>${u}</option>`).join('');
       let det = '';
       if (S.uf === 'MG') {
-        const v = E.calcItcmdMG(parseMoney(S.itcmdBase));
-        det = `<div class="esp-form">${campo('i-base', 'Valor total dos bens para o ITCMD (R$)', S.itcmdBase, 'inputmode="decimal" placeholder="0,00"')}</div><p class="esp-big">ITCMD estimado em MG: <b>${brl(v)}</b></p><ul class="esp-warn"><li>Alíquota de 5% (Lei 14.941/2003, art. 10). A base é o valor venal na data da abertura da sucessão (art. 4º).</li><li>Prazo de pagamento: 180 dias da abertura da sucessão (art. 13, I). A lei permite desconto de até 20% para pagamento em 90 dias, a critério do Poder Executivo: confirme se está em vigor.</li><li>Há isenções (por exemplo, único imóvel residencial de baixo valor) em Ufemg: veja o art. 3º na legislação do estado.</li><li>Fonte: legislação no site da Secretaria de Fazenda de Minas Gerais (texto atualizado até a Lei 25.618, de 11/12/2025).</li></ul>`;
+        det = `<div class="esp-form">${campo('i-base', 'Valor total dos bens para o ITCMD (R$)', S.itcmdBase, 'inputmode="decimal" placeholder="0,00"')}</div><p class="esp-big">ITCMD estimado em MG: <b id="i-res">${itcmdTexto()}</b></p><ul class="esp-warn"><li>Alíquota de 5% (Lei 14.941/2003, art. 10). A base é o valor venal na data da abertura da sucessão (art. 4º).</li><li>Prazo de pagamento: 180 dias da abertura da sucessão (art. 13, I). A lei permite desconto de até 20% para pagamento em 90 dias, a critério do Poder Executivo: confirme se está em vigor.</li><li>Há isenções (por exemplo, único imóvel residencial de baixo valor) em Ufemg: veja o art. 3º na legislação do estado.</li><li>Fonte: legislação no site da Secretaria de Fazenda de Minas Gerais (texto atualizado até a Lei 25.618, de 11/12/2025).</li></ul>`;
       } else if (S.uf) {
         det = `<p class="esp-note">Não calculamos o ITCMD de ${esc(S.uf)} porque não conseguimos confirmar a regra desse estado em fonte oficial. Consulte a Secretaria da Fazenda de ${esc(S.uf)}: alíquota, base de cálculo, isenções e prazo são definidos por lei estadual.</p>`;
       }
       return { titulo: 'E o ITCMD, o imposto estadual da herança?', lead: 'O ITCMD não é do Imposto de Renda: é cobrado pelo estado. Escolha o estado para ver a orientação.',
         corpo: `<label class="esp-field"><span>Estado do inventário</span><select id="i-uf"><option value="">Escolha…</option>${ufs}</select></label>${det}<p class="esp-note">O teto de 8% vem de resolução do Senado (fonte consultada: artigos de terceiros). A reforma tributária obriga progressividade e muda regras do ITCMD; cada estado precisa editar a sua lei, então valores de 2027 podem mudar.</p>`,
         aoMudar() { S.uf = $('#i-uf').value; S.itcmdBase = $('#i-base') ? $('#i-base').value : S.itcmdBase; renderSemPular(); },
-        validar() { S.uf = $('#i-uf').value; if ($('#i-base')) S.itcmdBase = $('#i-base').value; return null; }, proximo: 'Ver o relatório' };
+        validar() { S.uf = $('#i-uf').value; if ($('#i-base')) { S.itcmdBase = $('#i-base').value; if (S.itcmdBase.trim()) { const r = lerMoeda(S.itcmdBase, 'Valor dos bens', false); if (r.erro) return r.erro; } } return null; }, proximo: 'Ver o relatório' };
     },
     relatorio() {
       return { titulo: 'Pronto! Seu relatório está aqui.', lead: 'Imprima, salve em PDF ou baixe em Word para levar ao contador.', raw: true,
@@ -234,7 +252,7 @@
     const p = m.prazo;
     const o = E.parseISO(S.obito);
     let h = `<header class="esp-rhead"><h1>IR do espólio: relatório e guia de preenchimento</h1><p>Gerado em ${E.fmtBR(hojeISO())} em procurandodanfe.com.br. Estimativa informativa: não substitui contador ou advogado.</p></header>`;
-    h += `<section><h2>1. Dados informados</h2><ul><li>Data do óbito: ${esc(E.fmtBR(S.obito))}</li><li>Inventário: ${S.forma === 'judicial' ? 'judicial' : 'extrajudicial (escritura)'}</li><li>${S.forma === 'judicial' ? 'Decisão da partilha' : 'Escritura'}: ${esc(E.fmtBR(S.decisao))}${S.forma === 'judicial' ? ` · trânsito em julgado: ${esc(E.fmtBR(S.transito))}` : ''}</li></ul></section>`;
+    h += `<section><h2>1. Dados informados</h2><ul><li>Data do óbito: ${esc(E.fmtBR(S.obito))}</li><li>Inventário: ${S.forma === 'judicial' ? 'judicial' : 'extrajudicial (escritura)'}</li>${S.herdeiros ? `<li>Herdeiros que recebem bens: ${esc(S.herdeiros)} (partes iguais, só para o aviso sobre os limites de isenção)</li>` : ''}<li>${S.forma === 'judicial' ? 'Decisão da partilha' : 'Escritura'}: ${esc(E.fmtBR(S.decisao))}${S.forma === 'judicial' ? ` · trânsito em julgado: ${esc(E.fmtBR(S.transito))}` : ''}</li></ul></section>`;
     if (m.decl && p && !p.erro) {
       h += `<section><h2>2. Declarações e prazos</h2><p><b>Prazo da Declaração Final de Espólio e do imposto: ${E.fmtBR(p.data)}</b></p>${avisosHTML(p.avisos.concat(m.decl.avisos))}<ul>${m.decl.itens.map((i) => `<li><b>${esc(i.titulo)}</b>. ${esc(i.texto)} (Fonte: ${esc(i.fonte)})</li>`).join('')}</ul></section>`;
       h += `<section><h2>3. Passo a passo da Declaração Final de Espólio</h2>${tabelaGuia(guiaDFE(m), cp)}</section>`;
@@ -247,9 +265,9 @@
       const d = m.dfe;
       h += `<section><h2>5. Imposto sobre os rendimentos da declaração final (estimativa)</h2><p>Rendimentos ${brl(d.rendimentos)}; deduções ${brl(d.deducoesLegais)}; base ${brl(d.base)}; imposto pela tabela de ${d.meses} meses ${brl(d.impostoTabela)}; redução ${brl(d.reducao)}; devido ${brl(d.impostoDevido)}; saldo estimado ${brl(d.saldo)}.</p>${avisosHTML(d.avisos)}${tabelaGuia(guiaImpostoDFE(m), cp)}</section>`;
     }
-    h += `<section><h2>6. ITCMD (estadual)</h2>${S.uf === 'MG' ? `<p>Estimativa para MG: ${brl(E.calcItcmdMG(parseMoney(S.itcmdBase)))} (5% sobre ${brl(parseMoney(S.itcmdBase))}). Prazo: 180 dias da abertura da sucessão. Fonte: Lei 14.941/2003 (MG).</p>` : `<p>${S.uf ? 'Estado: ' + esc(S.uf) + '. ' : ''}Não calculado: consulte a Secretaria da Fazenda do estado para alíquota, base e prazo.</p>`}</section>`;
-    h += `<section><h2>7. O que ainda é incerto e o que validar com um contador</h2><ul><li>Se há mais de um herdeiro, os limites de isenção (R$ 440.000 e R$ 35.000) valem para a parte de cada um.</li><li>Reduções do ganho de capital de imóveis antigos (Lei 7.713/1988 e Lei 11.196/2005) não foram aplicadas.</li><li>Código de receita do DARF do ganho de capital: não confirmado em fonte oficial.</li><li>Prazo da final: confirmar prorrogações no site da Receita (já houve em 2025 e 2026).</li><li>Imposto sobre rendimentos da final: a redução da Lei 15.270/2025 foi aplicada de forma proporcional aos meses; o valor oficial é o do programa.</li><li>ITCMD: só Minas Gerais foi confirmada; a reforma tributária pode mudar regras estaduais em 2027.</li><li>Nomes de campos e fichas do programa podem mudar a cada exercício.</li></ul></section>`;
-    h += `<section><h2>8. Fontes</h2><ul><li>Receita Federal, Perguntas e Respostas IRPF 2026 (versão 1.00, 23/04/2026), perguntas 090 a 112, 575, 609 a 612, 656, 666 e 667.</li><li>Lei 9.532/1997, art. 23 (transmissão por herança) e Lei 8.981/1995, art. 21 (alíquotas do ganho de capital).</li><li>IN SRF 81/2001 (espólio) e Lei 15.270/2025 (tabela e redução do IRPF).</li><li>Lei 14.941/2003 de Minas Gerais (ITCMD).</li></ul></section>`;
+    h += `<section><h2>6. ITCMD (estadual)</h2>${S.uf === 'MG' && lerMoeda(S.itcmdBase, '', true).v > 0 ? `<p>Estimativa para MG: ${brl(E.calcItcmdMG(parseMoney(S.itcmdBase)))} (5% sobre ${brl(parseMoney(S.itcmdBase))}). Prazo: 180 dias da abertura da sucessão. Fonte: Lei 14.941/2003 (MG).</p>` : `<p>${S.uf ? 'Estado: ' + esc(S.uf) + '. ' : ''}Não calculado: consulte a Secretaria da Fazenda do estado para alíquota, base e prazo.</p>`}</section>`;
+    h += `<section><h2>7. O que ainda é incerto e o que validar com um contador</h2><ul><li>Conferir: com mais de um herdeiro, a Receita não diz se os limites de isenção (R$ 440.000 e R$ 35.000) valem para o valor total ou para a parte de cada um. O cálculo usa o valor total.</li><li>Reduções do ganho de capital de imóveis antigos (Lei 7.713/1988 e Lei 11.196/2005) não foram aplicadas.</li><li>Código de receita do DARF do ganho de capital: não confirmado em fonte oficial.</li><li>Prazo da final: confirmar prorrogações no site da Receita (já houve em 2025 e 2026).</li><li>Imposto sobre rendimentos da final: a redução da Lei 15.270/2025 foi aplicada de forma proporcional aos meses; o valor oficial é o do programa.</li><li>ITCMD: só Minas Gerais foi confirmada; a reforma tributária pode mudar regras estaduais em 2027.</li><li>Nomes de campos e fichas do programa podem mudar a cada exercício.</li></ul></section>`;
+    h += `<section><h2>8. Fontes</h2><ul><li>Receita Federal, Perguntas e Respostas IRPF 2026 (versão 1.00, 23/04/2026), perguntas 090 a 112, 575, 609 a 612, 656, 666, 667, 679 e 686.</li><li>Lei 9.532/1997, art. 23 (transmissão por herança) e Lei 8.981/1995, art. 21 (alíquotas do ganho de capital).</li><li>IN SRF 81/2001 (espólio) e Lei 15.270/2025 (tabela e redução do IRPF).</li><li>Lei 14.941/2003 de Minas Gerais (ITCMD).</li></ul></section>`;
     return h;
   }
 
@@ -261,10 +279,13 @@
   }
   function salvarDraft(erroSeVazio) {
     lerDraft();
-    if (!draftPreenchido()) return erroSeVazio || null;
-    const d = parseMoney(S.draft.valorDeclarado), mc = parseMoney(S.draft.valorMercado);
-    if (d <= 0 && mc <= 0) return 'Informe pelo menos um dos valores do bem.';
-    S.bens.push({ descricao: S.draft.descricao.trim(), categoria: S.draft.categoria, valorDeclarado: d, valorMercado: mc || d, opcao: 'declarado', unicoImovel: false, ate1969: false });
+    if (!draftPreenchido() && !S.draft.categoria) return erroSeVazio || null;
+    if (!S.draft.categoria) return 'Escolha o tipo do bem.';
+    const rd = lerMoeda(S.draft.valorDeclarado, 'Valor na última declaração', true); if (rd.erro) return rd.erro;
+    const rm = lerMoeda(S.draft.valorMercado, 'Valor de mercado', true); if (rm.erro) return rm.erro;
+    const d = rd.v, mc = rm.v;
+    if (d <= 0 && mc <= 0) return 'Informe pelo menos um dos valores do bem maior que zero.';
+    S.bens.push({ descricao: S.draft.descricao.trim(), categoria: S.draft.categoria, valorDeclarado: d, valorMercado: mc, opcao: '', unicoImovel: false, ate1969: false });
     S.draft = novoDraft();
     return null;
   }
@@ -285,15 +306,37 @@
   let pctAnterior = 0;
   const trocar = (delta) => { S.step += delta; render(true, delta); };
 
+  // Seis etapas fixas: o rótulo e a barra não mudam de tamanho quando o número de bens ou as escolhas mudam.
+  const ETAPAS = [
+    ['Dados do inventário', ['inicio', 'obito', 'anterior', 'forma', 'datas']],
+    ['Declarações e prazos', ['res-decl']],
+    ['Bens e ganho de capital', ['herdeiros', 'bens', 'opcao', 'res-ganho']],
+    ['Rendimentos da declaração final', ['quer-dfe', 'rend', 'deduc', 'res-dfe']],
+    ['ITCMD', ['itcmd']],
+    ['Relatório', ['relatorio']],
+  ];
+  function progresso() {
+    const ids = listaSteps();
+    const id = ids[Math.min(S.step, ids.length - 1)];
+    const nome = id.split(':')[0];
+    const e = ETAPAS.findIndex((x) => x[1].includes(nome));
+    const daEtapa = ids.filter((x) => ETAPAS[e][1].includes(x.split(':')[0]));
+    const i = daEtapa.indexOf(id);
+    const pct = nome === 'relatorio' ? 100 : Math.round(((e + i / daEtapa.length) / ETAPAS.length) * 100);
+    return { pct, rotulo: `Etapa ${e + 1} de ${ETAPAS.length}: ${ETAPAS[e][0]}` };
+  }
+
   function render(foco, dir) {
     const { nome, def, total } = stepAtual();
-    const pct = Math.round(((S.step + 1) / total) * 100);
+    const prog = progresso();
+    // nunca anda para trás ao avançar; só diminui quando a pessoa clica em Voltar
+    const pct = dir < 0 ? prog.pct : Math.max(prog.pct, pctAnterior);
     const animar = foco !== false && !reduz();
     const larguraInicial = animar ? pctAnterior : pct;
     pctAnterior = pct;
     const ultimo = !!def.ultimo;
     const primeiro = S.step === 0;
-    root.innerHTML = `<div class="esp-top"><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="esp-progwrap"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Passo ${S.step + 1} de ${total}"><i style="width:${larguraInicial}%"></i></div></div></div>
+    root.innerHTML = `<div class="esp-top"><div class="esp-topbar"><span>${esc(prog.rotulo)}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="esp-progwrap"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(prog.rotulo)}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="esp-stage"><div class="esp-inner"><h2 id="esp-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="esp-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="esp-erro" class="esp-erro" role="alert"></p></div></main>
 <footer class="esp-foot"><div class="esp-footin">${primeiro ? '<span></span>' : '<button type="button" class="esp-btn esp-sec" data-act="voltar">Voltar</button>'}<span class="esp-extra">${def.extra || ''}</span>${ultimo ? '<span></span>' : `<button type="button" class="esp-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.esp-stage');
@@ -348,8 +391,8 @@
   }
   function fechar() { root.hidden = true; document.documentElement.classList.remove('esp-lock'); const b = document.getElementById('esp-start'); if (b) b.focus(); }
   function reiniciar() {
-    Object.assign(S, { step: 0, obito: '', anterior: 'entregue', forma: 'judicial', decisao: '', transito: '', bens: [], estimarDFE: null, rend: { rendimentos: '', irrf: '' }, deduc: { inss: '', dependentes: '', pensao: '', saude: '' }, uf: '', itcmdBase: '' });
-    S.draft = novoDraft(); render();
+    Object.assign(S, { step: 0, obito: '', anterior: '', forma: '', decisao: '', transito: '', herdeiros: '', bens: [], estimarDFE: null, rend: { rendimentos: '', irrf: '' }, deduc: { inss: '', dependentes: '', pensao: '', saude: '' }, uf: '', itcmdBase: '' });
+    S.draft = novoDraft(); pctAnterior = 0; render();
   }
 
   root.addEventListener('click', (ev) => {
@@ -371,7 +414,7 @@
     if (def.aoMudar && (ev.target.matches('input[name=opcao], #o-unico, #o-1969, #i-uf') )) def.aoMudar();
   });
   root.addEventListener('input', (ev) => {
-    if (root.dataset.nome === 'itcmd' && ev.target.id === 'i-base') { S.itcmdBase = ev.target.value; }
+    if (root.dataset.nome === 'itcmd' && ev.target.id === 'i-base') { S.itcmdBase = ev.target.value; const o = $('#i-res'); if (o) o.textContent = itcmdTexto(); }
   });
   root.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && ev.target.tagName === 'INPUT' && ev.target.type !== 'radio' && ev.target.type !== 'checkbox') {

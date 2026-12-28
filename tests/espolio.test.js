@@ -61,6 +61,26 @@ eq(g.total, 0, 'imóvel até 1969 isento');
 g = E.calcGanhoBens([{ categoria: 'outro', valorDeclarado: 50000, valorMercado: 40000, opcao: 'mercado' }]);
 eq([g.total, g.itens[0].valorTransferencia], [0, 50000], 'mercado abaixo do declarado');
 
+// Vários herdeiros: limite sobre o total; a leitura por herdeiro só gera o aviso "Conferir"
+const casa = (v) => [{ categoria: 'imovel_urbano', valorDeclarado: 100000, valorMercado: v, opcao: 'mercado', unicoImovel: true }];
+const conferir = (r) => r.avisos.some((a) => a.startsWith('Conferir'));
+g = E.calcGanhoBens(casa(800000), { herdeiros: 1 });
+eq([g.total, conferir(g)], [105000, false], '800 mil, 1 herdeiro: tributado, sem aviso');
+g = E.calcGanhoBens(casa(800000), { herdeiros: 2 });
+eq([g.total, g.totalPorHerdeiro, conferir(g)], [105000, 0, true], '800 mil, 2 herdeiros: tributado, com aviso');
+g = E.calcGanhoBens(casa(900000), { herdeiros: 2 });
+eq([g.total, conferir(g)], [120000, false], '900 mil, 2 herdeiros: as duas leituras tributam');
+g = E.calcGanhoBens(casa(400000), { herdeiros: 2 });
+eq([g.total, conferir(g)], [0, false], '400 mil: isento nas duas leituras');
+// Mais de um imóvel: não existe único imóvel
+g = E.calcGanhoBens([...casa(400000), { categoria: 'imovel_rural', valorDeclarado: 50000, valorMercado: 50000, opcao: 'declarado' }]);
+eq(g.total, 45000, 'único imóvel ignorado com dois imóveis');
+// Pequeno valor soma também os bens da mesma natureza transferidos pelo valor declarado
+g = E.calcGanhoBens([
+  { categoria: 'veiculo', valorDeclarado: 30000, valorMercado: 40000, opcao: 'declarado' },
+  { categoria: 'veiculo', valorDeclarado: 10000, valorMercado: 20000, opcao: 'mercado' }]);
+eq(g.total, 1500, 'veículos somando 50 mil: tributado');
+
 // Venda futura pelo herdeiro (progressivo, Lei 8.981 art. 21)
 eq(E.impostoVendaProgressivo(5e6), 750000, '15% até 5 milhões');
 eq(E.impostoVendaProgressivo(6e6), 750000 + 175000, '17,5% sobre o que passa de 5 milhões');
@@ -86,6 +106,10 @@ near(f.reducao, 46.6, 0.01, 'redução entre 5.000 e 7.350');
 // Deduções reduzem a base
 f = E.calcImpostoDFE({ meses: 1, rendimentos: 10000, inss: 900, dependentes: 2, saude: 500 });
 near(f.deducoesLegais, 900 + 2 * 189.59 + 500, 0.001, 'deduções legais');
+
+// Cenário conferido por fora pelo Diego: R$ 60 mil em 6 meses, 1 dependente, R$ 5.000 de despesas médicas
+f = E.calcImpostoDFE({ meses: 6, rendimentos: 60000, dependentes: 1, saude: 5000 });
+eq([f.base, f.impostoTabela, f.reducao, f.impostoDevido], [53862.46, 9359.8, 0, 9359.8], 'cenário 60 mil em 6 meses');
 
 // ITCMD MG
 eq(E.calcItcmdMG(300000), 15000, 'ITCMD MG 5%');
