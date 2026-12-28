@@ -424,23 +424,40 @@
 
   function setPhoto(file) {
     if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { status('Use uma foto JPG, PNG ou WEBP.', 'error'); return; }
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
+    const okType = /^image\/(jpeg|png|webp)$/.test(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name || ''));
+    if (!okType) {
+      const heic = /heic|heif/i.test(file.type + (file.name || ''));
+      status(heic ? 'Fotos HEIC do iPhone não são aceitas. Escolha uma foto JPG, PNG ou WEBP.' : 'Use uma foto JPG, PNG ou WEBP.', 'error');
+      return;
+    }
+    const finish = (canvas) => {
+      S.p.photo = canvas.toDataURL('image/jpeg', 0.85);
+      let msg = 'Foto adicionada. Ela é recortada em quadrado e fica só no seu navegador.';
+      if (!PHOTO_TPLS.includes(S.tpl)) { S.tpl = 'foto'; msg = 'Foto adicionada. Mudamos para o modelo "Com foto", porque o modelo anterior não mostra foto. Você pode trocar entre Moderno, Com foto e Primeiro emprego.'; }
+      buildPersonal();
+      changed();
+      status(msg, 'success');
+    };
+    const draw = (src, w, h) => {
+      const side = Math.min(w, h);
       const out = Math.min(360, side);
       const c = document.createElement('canvas');
       c.width = c.height = out;
-      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, out, out);
-      S.p.photo = c.toDataURL('image/jpeg', 0.85);
-      URL.revokeObjectURL(url);
-      buildPersonal();
-      changed();
-      status('Foto adicionada. Ela é recortada em quadrado e fica só no seu navegador.', 'success');
+      c.getContext('2d').drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+      finish(c);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); status('Não foi possível ler essa imagem.', 'error'); };
-    img.src = url;
+    const fail = () => status('Não foi possível ler essa imagem.', 'error');
+    const viaImage = () => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); draw(img, img.naturalWidth || img.width, img.naturalHeight || img.height); };
+      img.onerror = () => { URL.revokeObjectURL(url); fail(); };
+      img.src = url;
+    };
+    if (window.createImageBitmap) {
+      // imageOrientation respeita a rotação EXIF (fotos de celular de lado)
+      createImageBitmap(file, { imageOrientation: 'from-image' }).then((bmp) => { draw(bmp, bmp.width, bmp.height); if (bmp.close) bmp.close(); }, viaImage);
+    } else viaImage();
   }
 
   function downloadJson() {
