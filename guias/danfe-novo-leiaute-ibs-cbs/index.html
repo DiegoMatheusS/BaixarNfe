@@ -19,7 +19,7 @@
     <meta property="og:image:alt" content="ProcurandoNFe: DANFE, DACTE e ferramentas fiscais online" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://procurandodanfe.com.br/"},{"@type":"ListItem","position":2,"name":"Guias","item":"https://procurandodanfe.com.br/guias/"},{"@type":"ListItem","position":3,"name":"Novo DANFE com IBS e CBS","item":"https://procurandodanfe.com.br/guias/danfe-novo-leiaute-ibs-cbs/"}]}</script>
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Novo DANFE da NF-e com IBS, CBS e IS: exemplo completo e o que mudou.","description":"DANFE completo no novo leiaute da NT 2026.010, com IBS, CBS e Imposto Seletivo, e o que mudou em cada bloco. Exemplo fictício com PDF e XML para baixar.","inLanguage":"pt-BR","mainEntityOfPage":"https://procurandodanfe.com.br/guias/danfe-novo-leiaute-ibs-cbs/","author":{"@type":"Organization","name":"ProcurandoNFe","url":"https://procurandodanfe.com.br/"},"publisher":{"@type":"Organization","name":"ProcurandoNFe","url":"https://procurandodanfe.com.br/"},"dateModified":"2026-12-18"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Novo DANFE da NF-e com IBS, CBS e IS: exemplo completo e o que mudou.","description":"DANFE completo no novo leiaute da NT 2026.010, com IBS, CBS e Imposto Seletivo, e o que mudou em cada bloco. Exemplo fictício com PDF e XML para baixar.","inLanguage":"pt-BR","mainEntityOfPage":"https://procurandodanfe.com.br/guias/danfe-novo-leiaute-ibs-cbs/","author":{"@type":"Organization","name":"ProcurandoNFe","url":"https://procurandodanfe.com.br/"},"publisher":{"@type":"Organization","name":"ProcurandoNFe","url":"https://procurandodanfe.com.br/"},"dateModified":"2026-12-28"}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Uma nota no leiaute antigo deixou de valer?","acceptedAnswer":{"@type":"Answer","text":"Não. O DANFE é só a representação impressa. A validade vem do XML autorizado pela Sefaz, e o mesmo XML pode ser impresso em qualquer um dos dois leiautes."}},{"@type":"Question","name":"Por que o NCM sumiu da tabela?","acceptedAnswer":{"@type":"Answer","text":"Ele não sumiu: foi para dentro da descrição do item, entre colchetes, ao lado do cClassTrib. Isso abriu espaço para as colunas de bases, alíquotas e valores do IBS, da CBS e do IS."}},{"@type":"Question","name":"O IBS e a CBS aumentaram o valor da minha nota?","acceptedAnswer":{"@type":"Answer","text":"Em 2026, não. É o ano de teste, com alíquotas de 0,9% de CBS e 0,1% de IBS destacadas na nota, sem soma ao valor total. O quadro novo mostra os valores para conferência."}},{"@type":"Question","name":"Posso gerar o DANFE novo a partir do XML?","acceptedAnswer":{"@type":"Answer","text":"Sim, o leiaute é definido a partir das tags do XML. Os grupos IBSCBS de cada item e IBSCBSTot do total alimentam as colunas e o quadro novos."}}]}</script>
     <link rel="icon" href="/favicon.svg" />
     <title>Novo DANFE da NF-e com IBS e CBS: exemplo e o que mudou | ProcurandoNFe</title>
@@ -40,7 +40,7 @@
           <span class="article-kicker">REFORMA TRIBUTÁRIA</span>
           <h1>Novo DANFE da NF-e com IBS, CBS e IS: exemplo completo e o que mudou.</h1>
           <p>Desde dezembro de 2026 as notas de muitos fornecedores chegam com um DANFE diferente: CST e CFOP na mesma coluna, NCM dentro da descrição e um quadro novo para IBS, CBS e Imposto Seletivo. Abaixo está um DANFE inteiro no leiaute novo, gerado a partir de um XML, e a explicação de cada bloco.</p>
-          <div class="article-meta">Atualizado em 18 de dezembro de 2026 · Leitura de 9 minutos</div>
+          <div class="article-meta">Atualizado em 28 de dezembro de 2026 · Leitura de 9 minutos</div>
         </header>
 
         <div class="article-layout">
@@ -98,6 +98,19 @@
               <figure class="danfe-fig"><img src="/guias/danfe-novo-leiaute-ibs-cbs/recorte-antigo-calculo.webp?v=20261218b" width="1187" height="93" alt="Recorte do DANFE antigo com o quadro único Cálculo do imposto." loading="lazy" /><figcaption>Leiaute antigo: um único quadro "Cálculo do imposto" com a mesma nota.</figcaption></figure>
               <p>No primeiro quadro, o <strong>valor total da nota</strong> ocupa uma caixa do mesmo tamanho do valor total dos produtos, logo acima, e o resto da linha fica vazio. O quadro <strong>Total do IBS / CBS / IS</strong> mostra o valor da CBS, do IBS estadual (IBS UF), do IBS municipal e do Imposto Seletivo. Quando a nota tem tributação monofásica (combustíveis, por exemplo), aparece uma segunda linha com IBS e CBS monofásicos e por retenção.</p>
               <p>No exemplo, a CBS é de R$ 35,94 e o IBS UF de R$ 4,00, mas o <strong>valor total da nota</strong> continua R$ 5.440,60 (produtos mais IPI). Isso acontece porque 2026 é o ano de teste da reforma: a CBS é destacada a 0,9% e o IBS a 0,1%, sem recolhimento para quem cumpre as obrigações acessórias, e esses valores não são somados ao total da nota.</p>
+              <p>Em 2027 o calendário muda, e a fase de teste continua em janeiro e fevereiro. Veja a seção a seguir.</p>
+            </section>
+
+            <section>
+              <h2>E em 2027? O que muda a partir de março</h2>
+              <p>Segundo o comunicado conjunto da Receita Federal e do Comitê Gestor do IBS e as notas técnicas NT 2025.002 v1.62 e NT 2026.011 v1.01, o período de transição segue assim:</p>
+              <ul>
+                <li><strong>Janeiro e fevereiro de 2027:</strong> continua sendo teste e validação, sem incidência nem recolhimento. CBS e IBS seguem destacados na nota, mas não entram no valor a pagar e não podem ser cobrados do comprador. O autorizador aceita as alíquotas de 2026 e as de 2027 até 28/02/2027.</li>
+                <li><strong>A partir de 1º de março de 2027:</strong> começa a cobrança de CBS, IBS e Imposto Seletivo, e passam a valer só as alíquotas de 2027.</li>
+                <li><strong>26 de abril de 2027:</strong> os campos <code>vItem</code> e <code>vNFTot</code> (preço com os tributos embutidos) passam a ser obrigatórios e validados. Até lá são facultativos.</li>
+                <li>PIS/Cofins e IPI continuam sendo calculados e informados até 28/02/2027.</li>
+              </ul>
+              <p>Esses prazos podem ser alterados por novas notas técnicas. Confira sempre a versão vigente no Portal Nacional da NF-e antes de ajustar o seu sistema.</p>
             </section>
 
             <section>
@@ -134,7 +147,7 @@
               <div class="faq-list">
                 <details><summary>Uma nota no leiaute antigo deixou de valer?</summary><p>Não. O DANFE é só a representação impressa. A validade vem do XML autorizado pela Sefaz, e o mesmo XML pode ser impresso em qualquer um dos dois leiautes.</p></details>
                 <details><summary>Por que o NCM sumiu da tabela?</summary><p>Ele não sumiu: foi para dentro da descrição do item, entre colchetes, ao lado do cClassTrib. Isso abriu espaço para as colunas de bases, alíquotas e valores do IBS, da CBS e do IS.</p></details>
-                <details><summary>O IBS e a CBS aumentaram o valor da minha nota?</summary><p>Em 2026, não. É o ano de teste, com alíquotas de 0,9% de CBS e 0,1% de IBS destacadas na nota, sem soma ao valor total. O quadro novo mostra os valores para conferência.</p></details>
+                <details><summary>O IBS e a CBS aumentaram o valor da minha nota?</summary><p>Em 2026, não. É o ano de teste, com alíquotas de 0,9% de CBS e 0,1% de IBS destacadas na nota, sem soma ao valor total. O quadro novo mostra os valores para conferência. Em janeiro e fevereiro de 2027 o teste continua; a cobrança começa em 1º de março de 2027.</p></details>
                 <details><summary>Posso gerar o DANFE novo a partir do XML?</summary><p>Sim, o leiaute é definido a partir das tags do XML. Os grupos <code>IBSCBS</code> de cada item e <code>IBSCBSTot</code> do total alimentam as colunas e o quadro novos.</p></details>
               </div>
             </section>
@@ -144,7 +157,7 @@
 
           <aside class="article-aside">
             <div class="aside-card"><h2>Usar a ferramenta</h2><p>Abra um XML de NF-e ou CT-e e gere a representação para impressão.</p><a class="aside-button" href="/">Abrir ferramenta</a></div>
-            <div class="aside-card"><h2>Leia também</h2><a href="/guias/como-ler-danfe-campos-principais/">Como ler um DANFE</a><a href="/guias/chave-de-acesso-44-digitos/">Entenda a chave de 44 posições</a><a href="/guias/xml-ou-danfe/">XML ou DANFE?</a></div>
+            <div class="aside-card"><h2>Leia também</h2><a href="/guias/como-ler-danfe-campos-principais/">Como ler um DANFE</a><a href="/guias/chave-de-acesso-44-digitos/">Entenda a chave de 44 posições</a><a href="/guias/xml-ou-danfe/">XML ou DANFE?</a><a href="/ferramentas/calculadora-impostos/">Calculadora de impostos</a></div>
           </aside>
         </div>
       </div>
