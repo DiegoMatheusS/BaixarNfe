@@ -6,11 +6,11 @@
   if (!window.IntersectionObserver || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   // Cada seletor lista os blocos que "entram" ao rolar; irmãos entram em sequência.
+  // Títulos e parágrafos soltos ficam de fora: o texto precisa estar legível o tempo todo.
   const TARGETS = [
-    '.how .section-heading', '.steps > article', '.trust-row > div',
-    '.home-value-content > *', '.online-tools-heading', '.online-tools-grid > a',
-    '.guides-home-heading', '.guide-card-grid > a', '.dashboard-promo-home > *',
-    '.national-statistics-home > *', '.national-stat-secondary > article',
+    '.steps > article', '.trust-row > div', '.online-tools-grid > a',
+    '.guide-card-grid > a', '.national-stat-secondary > article',
+    '.national-stat-primary', '.dashboard-promo-window',
     '.guides-grid > a', '.tools-grid > a', '.tool-info > article',
     '[data-reveal]',
   ].join(',');
