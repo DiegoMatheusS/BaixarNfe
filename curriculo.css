@@ -204,3 +204,8 @@
 /* Foco visível para teclado */
 .cvb-photo-row label:focus-within,.cvb-top label:focus-within{outline:3px solid #1f6fd0;outline-offset:2px}
 .cvb-swatch:focus-visible,.cvb-tpl:focus-visible,.cvb-mini:focus-visible,.cvb-fold:focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
+
+/* Ajuste para 1 página */
+.cvb-check{align-items:flex-start;display:flex;font-size:14px;gap:8px;line-height:1.4;margin:12px 0 0}
+.cvb-check input{margin-top:3px}
+.cvb-warn{background:#fff6e5;border-color:#f1d49a;color:#7a4b00}
