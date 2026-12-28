@@ -69,24 +69,27 @@ const d = C.poderDeCompra(100, 0.99); eq(d.valeNaFinal, 99, 'deflação'); near(
 
 console.log(`correcao-monetaria: ${n} verificações passaram.`);
 
-// Exemplos da página: cada botão "Testar na calculadora" precisa dar o valor que o texto promete.
+// Exemplos da página (passo a passo na calculadora financeira): cada sequência precisa dar o valor que o texto promete.
 const fs = require('fs');
 const { create } = require('../calc-financeira.js');
 const html = fs.readFileSync(__dirname + '/../ferramentas/correcao-monetaria/index.html', 'utf8');
-const demos = {
-  '10000 enter 1.04264385 mul': 10426.44,
-  '10000 enter 4.26 pct add': 10426,
-  '10000 enter 1.0016 mul 1.0131 mul 1.0056 mul': 10204.03,
-  '10000 enter 10426.44 delta': 4.26,
-  '10000 chs pv 10426.44 fv 12 n i': 0.35,
-  '10426.44 enter 1 pct 12 mul add': 11677.61,
-  '10426.44 chs pv 12 n 1 i fv': 11748.77,
-  '10426.44 enter 2 pct add': 10634.97,
-  '100 enter 1.33461426 mul': 133.46,
-  '100 enter 1.33461426 div': 74.93,
+const demos = { // sequência -> [valor esperado, como o valor aparece no texto da página]
+
+  '10000 enter 1.04264385 mul': [10426.44, '10.426,44'],
+  '10000 enter 4.26 pct add': [10426, '10.426,00'],
+  '10000 enter 1.0016 mul 1.0131 mul 1.0056 mul': [10204.03, '10.204,03'],
+  '10000 enter 10426.44 delta': [4.26, '<strong>4,26</strong>'],
+  '10000 chs pv 10426.44 fv 12 n i': [0.35, '<strong>0,35</strong>'],
+  '10426.44 enter 1 pct 12 mul add': [11677.61, '11.677,61'],
+  '10426.44 chs pv 12 n 1 i fv': [11748.77, '11.748,77'],
+  '10426.44 enter 2 pct add': [10634.97, '10.634,97'],
+  '100 enter 1.33461426 mul': [133.46, '133,46'],
+  '100 enter 1.33461426 div': [74.93, '74,93'],
 };
-for (const [seq, esperado] of Object.entries(demos)) {
-  n += 1; assert(html.includes(`data-fin-demo="${seq}"`), `demo ausente na página: ${seq}`);
+for (const [seq, [esperado, texto]] of Object.entries(demos)) {
+  n += 1; assert(html.includes(texto), `valor ${texto} ausente da página (${seq})`);
+  const teclas = seq.split(' ').filter((x) => !['enter', 'mul', 'div', 'add', 'pct', 'delta', 'chs', 'pv', 'fv', 'n', 'i'].includes(x));
+  n += 1; assert(teclas.every((x) => html.includes(x)), `número da sequência ausente da página: ${seq}`);
   const c = create(); c.press('f'); c.press('clx');
   for (const tok of seq.split(/\s+/)) { if (/^[0-9.]+$/.test(tok)) { for (const ch of tok) c.press(ch === '.' ? 'dot' : ch); } else c.press(tok); }
   near(Math.abs(c.x), Math.abs(esperado), 0.0051, `demo ${seq}`);

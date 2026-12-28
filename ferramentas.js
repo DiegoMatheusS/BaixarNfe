@@ -3109,7 +3109,7 @@
       const formula = `${money(valor)} × ${fatorTxt(f.fator)} = ${money(r.corrigido)}`;
       renderResult('cm-result', money(jurosMes > 0 || multa > 0 ? r.total : r.corrigido), jurosMes > 0 || multa > 0 ? 'Total atualizado' : 'Valor corrigido', rows,
         `${formula}. ${f.linhas.length === 0 && !f.manual ? 'As datas estão no mesmo mês, por isso não há índice a aplicar.' : ''}`.trim());
-      mostrarPoder('cm-poder', 100, f);
+      mostrarPoder('cm-poder', 100, f, 'inverso');
       if (f.linhas.length) {
         const wrap = el('div', 'fin-table-wrap');
         const table = el('table', 'fin-table');
@@ -3138,19 +3138,33 @@
     });
 
     // Poder de compra
-    const mostrarPoder = (id, valor, f) => {
+    const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    // modo 'inverso' (bloco abaixo do resultado): poder de compra da data final, valor ÷ fator.
+    // modo 'direto' (seção própria): poder de compra da data inicial sobre a final, valor × fator.
+    const mostrarPoder = (id, valor, f, modo) => {
       const p = CM.poderDeCompra(round2(valor), f.fator);
       const ganho = p.perdaPct < 0;
       const nome = f.manual ? 'o índice informado' : f.rotulo;
-      renderResult(id, money(p.valeNaFinal), `${money(valor)} de ${fmtData(f.ini)} valem em ${fmtData(f.fim)}`, [
-        [`${money(valor)} de ${fmtData(f.ini)} equivalem, em ${fmtData(f.fim)}, a`, money(p.valeNaFinal), true],
-        [`${money(valor)} de ${fmtData(f.fim)} compram o mesmo que`, `${money(p.equivaleNaInicial)} de ${fmtData(f.ini)}`, true],
-        [ganho ? 'Ganho de poder de compra do dinheiro' : 'Perda de poder de compra do dinheiro', pct(Math.abs(p.perdaPct))],
-        ['Variação acumulada do índice', pct((f.fator - 1) * 100)],
-        ['Fator de correção', fatorTxt(f.fator)],
-      ], `Pelo ${nome}: ${money(valor)} × ${fatorTxt(f.fator)} = ${money(p.valeNaFinal)}. E ${money(valor)} ÷ ${fatorTxt(f.fator)} = ${money(p.equivaleNaInicial)}.`);
+      const fimEhHoje = `${f.fim.y}-${String(f.fim.m).padStart(2, '0')}-${String(f.fim.d).padStart(2, '0')}` === hojeISO();
+      const ini = fmtData(f.ini);
+      const fim = fimEhHoje ? 'hoje' : fmtData(f.fim);
+      const v = money(valor);
+      const linhaDireta = [`${v} de ${ini} valem, em ${fim},`, money(p.valeNaFinal), modo === 'direto'];
+      const linhaInversa = [`${v} de ${fim} compram só o que ${money(p.equivaleNaInicial)} compravam em ${ini}`, money(p.equivaleNaInicial), modo !== 'direto'];
+      const perda = [ganho ? `Quanto o dinheiro ganhou de poder de compra desde ${ini}` : `Quanto o dinheiro perdeu de poder de compra desde ${ini}`, pct(Math.abs(p.perdaPct))];
+      const resto = [['Variação acumulada do índice', pct((f.fator - 1) * 100)], ['Fator de correção', fatorTxt(f.fator)]];
+      if (modo === 'direto') {
+        renderResult(id, money(p.valeNaFinal), `Poder de compra de ${ini} sobre ${fim}: ${v} de ${ini} valem`,
+          [linhaDireta, linhaInversa, perda, ...resto],
+          `Pelo ${nome}, ${v} de ${ini} valem ${money(p.valeNaFinal)} em ${fim} (${v} × ${fatorTxt(f.fator)}): é o que você precisa ter em ${fim} para comprar o que ${v} compravam em ${ini}.`);
+      } else {
+        renderResult(id, money(p.equivaleNaInicial), `Poder de compra na data final (${fim}): ${v} compram só o que valiam`,
+          [linhaInversa, perda, linhaDireta, ...resto],
+          `Pelo ${nome}, se em ${ini} você tinha ${v}, em ${fim} os mesmos ${v} compram só o equivalente a ${money(p.equivaleNaInicial)} de ${ini} (${v} ÷ ${fatorTxt(f.fator)}). No sentido contrário, o poder de compra de ${ini} sobre ${fim} é ${money(p.valeNaFinal)} (${v} × ${fatorTxt(f.fator)}).`);
+      }
     };
 
+    $('#pc-hoje').addEventListener('click', () => { $('#pc-fim').value = hojeISO(); });
     $('#pc-indice').addEventListener('change', () => { $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; });
     formPc.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -3167,7 +3181,7 @@
       } finally { botao.disabled = false; }
       if (f.erro) { setTaxStatus('pc-status', f.erro, 'error'); if (f.falhaApi) { $('#pc-indice').value = 'manual'; $('#pc-manual-wrap').hidden = false; } return; }
       setTaxStatus('pc-status', '');
-      mostrarPoder('pc-result', valor, f);
+      mostrarPoder('pc-result', valor, f, 'direto');
     });
     formPc.addEventListener('reset', () => setTimeout(() => { $('#pc-result').innerHTML = ''; setTaxStatus('pc-status', ''); $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; }, 0));
   }

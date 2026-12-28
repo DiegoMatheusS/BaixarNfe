@@ -430,3 +430,10 @@
 .cm-sub small{color:var(--tl-soft);font-weight:500}
 #cm-poder:not(:empty){margin-top:14px}
 .fin-csv[hidden]{display:none}
+.fin-seq{background:#f2f6f4;border:1px solid #e2e9e5;border-radius:8px;color:#0d5c46;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:700;line-height:1.5;padding:2px 8px;word-spacing:.15em}
+.cm-link{display:inline-block;text-decoration:none}
+@media (max-width:560px){.fin-seq{font-size:13px}}
+.cm-outras{margin-top:36px}
+.cm-outras>h2{font-size:clamp(22px,3vw,28px);margin:0 0 6px}
+.cm-outras>p{color:var(--tl-soft);margin:0 0 16px}
+.cm-outras>p:last-child{font-weight:700;margin:16px 0 0}
