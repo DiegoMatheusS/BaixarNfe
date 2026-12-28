@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
 <link rel="stylesheet" href="/conteudo.css?v=242" />
 <link rel="stylesheet" href="/ferramentas.css?v=324" />
-<link rel="stylesheet" href="/curriculo.css?v=327" />
+<link rel="stylesheet" href="/curriculo.css?v=328" />
 </head>
 <body data-tool="curriculo">
 <main class="content-page tools-page"><header class="site-header">
@@ -36,6 +36,7 @@
 <section class="tool-workspace cvb-workspace" aria-label="Editor de currículo">
 <div class="cvb-top">
 <button class="tool-primary" id="cv-pdf" type="button">Baixar PDF</button>
+<button class="tool-secondary" id="cv-docx" type="button">Baixar Word (.docx)</button>
 <label class="tool-secondary" for="cv-import">Importar JSON<input id="cv-import" type="file" accept="application/json,.json" /></label>
 <button class="tool-secondary" id="cv-export" type="button">Exportar JSON</button>
 <button class="tool-secondary" id="cv-sample" type="button">Carregar exemplo</button>
@@ -68,7 +69,7 @@
 <h3>3. Seções <small>(use ↑ ↓ para mudar a ordem; desmarque "Mostrar" para esconder)</small></h3>
 <div id="cv-sections"></div>
 <div class="cvb-addsec"><label class="tool-field"><span>Adicionar seção</span><select id="cv-add-type"></select></label><button class="tool-secondary" id="cv-add" type="button">+ Adicionar</button></div>
-<div class="tool-actions"><button class="tool-primary" id="cv-pdf2" type="button">Baixar PDF</button></div>
+<div class="tool-actions"><button class="tool-primary" id="cv-pdf2" type="button">Baixar PDF</button> <button class="tool-secondary" id="cv-docx2" type="button">Baixar Word (.docx)</button></div>
 </div>
 <div class="cvb-preview-col"><div class="cvb-sticky"><div class="cvb-pages-line"><span>Prévia ao vivo, formato A4</span><span id="cv-pages"></span></div><div class="cvb-stage" id="cv-stage"><div class="cvb-sheet" id="cv-preview"></div></div><p class="cvb-hint">As linhas vermelhas indicam onde a página costuma terminar; a quebra final pode variar um pouco. Para baixar, clique em "Baixar PDF" e, na janela de impressão, escolha "Salvar como PDF". Se aparecerem, desmarque "Cabeçalhos e rodapés" e marque "Elementos gráficos de segundo plano".</p></div></div>
 </div>
@@ -120,6 +121,6 @@
   <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
 </footer></main>
 <div id="cv-print-root" aria-hidden="true"></div>
-<script src="/curriculo.js?v=327" defer></script>
+<script src="/curriculo.js?v=328" defer></script>
 <script src="/content-nav.js?v=245" defer></script>
 </body></html>
