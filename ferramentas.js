@@ -3138,19 +3138,24 @@
     });
 
     // Poder de compra
+    const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const mostrarPoder = (id, valor, f) => {
       const p = CM.poderDeCompra(round2(valor), f.fator);
       const ganho = p.perdaPct < 0;
       const nome = f.manual ? 'o índice informado' : f.rotulo;
-      renderResult(id, money(p.valeNaFinal), `${money(valor)} de ${fmtData(f.ini)} valem em ${fmtData(f.fim)}`, [
-        [`${money(valor)} de ${fmtData(f.ini)} equivalem, em ${fmtData(f.fim)}, a`, money(p.valeNaFinal), true],
-        [`${money(valor)} de ${fmtData(f.fim)} compram o mesmo que`, `${money(p.equivaleNaInicial)} de ${fmtData(f.ini)}`, true],
-        [ganho ? 'Ganho de poder de compra do dinheiro' : 'Perda de poder de compra do dinheiro', pct(Math.abs(p.perdaPct))],
+      const fimEhHoje = `${f.fim.y}-${String(f.fim.m).padStart(2, '0')}-${String(f.fim.d).padStart(2, '0')}` === hojeISO();
+      const quando = fimEhHoje ? 'hoje' : `em ${fmtData(f.fim)}`;
+      const ini = fmtData(f.ini);
+      renderResult(id, money(p.valeNaFinal), `${money(valor)} de ${ini} valem ${quando}`, [
+        [`${money(valor)} de ${ini} valem ${quando}`, money(p.valeNaFinal), true],
+        [`${money(valor)} ${fimEhHoje ? 'de hoje' : `de ${fmtData(f.fim)}`} compram o que valiam, em ${ini},`, money(p.equivaleNaInicial), true],
+        [ganho ? `Quanto o dinheiro ganhou de poder de compra desde ${ini}` : `Quanto o dinheiro perdeu de poder de compra desde ${ini}`, pct(Math.abs(p.perdaPct))],
         ['Variação acumulada do índice', pct((f.fator - 1) * 100)],
         ['Fator de correção', fatorTxt(f.fator)],
-      ], `Pelo ${nome}: ${money(valor)} × ${fatorTxt(f.fator)} = ${money(p.valeNaFinal)}. E ${money(valor)} ÷ ${fatorTxt(f.fator)} = ${money(p.equivaleNaInicial)}.`);
+      ], `Pelo ${nome}, ${money(valor)} de ${ini} valem ${quando} ${money(p.valeNaFinal)}: é esse o valor que você precisa ${fimEhHoje ? 'hoje' : `em ${fmtData(f.fim)}`} para comprar o que ${money(valor)} compravam em ${ini}. Conta: ${money(valor)} × ${fatorTxt(f.fator)}. No sentido contrário, ${money(valor)} ${quando === 'hoje' ? 'de hoje' : `de ${fmtData(f.fim)}`} compram só o equivalente a ${money(p.equivaleNaInicial)} de ${ini} (${money(valor)} ÷ ${fatorTxt(f.fator)}).`);
     };
 
+    $('#pc-hoje').addEventListener('click', () => { $('#pc-fim').value = hojeISO(); });
     $('#pc-indice').addEventListener('change', () => { $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; });
     formPc.addEventListener('submit', async (event) => {
       event.preventDefault();
