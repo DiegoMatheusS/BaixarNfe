@@ -11,9 +11,10 @@ html.pen-lock,html.pen-lock body{overflow:hidden}
 #pen-wizard{background:#f4f7f5;color:var(--tl-ink);display:flex;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;inset:0;position:fixed;z-index:2000}
 #pen-wizard[hidden]{display:none}
 .pen-top{background:#fff;border-bottom:1px solid var(--tl-line);flex:none}
-.pen-prog{background:#e2e9e5;height:6px}
-.pen-prog i{background:var(--tl-green);display:block;height:100%;transition:width .25s ease}
-.pen-topbar{align-items:center;color:var(--tl-soft);display:flex;font-size:14px;font-weight:700;justify-content:space-between;margin:0 auto;max-width:1000px;padding:10px 20px}
+.pen-progwrap{margin:0 auto;max-width:1000px;padding:0 20px 12px}
+.pen-prog{background:#dbe6e0;border-radius:999px;height:10px;overflow:hidden}
+.pen-prog i{background:#13795b;border-radius:999px;display:block;height:100%;min-width:10px}
+.pen-topbar{align-items:center;color:var(--tl-ink);display:flex;font-size:15px;font-weight:800;justify-content:space-between;margin:0 auto;max-width:1000px;padding:8px 20px 6px}
 .pen-close{background:none;border:0;border-radius:8px;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 10px}
 .pen-close:hover{background:#eef3f0;color:var(--tl-ink)}
 .pen-stage{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -87,24 +88,9 @@ html.pen-lock,html.pen-lock body{overflow:hidden}
 .pen-btn.pen-sec:hover{background:#f2f8f5}
 .pen-btn:focus-visible,.pen-close:focus-visible,.pen-copy:focus-visible,.pen-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
 
-/* Animações dos passos (desligadas com prefers-reduced-motion) */
-.pen-prog i{transition:width .45s cubic-bezier(.3,.7,.2,1)}
-.pen-inner.in-next{animation:penInNext .38s cubic-bezier(.2,.7,.2,1) both}
-.pen-inner.in-back{animation:penInBack .38s cubic-bezier(.2,.7,.2,1) both}
-.pen-inner.is-out,.pen-inner.is-out-back{pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-.pen-inner.is-out{opacity:0;transform:translateX(-28px)}
-.pen-inner.is-out-back{opacity:0;transform:translateX(28px)}
-.pen-inner.in-next>:not(h2):not(.pen-lead),.pen-inner.in-back>:not(h2):not(.pen-lead){animation:penFade .5s .2s ease both}
-.pen-ch{opacity:0;transition:opacity .14s ease}
-.pen-ch.on{opacity:1}
-@keyframes penInNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes penInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@keyframes penFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
-  .pen-prog i{transition:none}
-  .pen-inner.in-next,.pen-inner.in-back,.pen-inner.in-next>*,.pen-inner.in-back>*{animation:none!important}
-  .pen-ch{opacity:1;transition:none}
-}
+/* Só a barra de progresso anima (largura); o texto dos passos não tem fade, deslize nem digitação. */
+.pen-prog i{transition:width .5s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.pen-prog i{transition:none}}
 
 /* Relatório (tela e impressão) */
 .pen-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}

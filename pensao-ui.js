@@ -418,7 +418,6 @@
   ];
 
   // ---------- engine ----------
-  let emTransicao = false;
   function stepAtual() {
     const ids = listaSteps();
     if (S.step >= ids.length) S.step = ids.length - 1;
@@ -427,71 +426,27 @@
     const def = PASSOS[nome]();
     return { nome, def, total: ids.length };
   }
+  // Só a barra de progresso anima (largura); o texto dos passos nunca muda de opacidade nem de posição.
   const reduz = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let pctAnterior = 0, digitando = null, ocupado = false;
-  function pararDigitacao(completar) {
-    if (!digitando) return;
-    cancelAnimationFrame(digitando.raf);
-    if (completar) digitando.chars.forEach((c) => c.classList.add('on'));
-    digitando = null;
-  }
-  function prepararDigitacao(els) {
-    const chars = [];
-    els.forEach((el) => {
-      if (!el) return;
-      const texto = el.textContent;
-      el.textContent = '';
-      const frag = document.createDocumentFragment();
-      for (const ch of texto) {
-        if (ch === ' ' || ch === '\n') { frag.appendChild(document.createTextNode(ch)); continue; }
-        const sp = document.createElement('span'); sp.className = 'pen-ch'; sp.textContent = ch; frag.appendChild(sp); chars.push(sp);
-      }
-      el.appendChild(frag);
-    });
-    if (!chars.length) return;
-    const velocidade = Math.max(70, chars.length / 1.6);
-    const ini = performance.now();
-    digitando = { chars, raf: 0 };
-    const d = digitando;
-    const passo = (t) => {
-      if (digitando !== d) return;
-      const n = Math.max(0, Math.min(chars.length, Math.floor(((t - ini) / 1000) * velocidade)));
-      for (let i = d.feitos || 0; i < n; i += 1) chars[i].classList.add('on');
-      d.feitos = n;
-      if (n >= chars.length) { digitando = null; return; }
-      d.raf = requestAnimationFrame(passo);
-    };
-    d.raf = requestAnimationFrame(passo);
-  }
-  function trocar(delta) {
-    if (ocupado) return;
-    const inner = root.querySelector('.pen-inner');
-    pararDigitacao(true);
-    if (reduz() || !inner) { S.step += delta; render(true, delta); return; }
-    ocupado = true;
-    inner.classList.add(delta > 0 ? 'is-out' : 'is-out-back');
-    setTimeout(() => { ocupado = false; S.step += delta; render(true, delta); }, 160);
-  }
+  let pctAnterior = 0;
+  const trocar = (delta) => { S.step += delta; render(true, delta); };
+
   function render(foco, dir) {
-    pararDigitacao(false);
     const { nome, def, total } = stepAtual();
     const pct = Math.round(((S.step + 1) / total) * 100);
     const animar = foco !== false && !reduz();
     const larguraInicial = animar ? pctAnterior : pct;
     pctAnterior = pct;
     const ultimo = !!def.ultimo; const primeiro = S.step === 0;
-    root.innerHTML = `<div class="pen-top"><div class="pen-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso"><i style="width:${larguraInicial}%"></i></div><div class="pen-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="pen-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div></div>
+    root.innerHTML = `<div class="pen-top"><div class="pen-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="pen-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="pen-progwrap"><div class="pen-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Passo ${S.step + 1} de ${total}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="pen-stage"><div class="pen-inner"><h2 id="pen-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="pen-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="pen-erro" class="pen-erro" role="alert"></p></div></main>
 <footer class="pen-foot"><div class="pen-footin">${primeiro ? '<span></span>' : '<button type="button" class="pen-btn pen-sec" data-act="voltar">Voltar</button>'}<span class="pen-extra">${def.extra || ''}</span>${ultimo ? '<span></span>' : `<button type="button" class="pen-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.pen-stage');
     if (foco !== false) { stage.scrollTop = 0; const h = $('#pen-h'); if (h) h.focus({ preventScroll: true }); }
     root.dataset.nome = nome;
     if (animar) {
-      const inner = root.querySelector('.pen-inner');
-      inner.classList.add(dir < 0 ? 'in-back' : 'in-next');
       const barra = root.querySelector('.pen-prog i');
       requestAnimationFrame(() => requestAnimationFrame(() => { if (barra) barra.style.width = pct + '%'; }));
-      prepararDigitacao([$('#pen-h'), root.querySelector('.pen-lead')]);
     }
     if (def.aoEntrar && foco !== false) def.aoEntrar();
   }
@@ -556,8 +511,6 @@
     render();
   }
 
-  root.addEventListener('pointerdown', () => pararDigitacao(true), true);
-  root.addEventListener('keydown', () => pararDigitacao(true), true);
   root.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
