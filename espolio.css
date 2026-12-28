@@ -87,6 +87,25 @@ html.esp-lock,html.esp-lock body{overflow:hidden}
 .esp-btn.esp-sec:hover{background:#f2f8f5}
 .esp-btn:focus-visible,.esp-close:focus-visible,.esp-copy:focus-visible,.esp-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
 
+/* Animações dos passos (desligadas com prefers-reduced-motion) */
+.esp-prog i{transition:width .45s cubic-bezier(.3,.7,.2,1)}
+.esp-inner.in-next{animation:espInNext .38s cubic-bezier(.2,.7,.2,1) both}
+.esp-inner.in-back{animation:espInBack .38s cubic-bezier(.2,.7,.2,1) both}
+.esp-inner.is-out,.esp-inner.is-out-back{pointer-events:none;transition:opacity .15s ease,transform .15s ease}
+.esp-inner.is-out{opacity:0;transform:translateX(-28px)}
+.esp-inner.is-out-back{opacity:0;transform:translateX(28px)}
+.esp-inner.in-next>:not(h2):not(.esp-lead),.esp-inner.in-back>:not(h2):not(.esp-lead){animation:espFade .5s .2s ease both}
+.esp-ch{opacity:0;transition:opacity .14s ease}
+.esp-ch.on{opacity:1}
+@keyframes espInNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes espInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+@keyframes espFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .esp-prog i{transition:none}
+  .esp-inner.in-next,.esp-inner.in-back,.esp-inner.in-next>*,.esp-inner.in-back>*{animation:none!important}
+  .esp-ch{opacity:1;transition:none}
+}
+
 /* Relatório (tela e impressão) */
 .esp-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}
 .esp-rhead p{color:var(--tl-soft);font-size:13px;margin:0 0 14px}
