@@ -60,7 +60,7 @@
   };
   const GLYPH = {
     0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
-    '-': 'g', E: 'adefg', r: 'eg', o: 'cdeg', ' ': '',
+    '-': 'g', E: 'adefg', r: 'eg', o: 'cdeg', P: 'abefg', ' ': '',
   };
   const CELLS = 11;
   const lcd = mount.querySelector('.fin-digits');
@@ -101,6 +101,16 @@
       out[7] = { ch: d.text.slice(-1), mark: '' };
       return out;
     }
+    if (d.kind === 'prog') {
+      out[1].ch = d.line[0]; out[2].ch = d.line[1]; out[3].ch = '-';
+      const code = d.code.split('');
+      code.forEach((ch, k) => { out[CELLS - code.length + k] = { ch, mark: '' }; });
+      return out;
+    }
+    if (d.kind === 'text') {
+      d.text.split('').forEach((ch, k) => { if (1 + k < CELLS) out[1 + k] = { ch: ch === 'p' ? 'P' : ch, mark: '' }; });
+      return out;
+    }
     const { digits, neg } = parse(d.text);
     if (neg) out[0].ch = '-';
     if (d.kind === 'sci') {
@@ -120,7 +130,7 @@
   const ind = {
     f: mount.querySelector('[data-ind="f"]'), g: mount.querySelector('[data-ind="g"]'),
     beg: mount.querySelector('[data-ind="beg"]'), dmy: mount.querySelector('[data-ind="dmy"]'),
-    sto: mount.querySelector('[data-ind="sto"]'),
+    sto: mount.querySelector('[data-ind="sto"]'), prgm: mount.querySelector('[data-ind="prgm"]'),
   };
   const statusNode = mount.querySelector('.fin-status');
   const readout = mount.querySelector('.fin-readout');
@@ -140,22 +150,42 @@
     ind.g.classList.toggle('on', s.prefix === 'g');
     ind.beg.classList.toggle('on', s.begin);
     ind.dmy.classList.toggle('on', s.dateFmt === 'DMY');
+    if (ind.prgm) ind.prgm.classList.toggle('on', s.mode === 'prgm');
     ind.sto.classList.toggle('on', !!s.pending);
     if (ind.sto.firstChild) ind.sto.firstChild.nodeValue = s.pending ? s.pending.kind.toUpperCase() : 'STO';
-    readout.textContent = d.kind === 'error' ? 'Erro ' + d.text.slice(-1) : d.text + (d.exp ? ' e' + d.exp.trim() : '') + (d.weekday ? ', dia da semana ' + d.weekday : '');
-    statusNode.textContent = s.msg || (d.kind === 'error' ? ERRORS[s.error] || 'Erro. Aperte qualquer tecla para continuar.' : '');
+    readout.textContent = d.kind === 'error' ? 'Erro ' + d.text.slice(-1) : d.kind === 'prog' ? 'Linha ' + d.line + (d.code ? ', código ' + d.code : '') : d.kind === 'text' ? d.text : d.text + (d.exp ? ' e' + d.exp.trim() : '') + (d.weekday ? ', dia da semana ' + d.weekday : '');
+    statusNode.textContent = s.msg || (s.mode === 'prgm' && d.kind === 'prog' ? 'Modo programação (PRGM): as teclas são gravadas, não executadas. f P/R sai.' : '') || (d.kind === 'error' ? ERRORS[s.error] || 'Erro. Aperte qualquer tecla para continuar.' : '');
   }
 
   const ERRORS = {
     0: 'Erro 0: operação matemática impossível (divisão por zero, raiz ou logaritmo inválidos). Aperte qualquer tecla.',
     2: 'Erro 2: faltam dados estatísticos. Aperte qualquer tecla.',
+    3: 'Erro 3: esse registrador não existe mais, porque o programa ocupou a memória dele. Aperte qualquer tecla.',
+    4: 'Erro 4: linha de programa que não existe, ou memória de programa cheia (99 linhas). Aperte qualquer tecla.',
     5: 'Erro 5: os valores informados não têm solução para essa conta. Aperte qualquer tecla.',
     6: 'Erro 6: limite de fluxos de caixa (20) ou Nj inválido. Aperte qualquer tecla.',
     7: 'Erro 7: a TIR (IRR) não existe: o fluxo precisa ter entradas e saídas. Aperte qualquer tecla.',
     8: 'Erro 8: data inválida (use o formato do indicador D.MY/M.DY, anos de 1582 a 4046). Aperte qualquer tecla.',
   };
 
-  function press(id) { calc.press(id); render(); }
+  let playing = 0;
+  function press(id) {
+    playing++; // interrompe uma pausa (PSE) em andamento
+    calc.press(id);
+    const trace = calc.state.trace; calc.state.trace = [];
+    render();
+    if (trace.length) {
+      // PSE: mostra cada pausa por cerca de 1 segundo e termina no resultado final
+      const token = playing;
+      let k = 0;
+      const step = () => {
+        if (token !== playing) return;
+        if (k < trace.length) { calc.state.show = trace[k++]; render(); setTimeout(step, 1000); }
+        else { calc.state.show = null; render(); }
+      };
+      step();
+    }
+  }
 
   keyboard.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-key]');
@@ -166,7 +196,7 @@
   const MAP = {
     Enter: 'enter', '+': 'add', '-': 'sub', '*': 'mul', '/': 'div', '.': 'dot', ',': 'dot', Delete: 'clx',
     n: 'n', i: 'i', v: 'pv', p: 'pmt', F: 'fv', c: 'chs', s: 'sto', r: 'rcl', x: 'xy', d: 'rdn', f: 'f', g: 'g', e: 'eex', S: 'sigma', '%': 'pct',
-    '^': 'pow', Escape: 'on',
+    '^': 'pow', Escape: 'on', R: 'rs', t: 'sst',
   };
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -175,17 +205,8 @@
     if ((e.key === 'Enter' || e.key === ' ') && t && t.matches('button')) return;
     let id = null;
     if (/^[0-9]$/.test(e.key)) id = e.key;
-    else if (e.key === 'Backspace') {
-      const s = calc.state;
-      if (s.entry !== null && s.entry.length > 0) {
-        s.entry = s.entry.slice(0, -1);
-        s.stack[0] = Number(s.entry) || 0;
-        if (s.entry === '' || s.entry === '-') { s.entry = s.entry === '-' ? '-' : ''; }
-        render(); e.preventDefault();
-        return;
-      }
-      id = 'clx';
-    } else id = MAP[e.key] || null;
+    else if (e.key === 'Backspace') id = 'bsp';
+    else id = MAP[e.key] || null;
     if (!id) return;
     e.preventDefault();
     press(id);
@@ -227,6 +248,8 @@
   /* ---------- Exemplos que preenchem a calculadora ---------- */
   document.querySelectorAll('[data-fin-demo]').forEach((node) => {
     node.addEventListener('click', () => {
+      playing++;
+      if (calc.state.mode === 'prgm') { calc.press('f'); calc.press('rs'); }
       calc.press('f'); calc.press('clx');
       for (const tok of node.dataset.finDemo.trim().split(/\s+/)) {
         if (/^[0-9.]+$/.test(tok)) { for (const ch of tok) calc.press(ch === '.' ? 'dot' : ch); }
