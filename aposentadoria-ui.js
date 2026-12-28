@@ -178,7 +178,6 @@
   }
 
   // ---------- engine (animações e navegação, adaptadas do assistente do espólio) ----------
-  let emTransicao = false;
   function stepAtual() {
     const ids = listaSteps();
     if (S.step >= ids.length) S.step = ids.length - 1;
@@ -186,54 +185,12 @@
     const id = ids[S.step];
     return { id, nome: id, def: PASSOS[id](), total: ids.length };
   }
+  // ---- animação: só a barra de progresso anima entre os passos; o texto nunca muda de opacidade nem de posição ----
   const reduz = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let pctAnterior = 0, digitando = null, ocupado = false;
-  function pararDigitacao(completar) {
-    if (!digitando) return;
-    cancelAnimationFrame(digitando.raf);
-    if (completar) digitando.chars.forEach((c) => c.classList.add('on'));
-    digitando = null;
-  }
-  function prepararDigitacao(els) {
-    const chars = [];
-    els.forEach((el) => {
-      if (!el) return;
-      const texto = el.textContent;
-      el.textContent = '';
-      const frag = document.createDocumentFragment();
-      for (const ch of texto) {
-        if (ch === ' ' || ch === '\n') { frag.appendChild(document.createTextNode(ch)); continue; }
-        const sp = document.createElement('span'); sp.className = 'apo-ch'; sp.textContent = ch; frag.appendChild(sp); chars.push(sp);
-      }
-      el.appendChild(frag);
-    });
-    if (!chars.length) return;
-    const velocidade = Math.max(70, chars.length / 1.6);
-    const ini = performance.now();
-    digitando = { chars, raf: 0, feitos: 0 };
-    const d = digitando;
-    const passo = (t) => {
-      if (digitando !== d) return;
-      const n = Math.max(0, Math.min(chars.length, Math.floor(((t - ini) / 1000) * velocidade)));
-      for (let i = d.feitos; i < n; i += 1) chars[i].classList.add('on');
-      d.feitos = n;
-      if (n >= chars.length) { digitando = null; return; }
-      d.raf = requestAnimationFrame(passo);
-    };
-    d.raf = requestAnimationFrame(passo);
-  }
-  function trocar(delta) {
-    if (ocupado) return;
-    const inner = root.querySelector('.apo-inner');
-    pararDigitacao(true);
-    if (reduz() || !inner) { S.step += delta; render(true, delta); return; }
-    ocupado = true;
-    inner.classList.add(delta > 0 ? 'is-out' : 'is-out-back');
-    setTimeout(() => { ocupado = false; S.step += delta; render(true, delta); }, 160);
-  }
+  let pctAnterior = 0;
+  const trocar = (delta) => { S.step += delta; render(true, delta); };
 
   function render(foco, dir) {
-    pararDigitacao(false);
     const { nome, def, total } = stepAtual();
     const p = Math.round(((S.step + 1) / total) * 100);
     const animar = foco !== false && !reduz();
@@ -241,18 +198,15 @@
     pctAnterior = p;
     const ultimo = !!def.ultimo;
     const primeiro = S.step === 0;
-    root.innerHTML = `<div class="apo-top"><div class="apo-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="Progresso"><i style="width:${larguraInicial}%"></i></div><div class="apo-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="apo-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div></div>
+    root.innerHTML = `<div class="apo-top"><div class="apo-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="apo-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="apo-progwrap"><div class="apo-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="Passo ${S.step + 1} de ${total}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="apo-stage"><div class="apo-inner"><h2 id="apo-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="apo-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="apo-erro" class="apo-erro" role="alert"></p></div></main>
 <footer class="apo-foot"><div class="apo-footin">${primeiro ? '<span></span>' : '<button type="button" class="apo-btn apo-sec" data-act="voltar">Voltar</button>'}<span class="apo-extra">${def.extra || ''}</span>${ultimo ? '<span></span>' : `<button type="button" class="apo-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.apo-stage');
     if (foco !== false) { stage.scrollTop = 0; const h = $('#apo-h'); if (h) h.focus({ preventScroll: true }); }
     root.dataset.nome = nome;
     if (animar) {
-      const inner = root.querySelector('.apo-inner');
-      inner.classList.add(dir < 0 ? 'in-back' : 'in-next');
       const barra = root.querySelector('.apo-prog i');
       requestAnimationFrame(() => requestAnimationFrame(() => { if (barra) barra.style.width = p + '%'; }));
-      prepararDigitacao([$('#apo-h'), root.querySelector('.apo-lead')]);
     }
   }
   function renderSemPular() {
@@ -295,8 +249,6 @@
     S.draft = novoDraft(); render();
   }
 
-  root.addEventListener('pointerdown', () => pararDigitacao(true), true);
-  root.addEventListener('keydown', () => pararDigitacao(true), true);
   root.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;

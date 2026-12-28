@@ -11,9 +11,10 @@ html.apo-lock,html.apo-lock body{overflow:hidden}
 #apo-wizard{background:#f4f7f5;color:var(--tl-ink);display:flex;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;inset:0;position:fixed;z-index:2000}
 #apo-wizard[hidden]{display:none}
 .apo-top{background:#fff;border-bottom:1px solid var(--tl-line);flex:none}
-.apo-prog{background:#e2e9e5;height:6px}
-.apo-prog i{background:var(--tl-green);display:block;height:100%;transition:width .25s ease}
-.apo-topbar{align-items:center;color:var(--tl-soft);display:flex;font-size:14px;font-weight:700;justify-content:space-between;margin:0 auto;max-width:1000px;padding:10px 20px}
+.apo-progwrap{margin:0 auto;max-width:1000px;padding:0 20px 12px}
+.apo-prog{background:#dbe6e0;border-radius:999px;height:10px;overflow:hidden}
+.apo-prog i{background:#13795b;border-radius:999px;display:block;height:100%;min-width:10px}
+.apo-topbar{align-items:center;color:var(--tl-ink);display:flex;font-size:15px;font-weight:800;justify-content:space-between;margin:0 auto;max-width:1000px;padding:8px 20px 6px}
 .apo-close{background:none;border:0;border-radius:8px;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 10px}
 .apo-close:hover{background:#eef3f0;color:var(--tl-ink)}
 .apo-stage{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -87,24 +88,9 @@ html.apo-lock,html.apo-lock body{overflow:hidden}
 .apo-btn.apo-sec:hover{background:#f2f8f5}
 .apo-btn:focus-visible,.apo-close:focus-visible,.apo-copy:focus-visible,.apo-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
 
-/* Animações dos passos (desligadas com prefers-reduced-motion) */
-.apo-prog i{transition:width .45s cubic-bezier(.3,.7,.2,1)}
-.apo-inner.in-next{animation:apoInNext .38s cubic-bezier(.2,.7,.2,1) both}
-.apo-inner.in-back{animation:apoInBack .38s cubic-bezier(.2,.7,.2,1) both}
-.apo-inner.is-out,.apo-inner.is-out-back{pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-.apo-inner.is-out{opacity:0;transform:translateX(-28px)}
-.apo-inner.is-out-back{opacity:0;transform:translateX(28px)}
-.apo-inner.in-next>:not(h2):not(.apo-lead),.apo-inner.in-back>:not(h2):not(.apo-lead){animation:apoFade .5s .2s ease both}
-.apo-ch{opacity:0;transition:opacity .14s ease}
-.apo-ch.on{opacity:1}
-@keyframes apoInNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes apoInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@keyframes apoFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
-  .apo-prog i{transition:none}
-  .apo-inner.in-next,.apo-inner.in-back,.apo-inner.in-next>*,.apo-inner.in-back>*{animation:none!important}
-  .apo-ch{opacity:1;transition:none}
-}
+/* Só a barra de progresso anima (largura); o texto dos passos não tem fade, deslize nem digitação. */
+.apo-prog i{transition:width .5s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.apo-prog i{transition:none}}
 
 /* Relatório (tela e impressão) */
 .apo-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}
