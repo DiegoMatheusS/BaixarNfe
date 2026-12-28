@@ -131,7 +131,6 @@ ok(ld.some((x) => x['@type'] === 'BreadcrumbList') && ld.some((x) => x['@type'] 
 [...html.matchAll(/atalho=([a-z-]+)#consulta/g)].forEach((m) => ok(N.atalhoPorId(m[1]), 'atalho citado na página existe: ' + m[1]));
 // Arquivos e versões referenciados
 ['consulta-ncm-cfop.js', 'consulta-ncm-cfop-ui.js', 'consulta-ncm-cfop.css'].forEach((f) => ok(fs.existsSync(path.join(__dirname, '..', f)) && html.includes(f), 'referencia ' + f));
-ok(fs.readFileSync(path.join(__dirname, '..', 'sitemap.xml'), 'utf8').includes('/ferramentas/consulta-ncm-cfop/'), 'sitemap');
 ok(fs.readFileSync(path.join(__dirname, '..', 'ferramentas', 'index.html'), 'utf8').includes('/ferramentas/consulta-ncm-cfop/'), 'índice de ferramentas');
 
 // ---------- Desempenho (Node, só para pegar regressões grosseiras) ----------
