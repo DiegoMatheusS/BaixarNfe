@@ -127,6 +127,7 @@ html.esp-lock,html.esp-lock body{overflow:hidden}
   #esp-print .esp-tablewrap{overflow:visible}
   #esp-print table{border-collapse:collapse;width:100%}
   #esp-print th,#esp-print td{border:1px solid #888;font-size:9.5pt;padding:4px 6px;text-align:left;vertical-align:top}
+  #esp-print .esp-res th,#esp-print .esp-res td{font-size:7.5pt;letter-spacing:0;padding:3px 4px}
   #esp-print tr,#esp-print .esp-warn{break-inside:avoid}
   #esp-print h2{break-after:avoid}
   #esp-print .esp-warn{background:#fff;border:1px solid #bbb;color:#111}
