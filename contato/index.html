@@ -23,7 +23,7 @@
     <title>Entrar em contato — Procurando DANFE</title>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5674140399014280" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css" />
-    <link rel="stylesheet" href="/conteudo.css?v=242" />
+    <link rel="stylesheet" href="/conteudo.css?v=243" />
   </head>
   <body>
     <main class="content-page">
@@ -99,7 +99,14 @@
               <h2>Contato</h2>
               <p>Prefere usar seu próprio aplicativo de e-mail?</p>
               <a class="aside-button" href="mailto:contato@procurandodanfe.com.br?subject=Contato%20-%20Procurando%20DANFE">Enviar por e-mail</a>
-              <small>contato@procurandodanfe.com.br</small>
+              <p class="contact-address">contato@procurandodanfe.com.br</p>
+              <p class="contact-alt-label">O app de e-mail não abriu? Use uma opção abaixo:</p>
+              <div class="contact-alt-actions">
+                <button type="button" class="contact-alt-button" id="copy-email" data-email="contato@procurandodanfe.com.br">Copiar e-mail</button>
+                <a class="contact-alt-button" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=contato%40procurandodanfe.com.br&amp;su=Contato%20-%20Procurando%20DANFE" target="_blank" rel="noopener">Abrir no Gmail</a>
+                <a class="contact-alt-button" href="https://outlook.live.com/mail/0/deeplink/compose?to=contato%40procurandodanfe.com.br&amp;subject=Contato%20-%20Procurando%20DANFE" target="_blank" rel="noopener">Abrir no Outlook</a>
+              </div>
+              <p class="contact-copy-status" id="copy-email-status" role="status" aria-live="polite" hidden></p>
             </div>
             <div class="aside-card"><h2>Outras páginas</h2><a href="/sobre/">Sobre o projeto</a><a href="/privacidade/">Política de Privacidade</a><a href="/perguntas-frequentes/">Perguntas frequentes</a></div>
           </aside>
@@ -112,6 +119,46 @@
         <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/estatisticas/">Estatísticas</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/" aria-current="page">Entrar em contato</a></div>
       </footer>
     </main>
+
+    <script>
+      (() => {
+        const button = document.getElementById('copy-email');
+        const note = document.getElementById('copy-email-status');
+        if (!button || !note) return;
+        const email = button.dataset.email;
+        const show = (text) => {
+          note.textContent = text;
+          note.hidden = false;
+          clearTimeout(show.timer);
+          show.timer = setTimeout(() => { note.hidden = true; }, 4000);
+        };
+        const fallbackCopy = () => {
+          const area = document.createElement('textarea');
+          area.value = email;
+          area.setAttribute('readonly', '');
+          area.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+          document.body.appendChild(area);
+          area.select();
+          area.setSelectionRange(0, email.length);
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+          area.remove();
+          return ok;
+        };
+        button.addEventListener('click', async () => {
+          let ok = false;
+          if (navigator.clipboard && window.isSecureContext) {
+            try { await navigator.clipboard.writeText(email); ok = true; } catch (error) { ok = false; }
+          }
+          if (!ok) ok = fallbackCopy();
+          const original = button.dataset.label || button.textContent;
+          button.dataset.label = original;
+          button.textContent = ok ? 'E-mail copiado!' : 'Copie manualmente';
+          setTimeout(() => { button.textContent = original; }, 2500);
+          show(ok ? 'E-mail copiado: ' + email : 'Não foi possível copiar. Selecione e copie: ' + email);
+        });
+      })();
+    </script>
 
     <script>
       (() => {
