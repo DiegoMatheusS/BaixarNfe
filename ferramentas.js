@@ -1,6 +1,21 @@
 (() => {
   'use strict';
 
+  // Mantém os cards de ferramentas em ordem alfabética (pt-BR, sem acento nem
+  // maiúsculas), mesmo quando um card novo é colado em qualquer posição do HTML.
+  const sortToolCards = () => {
+    const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
+    document.querySelectorAll('.tools-grid').forEach((grid) => {
+      const cards = Array.from(grid.querySelectorAll(':scope > .tool-entry'));
+      if (cards.length < 2) return;
+      const title = (card) => (card.querySelector('h2, h3') || card).textContent.trim();
+      const sorted = cards.slice().sort((a, b) => collator.compare(title(a), title(b)));
+      if (sorted.every((card, i) => card === cards[i])) return;
+      sorted.forEach((card) => grid.appendChild(card));
+    });
+  };
+  sortToolCards();
+
   const $ = (selector, root = document) => root.querySelector(selector);
   const setStatus = (text, type = '') => {
     const node = $('#tool-status');

@@ -1500,11 +1500,17 @@ function buildOnlineToolsHome() {
     </div>
     <div class="online-tools-grid">
       <a href="/ferramentas/conversor-moedas/"><i>↔</i><small>MOEDAS</small><h3>Conversor de moedas</h3><p>Converta valores com uma cotação de referência recente.</p><b>Abrir →</b></a>
+      <a href="/ferramentas/jpg-para-jxl/"><i>◫</i><small>IMAGEM</small><h3>Converter imagem</h3><p>Converta JPG, PNG, WebP, AVIF e JXL diretamente no navegador.</p><b>Abrir →</b></a>
       <a href="/ferramentas/gerador-qr-code/"><i>▦</i><small>QR CODE</small><h3>Gerador de QR Code</h3><p>Crie um QR Code para links ou textos e baixe em PNG.</p><b>Abrir →</b></a>
       <a href="/ferramentas/remover-fundo-imagem/"><i>✂</i><small>IMAGEM</small><h3>Remover fundo</h3><p>Remova fundos lisos e exporte a imagem transparente.</p><b>Abrir →</b></a>
-      <a href="/ferramentas/jpg-para-jxl/"><i>◫</i><small>IMAGEM</small><h3>Converter imagem</h3><p>Converta JPG, PNG, WebP, AVIF e JXL diretamente no navegador.</p><b>Abrir →</b></a>
     </div>
   `;
+  // Ordem alfabética (pt-BR) garantida mesmo quando entrarem cards novos.
+  const toolsGrid = section.querySelector(".online-tools-grid");
+  const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+  Array.from(toolsGrid.children)
+    .sort((a, b) => collator.compare(a.querySelector("h3").textContent, b.querySelector("h3").textContent))
+    .forEach((card) => toolsGrid.appendChild(card));
   return section;
 }
 
