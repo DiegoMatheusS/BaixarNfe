@@ -1511,6 +1511,7 @@ function buildOnlineToolsHome() {
   Array.from(toolsGrid.children)
     .sort((a, b) => collator.compare(a.querySelector("h3").textContent, b.querySelector("h3").textContent))
     .forEach((card) => toolsGrid.appendChild(card));
+  if (window.ToolIcons) window.ToolIcons.apply(section);
   return section;
 }
 
