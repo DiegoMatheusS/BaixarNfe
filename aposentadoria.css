@@ -1,0 +1,172 @@
+/* Aposentadoria: assistente em tela cheia (prefixo apo-) e relatório imprimível. Estilo adaptado de espolio.css (cópia, sem refatorar o original). */
+html.apo-lock,html.apo-lock body{overflow:hidden}
+.apo-landing{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:var(--tl-radius);box-shadow:var(--tl-shadow);display:grid;gap:18px;padding:30px}
+.apo-landing h2{font-family:inherit;font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.01em;margin:0}
+.apo-landing p{color:var(--tl-soft);font-size:16px;line-height:1.6;margin:0}
+.apo-landing .apo-btn{justify-self:start}
+.apo-steps{counter-reset:s;display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.apo-steps li{align-items:center;counter-increment:s;display:flex;font-size:15px;gap:12px}
+.apo-steps li::before{align-items:center;background:var(--tl-mint);border-radius:50%;color:var(--tl-green-dark);content:counter(s);display:flex;flex:none;font-weight:800;height:30px;justify-content:center;width:30px}
+
+#apo-wizard{background:#f4f7f5;color:var(--tl-ink);display:flex;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;inset:0;position:fixed;z-index:2000}
+#apo-wizard[hidden]{display:none}
+.apo-top{background:#fff;border-bottom:1px solid var(--tl-line);flex:none}
+.apo-progwrap{margin:0 auto;max-width:1000px;padding:0 20px 12px}
+.apo-prog{background:#dbe6e0;border-radius:999px;height:10px;overflow:hidden}
+.apo-prog i{background:#13795b;border-radius:999px;display:block;height:100%;min-width:10px}
+.apo-topbar{align-items:center;color:var(--tl-ink);display:flex;font-size:15px;font-weight:800;justify-content:space-between;margin:0 auto;max-width:1000px;padding:8px 20px 6px}
+.apo-close{background:none;border:0;border-radius:8px;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 10px}
+.apo-close:hover{background:#eef3f0;color:var(--tl-ink)}
+.apo-stage{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.apo-inner{margin:0 auto;max-width:760px;padding:clamp(24px,5vw,56px) 20px 40px}
+.apo-inner:has(.apo-guide),.apo-inner:has(.apo-res){max-width:980px}
+.apo-inner h2{font-family:inherit;font-size:clamp(26px,5vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:0 0 14px;outline:0}
+.apo-inner h3{font-family:inherit;font-size:19px;font-weight:800;margin:30px 0 12px}
+.apo-lead{color:var(--tl-soft);font-size:clamp(16px,2.4vw,19px);line-height:1.6;margin:0 0 26px}
+.apo-field{display:grid;gap:6px;margin:0 0 16px}
+.apo-field>span{color:var(--tl-soft);font-size:14px;font-weight:700}
+.apo-field input,.apo-field select{background:#fff;border:1.5px solid var(--tl-line);border-radius:12px;color:var(--tl-ink);font:inherit;font-size:18px;min-height:56px;padding:12px 14px;width:100%}
+.apo-field input:focus,.apo-field select:focus{border-color:var(--tl-green);outline:3px solid rgba(19,121,91,.18)}
+.apo-form{display:grid;gap:0 16px;grid-template-columns:1fr 1fr}
+.apo-form .apo-field:nth-child(-n+2){grid-column:1/-1}
+.apo-opt,.apo-check{align-items:flex-start;background:#fff;border:1.5px solid var(--tl-line);border-radius:14px;cursor:pointer;display:flex;gap:14px;margin:0 0 12px;padding:16px 18px}
+.apo-opt:hover,.apo-check:hover{border-color:#b7d6c8}
+.apo-opt:has(input:checked){background:var(--tl-mint);border-color:var(--tl-green);box-shadow:0 0 0 2px rgba(19,121,91,.18)}
+.apo-opt input,.apo-check input{accent-color:var(--tl-green);flex:none;height:22px;margin-top:2px;width:22px}
+.apo-opt b,.apo-check span{font-size:17px;line-height:1.4}
+.apo-opt small,.apo-check small{color:var(--tl-soft);display:block;font-size:14px;font-weight:500;line-height:1.5;margin-top:3px}
+.apo-two{display:grid;gap:0 14px;grid-template-columns:1fr 1fr}
+.apo-extras{margin-top:6px}
+.apo-checks{display:grid;gap:10px;list-style:none;margin:0 0 20px;padding:0}
+.apo-checks li{font-size:17px;padding-left:30px;position:relative}
+.apo-checks li::before{color:var(--tl-green);content:"✓";font-weight:800;left:0;position:absolute}
+.apo-note{background:#eef6ff;border:1px solid #cfe2f7;border-radius:12px;color:#1d4a78;font-size:14.5px;line-height:1.55;margin:16px 0;padding:12px 14px}
+.apo-note.is-ok{background:var(--tl-mint);border-color:#c5e6d5;color:var(--tl-green-dark)}
+.apo-warn{background:#fff8e6;border:1px solid #f1deaa;border-radius:12px;color:#6b4f00;font-size:14.5px;line-height:1.55;list-style:none;margin:16px 0;padding:12px 14px 12px 14px}
+.apo-warn li{margin:4px 0;padding-left:18px;position:relative}
+.apo-warn li::before{content:"!";font-weight:800;left:2px;position:absolute}
+.apo-erro{color:#a12a2a;font-size:15px;font-weight:700;margin:14px 0 0;min-height:1.2em}
+.apo-deadline{background:#fff;border:1.5px solid var(--tl-green);border-radius:16px;display:grid;gap:6px;justify-items:start;margin:0 0 18px;padding:18px 20px}
+.apo-deadline span{color:var(--tl-soft);font-size:14px;font-weight:700}
+.apo-deadline strong{color:var(--tl-green-dark);font-size:clamp(30px,6vw,44px);letter-spacing:-.02em}
+.apo-deadline em{color:#a12a2a;font-size:14px;font-style:normal;font-weight:700}
+.apo-cards{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.apo-card{background:#fff;border:1px solid var(--tl-line);border-radius:14px;padding:16px 18px}
+.apo-card.is-main{border-color:var(--tl-green);box-shadow:0 0 0 2px rgba(19,121,91,.14)}
+.apo-card b{font-size:16px}
+.apo-card p{color:var(--tl-ink);font-size:14.5px;line-height:1.55;margin:6px 0}
+.apo-card small{color:var(--tl-soft);font-size:13px}
+.apo-bens{display:grid;gap:8px;list-style:none;margin:0 0 20px;padding:0}
+.apo-bens li{align-items:center;background:#fff;border:1px solid var(--tl-line);border-radius:12px;display:flex;gap:12px;justify-content:space-between;padding:12px 14px}
+.apo-bens small{color:var(--tl-soft);display:block;font-size:13px}
+.apo-link{background:none;border:0;color:var(--tl-green-dark);cursor:pointer;font:inherit;font-size:14px;font-weight:700;padding:8px 4px;text-decoration:underline}
+.apo-big{font-size:20px;margin:18px 0}
+.apo-tablewrap{-webkit-overflow-scrolling:touch;overflow-x:auto;margin:0 0 8px}
+.apo-guide,.apo-res{background:#fff;border:1px solid var(--tl-line);border-collapse:collapse;font-size:14px;line-height:1.5;width:100%}
+.apo-guide th,.apo-guide td,.apo-res th,.apo-res td{border-bottom:1px solid var(--tl-line);padding:10px 12px;text-align:left;vertical-align:top}
+.apo-guide thead th,.apo-res thead th{background:#eef3f0;font-size:12.5px;letter-spacing:.03em;text-transform:uppercase}
+.apo-guide tbody th{font-weight:700;min-width:140px}
+.apo-guide .apo-val{font-weight:700;min-width:170px}
+.apo-res tfoot th{background:#f6faf8}
+.apo-tag{background:#fff0c9;border-radius:6px;color:#6b4f00;display:inline-block;font-size:11.5px;font-weight:800;padding:1px 6px;text-transform:uppercase}
+.apo-copy{background:#fff;border:1.5px solid #cbded4;border-radius:8px;color:var(--tl-green-dark);cursor:pointer;font:inherit;font-size:13px;font-weight:800;margin-left:6px;min-height:32px;padding:3px 10px}
+.apo-copy:hover{background:#f2f8f5}
+.apo-copy.is-done{background:var(--tl-mint);border-color:var(--tl-green)}
+.apo-dl{background:#fff;border:1px solid var(--tl-line);border-radius:14px;margin:0 0 8px;padding:6px 16px}
+.apo-dl div{border-bottom:1px solid var(--tl-line);display:flex;gap:14px;justify-content:space-between;padding:10px 0}
+.apo-dl div:last-child{border:0}
+.apo-dl dt{color:var(--tl-soft);font-size:14.5px}
+.apo-dl dd{font-weight:800;margin:0}
+.apo-actions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.apo-report-box{background:#fff;border:1px solid var(--tl-line);border-radius:14px;padding:clamp(16px,3vw,32px)}
+.apo-foot{background:#fff;border-top:1px solid var(--tl-line);flex:none;padding:12px 20px calc(12px + env(safe-area-inset-bottom))}
+.apo-footin{align-items:center;display:flex;gap:12px;justify-content:space-between;margin:0 auto;max-width:760px}
+.apo-extra{align-items:center;display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center}
+.apo-btn{align-items:center;background:var(--tl-green);border:1.5px solid var(--tl-green);border-radius:12px;color:#fff;cursor:pointer;display:inline-flex;font:inherit;font-size:17px;font-weight:800;justify-content:center;min-height:54px;padding:10px 26px}
+.apo-btn:hover{background:var(--tl-green-dark)}
+.apo-btn.apo-sec{background:#fff;color:var(--tl-green-dark);border-color:#cbded4}
+.apo-btn.apo-sec:hover{background:#f2f8f5}
+.apo-btn:focus-visible,.apo-close:focus-visible,.apo-copy:focus-visible,.apo-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
+
+/* Só a barra de progresso anima (largura); o texto dos passos não tem fade, deslize nem digitação. */
+.apo-prog i{transition:width .5s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.apo-prog i{transition:none}}
+
+/* Relatório (tela e impressão) */
+.apo-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}
+.apo-rhead p{color:var(--tl-soft);font-size:13px;margin:0 0 14px}
+.apo-report-box section,#apo-print section{margin:0 0 18px}
+.apo-report-box h2,#apo-print h2{border-bottom:2px solid var(--tl-green);color:var(--tl-green-dark);font-family:inherit;font-size:18px;margin:18px 0 8px;padding-bottom:4px}
+.apo-report-box h3,#apo-print h3{font-size:15px;margin:14px 0 6px}
+.apo-report-box li,#apo-print li{font-size:14px;line-height:1.55}
+#apo-print{display:none}
+
+@media (max-width:640px){
+  .apo-form,.apo-two{grid-template-columns:1fr}
+  .apo-footin{flex-wrap:wrap}
+  .apo-footin .apo-btn{flex:1;min-width:120px}
+  .apo-extra{order:3;width:100%}
+  .apo-landing{padding:22px}
+  .apo-res thead{display:none}
+  .apo-res,.apo-res tbody,.apo-res tfoot,.apo-res tr,.apo-res th,.apo-res td{display:block}
+  .apo-res tbody tr{border-bottom:1px solid var(--tl-line);padding:8px 0}
+  .apo-res td,.apo-res tfoot th{border:0;padding:3px 12px}
+  .apo-res td::before{color:var(--tl-soft);content:attr(data-l) ": ";font-size:12.5px;font-weight:700}
+  .apo-guide thead{display:none}
+  .apo-guide,.apo-guide tbody,.apo-guide tr,.apo-guide th,.apo-guide td{display:block}
+  .apo-guide tr{border-bottom:1px solid var(--tl-line);padding:8px 0}
+  .apo-guide th,.apo-guide td{border:0;padding:3px 12px}
+  .apo-guide tbody th{color:var(--tl-green-dark);min-width:0}
+}
+
+@media print{
+  @page{margin:14mm}
+  body.apo-printing>*:not(#apo-print){display:none!important}
+  body.apo-printing #apo-print{background:#fff;color:#111;display:block;font-family:Arial,Helvetica,sans-serif}
+  #apo-print .apo-tablewrap{overflow:visible}
+  #apo-print table{border-collapse:collapse;width:100%}
+  #apo-print th,#apo-print td{border:1px solid #888;font-size:9.5pt;padding:4px 6px;text-align:left;vertical-align:top}
+  #apo-print tr,#apo-print .apo-warn{break-inside:avoid}
+  #apo-print h2{break-after:avoid}
+  #apo-print .apo-warn{background:#fff;border:1px solid #bbb;color:#111}
+  #apo-print .apo-tag{background:none;border:1px solid #888;color:#111}
+  #apo-print .apo-guide thead{display:table-header-group}
+}
+
+/* Texto explicativo abaixo do assistente */
+.apo-article{background:var(--tl-card);border:1px solid var(--tl-line);border-radius:14px;margin:22px 0;padding:26px 28px}
+.apo-article h2{font-family:inherit;font-size:22px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+.apo-article h3{font-family:inherit;font-size:17px;font-weight:800;margin:22px 0 6px}
+.apo-article p,.apo-article li{color:#3d554e;font-size:15px;line-height:1.7}
+.apo-article p{margin:0 0 12px}
+.apo-article ul,.apo-article ol{margin:0 0 12px;padding-left:22px}
+.apo-article li+li{margin-top:6px}
+.apo-article a{color:var(--tl-green-dark);font-weight:700}
+.apo-table{border-collapse:collapse;font-size:14px;margin:8px 0 14px;width:100%}
+.apo-table th,.apo-table td{border-bottom:1px solid var(--tl-line);line-height:1.5;padding:9px 10px;text-align:left;vertical-align:top}
+.apo-table th{color:var(--tl-ink);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.apo-table td{color:#3d554e}
+.apo-landing+.tool-info{margin-top:22px}
+@media(max-width:700px){.apo-article{padding:20px 18px}.apo-table{display:block;overflow-x:auto}}
+.apo-per{display:grid;gap:8px;list-style:none;margin:0 0 18px;padding:0}
+.apo-per li{align-items:center;background:#fff;border:1px solid var(--tl-line);border-radius:12px;display:flex;gap:12px;justify-content:space-between;padding:12px 14px}
+.apo-per small{color:var(--tl-soft);display:block;font-size:13px}
+.apo-badge{border-radius:999px;display:inline-block;font-size:12.5px;font-weight:800;padding:3px 10px}
+.apo-badge.is-ok{background:var(--tl-mint);color:var(--tl-green-dark)}
+.apo-badge.is-wait{background:#eef6ff;color:#1d4a78}
+.apo-badge.is-no{background:#f1f1f1;color:#555}
+.apo-card.is-best{border-color:var(--tl-green);box-shadow:0 0 0 2px rgba(19,121,91,.14)}
+.apo-card.is-off{opacity:.78}
+.apo-card h4{font-family:inherit;font-size:16.5px;margin:0 0 4px}
+.apo-card ul{margin:6px 0;padding-left:20px}
+.apo-card li{font-size:14px;line-height:1.5}
+.apo-val{color:var(--tl-green-dark);font-size:22px;font-weight:800;margin:6px 0 2px}
+.apo-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 20px}
+.apo-kpi{background:#fff;border:1px solid var(--tl-line);border-radius:14px;padding:14px 16px}
+.apo-kpi span{color:var(--tl-soft);display:block;font-size:13px;font-weight:700}
+.apo-kpi strong{display:block;font-size:20px;margin-top:4px}
+.apo-seg{display:flex;flex-wrap:wrap;gap:8px}
+.apo-form .apo-check{grid-column:1/-1;margin:0 0 6px}
+.apo-field input:disabled{background:#eef2f0;color:#7a8a84;cursor:not-allowed}
+.apo-next{display:grid;gap:12px;margin:0 0 18px;padding-left:22px}
+.apo-next li{font-size:16px;line-height:1.55}
