@@ -8,9 +8,9 @@
   const has = (v) => !!(v && String(v).trim());
   const x = (v) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-  function build(S, JSZip) {
+  function build(S, JSZip, k = 1) {
     const font = FONT[S.font] || 'Arial';
-    const sz = SIZE[S.size] || 21;
+    const sz = Math.max(16, Math.round((SIZE[S.size] || 21) * k));
     const accent = (S.color || '#13795b').replace('#', '').toUpperCase();
     const lum = (() => { const n = parseInt(accent, 16); const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255); })();
     const onAccent = lum > 0.42 ? '14201C' : 'FFFFFF';
