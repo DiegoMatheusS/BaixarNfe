@@ -315,8 +315,8 @@
     $('cv-print-root').innerHTML = html;
     drawGuides($('cv-preview'));
     fitPreview();
-    document.querySelectorAll('[data-tpl]').forEach((b) => b.classList.toggle('is-on', b.dataset.tpl === S.tpl));
-    document.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('is-on', b.dataset.color === S.color));
+    document.querySelectorAll('[data-tpl]').forEach((b) => { const on = b.dataset.tpl === S.tpl; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('[data-color]').forEach((b) => { const on = b.dataset.color === S.color; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
     $('cv-color').value = S.color;
     $('cv-font').value = S.font;
     $('cv-size').value = S.size;
@@ -408,6 +408,11 @@
     else return;
     buildSections();
     changed();
+    // reconstruir a lista tira o foco do botão; devolve para o mesmo controle (ou o vizinho habilitado)
+    const sel = `[data-act="${act}"]${b.dataset.sid ? `[data-sid="${b.dataset.sid}"]` : ''}${b.dataset.i !== undefined ? `[data-i="${act === 'iup' ? i - 1 : act === 'idown' ? i + 1 : i}"]` : ''}`;
+    const again = document.querySelector(sel);
+    if (again && !again.disabled) again.focus();
+    else if (s && act !== 'sdel' && act !== 'idel') { const c = document.querySelector(`[data-card="${s.id}"] [data-act]:not(:disabled)`); if (c) c.focus(); }
   }
 
   function addSection() {
@@ -549,6 +554,7 @@
     $('cv-clear').addEventListener('click', () => { if (window.confirm('Apagar tudo e começar um currículo em branco?')) { S = emptyData(); openSec.add('summary'); buildAll(); saveNow(); status('Currículo em branco. O rascunho anterior foi substituído.'); } });
     document.querySelectorAll('button[data-view]').forEach((b) => b.addEventListener('click', () => {
       document.querySelector('.cvb-layout').dataset.view = b.dataset.view;
+      drawGuides($('cv-preview'));
       document.querySelectorAll('button[data-view]').forEach((x) => x.classList.toggle('is-on', x === b));
       fitPreview();
     }));

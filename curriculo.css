@@ -200,3 +200,7 @@
   #cv-print-root .cv-root{-webkit-print-color-adjust:exact;background:transparent;print-color-adjust:exact}
   #cv-print-root .cv-bg{height:297mm;position:fixed;right:auto;bottom:auto;width:210mm;left:0;top:0;z-index:-1}
 }
+
+/* Foco visível para teclado */
+.cvb-photo-row label:focus-within,.cvb-top label:focus-within{outline:3px solid #1f6fd0;outline-offset:2px}
+.cvb-swatch:focus-visible,.cvb-tpl:focus-visible,.cvb-mini:focus-visible,.cvb-fold:focus-visible{outline:3px solid #1f6fd0;outline-offset:2px}
