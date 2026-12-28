@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Corrija valores pelo IPCA, IGP-M, INPC, SELIC ou TR com índices do Banco Central, some juros e multa, veja o fator de correção e o poder de compra de R$ 100 entre duas datas." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://procurandodanfe.com.br/ferramentas/correcao-monetaria/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ProcurandoNFe" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Calculadora de correção monetária: IPCA, IGP-M, INPC, SELIC e TR | ProcurandoNFe" />
+    <meta property="og:description" content="Corrija valores pelo IPCA, IGP-M, INPC, SELIC ou TR com índices do Banco Central, some juros e multa, veja o fator de correção e o poder de compra de R$ 100 entre duas datas." />
+    <meta property="og:url" content="https://procurandodanfe.com.br/ferramentas/correcao-monetaria/" />
+    <meta property="og:image" content="https://procurandodanfe.com.br/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ProcurandoNFe: DANFE, DACTE e ferramentas fiscais online" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Início","item":"https://procurandodanfe.com.br/"},{"@type":"ListItem","position":2,"name":"Ferramentas","item":"https://procurandodanfe.com.br/ferramentas/"},{"@type":"ListItem","position":3,"name":"Correção monetária","item":"https://procurandodanfe.com.br/ferramentas/correcao-monetaria/"}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Calculadora de correção monetária: IPCA, IGP-M, INPC, SELIC e TR","description":"Corrija valores pelo IPCA, IGP-M, INPC, SELIC ou TR com índices do Banco Central, some juros e multa, veja o fator de correção e o poder de compra de R$ 100 entre duas datas.","url":"https://procurandodanfe.com.br/ferramentas/correcao-monetaria/","applicationCategory":"UtilitiesApplication","operatingSystem":"Qualquer (navegador)","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
+<link rel="icon" href="/favicon.svg" />
+<title>Calculadora de correção monetária: IPCA, IGP-M, INPC, SELIC e TR | ProcurandoNFe</title>
+<link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236" />
+<link rel="stylesheet" href="/conteudo.css?v=242" />
+<link rel="stylesheet" href="/ferramentas.css?v=325" />
+<link rel="stylesheet" href="/calc-financeira.css?v=3" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "O que é correção monetária?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "É a atualização de um valor para repor a perda de poder de compra causada pela inflação. Ela não é lucro nem juros: só mantém o valor “do mesmo tamanho” ao longo do tempo. Corrigir R$ 1.000 por um índice de 5% resulta em R$ 1.050, que compram aproximadamente o mesmo que os R$ 1.000 compravam antes."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como calcular a correção monetária?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Multiplique o valor pelo fator de correção. O fator é o produto dos índices mensais do período: (1 + taxa do mês 1) × (1 + taxa do mês 2) × … Se o acumulado for 4,26%, o fator é 1,0426 e R$ 10.000 viram R$ 10.426. A calculadora busca os índices no Banco Central e faz a multiplicação mês a mês."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual índice devo usar: IPCA, IGP-M, INPC, SELIC ou TR?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use o que o contrato, a lei ou a decisão judicial determinar. Como referência geral: o IPCA é a inflação oficial e serve para atualizar preços e dívidas; o IGP-M é muito usado em contratos de aluguel; o INPC mede a inflação para famílias de menor renda e aparece em reajustes salariais; a SELIC é usada para atualizar tributos federais e alguns débitos; a TR remunera o FGTS e aparece em financiamentos habitacionais."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Por que o índice do mês final não entra na conta?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Porque o índice de um mês mede a variação ao longo daquele mês, e ele só é divulgado no mês seguinte. Corrigir de janeiro de 2025 a janeiro de 2026 usa os índices de janeiro a dezembro de 2025, como faz a calculadora do cidadão do Banco Central. Se o seu contrato manda incluir o índice do mês da data final, marque a opção “Incluir o índice do mês da data final”."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "E se o índice do mês ainda não foi divulgado?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A calculadora avisa e não calcula. Ela nunca estima um valor que o Banco Central ainda não publicou. Escolha uma data final mais antiga ou use a opção “Informar o índice acumulado” para digitar a variação que você já conhece."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como calcular juros e multa sobre o valor corrigido?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Os juros de mora são cobrados em % ao mês, simples (taxa × meses × base) ou compostos (base × ((1 + taxa)ⁿ − 1)). A base costuma ser o valor corrigido, mas alguns contratos usam o valor original, por isso a calculadora deixa escolher. A multa é uma porcentagem única, aplicada aqui sobre o valor corrigido. Confira no contrato quais regras valem."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Qual a diferença entre correção monetária e juros?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A correção repõe a inflação, e os juros remuneram quem esperou para receber (ou penalizam o atraso). Quando os dois aparecem juntos, o valor é primeiro corrigido e depois os juros incidem, em geral, sobre o valor já corrigido."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O que significa o poder de compra de R$ 100?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "É o quanto R$ 100 de uma data valem em outra, pelo índice escolhido. Com a inflação, R$ 100 de hoje compram menos do que R$ 100 de cinco anos atrás. O resultado mostra os dois lados: quanto R$ 100 da data inicial valem na data final e quanto R$ 100 da data final compram, em valores da data inicial."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Posso usar a correção monetária de aluguel pelo IGP-M?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pode usar a calculadora para simular, mas o reajuste correto é o que está no contrato. Alguns contratos usam o IGP-M, outros o IPCA ou outro índice, e o mês-base (aniversário do contrato) define quais 12 meses entram. Informe a data do último reajuste como inicial e a data do novo reajuste como final."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "O índice pode ser negativo? O valor corrigido pode diminuir?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pode. Quando um índice acumula variação negativa (deflação), o fator fica abaixo de 1 e o valor corrigido é menor que o original. Isso aconteceu com o IGP-M em 2025, por exemplo. Se o contrato não permitir correção negativa, o valor a aplicar é o original: confira a cláusula."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Os índices são oficiais e atualizados?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sim. Os dados vêm do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil, que reúne as séries do IBGE (IPCA e INPC), da FGV (IGP-M) e do próprio Banco Central (SELIC e TR). A consulta é feita pelo seu navegador no momento do cálculo. Para uso em processo judicial ou fiscal, confira o resultado na fonte oficial."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Como fazer esse cálculo na calculadora financeira estilo 12C?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Com o fator em mãos, digite o valor, ENTER, o fator e a tecla ×. Também é possível usar as teclas n, i, PV e FV quando a taxa é constante, e a tecla % para juros e multa. A seção “Como fazer na calculadora financeira” desta página tem exemplos com botões que digitam tudo por você."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body data-tool="correcao">
+<main class="content-page tools-page"><header class="site-header">
+  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
+  <nav aria-label="Navegação principal"><a class="danfe-nav-link" href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/" aria-current="page">Ferramentas</a><a href="/extensao-nfse/">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+
+</header><section class="tools-band"><div class="tools-shell tools-band-inner"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">Início</a><span>›</span><a href="/ferramentas/">Ferramentas</a><span>›</span><span>Correção monetária</span></nav><section class="tools-hero"><span class="tools-kicker">CORREÇÃO MONETÁRIA · IPCA · IGP-M · INPC · SELIC · TR</span><h1>Corrija um valor pela inflação entre duas datas.</h1><p>Informe o valor, a data inicial e a data final, escolha o índice e veja o valor corrigido e o fator de correção, com juros e multa se quiser. Logo abaixo do resultado, veja o poder de compra de R$ 100 entre as duas datas. Os índices vêm do Banco Central e o cálculo é feito no seu navegador.</p></section></div></section><div class="tools-shell tools-body">
+
+<section class="tool-workspace">
+<div class="fin-section" id="calculadora">
+<h2>Calculadora de correção monetária</h2><p class="tool-intro">Os valores iniciais são um exemplo: R$ 10.000,00 corrigidos pelo IPCA de 2025. Clique em Calcular para ver o resultado. Logo abaixo dele aparece o poder de compra de R$ 100 entre as mesmas datas, pelo mesmo índice.</p>
+<form id="cm-form" autocomplete="off" novalidate>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Valor a corrigir (R$)</span><input id="cm-valor" type="text" inputmode="decimal" placeholder="Ex.: 10.000,00" value="10.000,00" /></label>
+<label class="tool-field"><span>Índice</span><select id="cm-indice"><option value="ipca" selected>IPCA (IBGE)</option><option value="igpm">IGP-M (FGV)</option><option value="inpc">INPC (IBGE)</option><option value="selic">SELIC (acumulada no mês)</option><option value="tr">TR (taxa referencial)</option><option value="manual">Informar o índice acumulado</option></select></label>
+<label class="tool-field"><span>Data inicial</span><input id="cm-ini" type="date" min="1994-07-01" value="2025-01-10" /></label>
+<label class="tool-field"><span>Data final</span><input id="cm-fim" type="date" min="1994-07-01" value="2026-01-10" /></label>
+<label class="tool-field" id="cm-manual-wrap" hidden><span>Índice acumulado do período (%)</span><input id="cm-manual" type="text" inputmode="decimal" placeholder="Ex.: 4,26" /></label>
+</div>
+<label class="tool-check"><input id="cm-incluir" type="checkbox" /><span><b>Incluir o índice do mês da data final</b>Por padrão o índice do mês final não entra, porque ele só é divulgado no mês seguinte.</span></label>
+<h3 class="cm-sub">Juros e multa <small class="tool-counter">opcional</small></h3>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Juros de mora (% ao mês)</span><input id="cm-juros" type="text" inputmode="decimal" placeholder="Ex.: 1" /></label>
+<label class="tool-field"><span>Tipo de juros</span><select id="cm-juros-tipo"><option value="simples" selected>Simples</option><option value="composto">Compostos</option></select></label>
+<label class="tool-field"><span>Juros calculados sobre</span><select id="cm-juros-base"><option value="corrigido" selected>Valor corrigido</option><option value="original">Valor original</option></select></label>
+<label class="tool-field"><span>Multa (%)</span><input id="cm-multa" type="text" inputmode="decimal" placeholder="Ex.: 2" /></label>
+</div>
+<div class="tool-actions"><button class="tool-primary" type="submit">Calcular</button><button class="tool-secondary" type="reset">Limpar</button></div>
+</form>
+<p id="cm-status" class="tool-status" role="status" aria-live="polite"></p>
+<div id="cm-result" class="tax-result" aria-live="polite"></div>
+<div id="cm-poder" class="tax-result" aria-live="polite"></div>
+<button id="cm-csv" class="tool-secondary fin-csv" type="button" hidden>Baixar índices mês a mês em CSV</button>
+<div id="cm-tabela"></div>
+</div>
+
+<div class="fin-section" id="poder-de-compra">
+<h2>Poder de compra de R$ 100 entre duas datas</h2><p class="tool-intro">Escolha a data inicial, a data final e o índice. Você vê quanto R$ 100 da data inicial valem na data final e quanto R$ 100 da data final compram em valores da data inicial. Os valores iniciais mostram R$ 100 de janeiro de 2020 em janeiro de 2025, pelo IPCA.</p>
+<form id="pc-form" autocomplete="off" novalidate>
+<div class="tool-form-grid">
+<label class="tool-field"><span>Valor (R$)</span><input id="pc-valor" type="text" inputmode="decimal" placeholder="100,00" value="100,00" /></label>
+<label class="tool-field"><span>Índice</span><select id="pc-indice"><option value="ipca" selected>IPCA (IBGE)</option><option value="igpm">IGP-M (FGV)</option><option value="inpc">INPC (IBGE)</option><option value="selic">SELIC (acumulada no mês)</option><option value="tr">TR (taxa referencial)</option><option value="manual">Informar o índice acumulado</option></select></label>
+<label class="tool-field"><span>Data inicial</span><input id="pc-ini" type="date" min="1994-07-01" value="2020-01-10" /></label>
+<label class="tool-field"><span>Data final</span><input id="pc-fim" type="date" min="1994-07-01" value="2025-01-10" /></label>
+<label class="tool-field" id="pc-manual-wrap" hidden><span>Índice acumulado do período (%)</span><input id="pc-manual" type="text" inputmode="decimal" placeholder="Ex.: 33,46" /></label>
+</div>
+<div class="tool-actions"><button class="tool-primary" type="submit">Ver poder de compra</button><button class="tool-secondary" type="reset">Limpar</button></div>
+</form>
+<p id="pc-status" class="tool-status" role="status" aria-live="polite"></p>
+<div id="pc-result" class="tax-result" aria-live="polite"></div>
+</div>
+
+<div class="tool-note"><strong>Índices do Banco Central, nada estimado.</strong> Os índices mensais são consultados na API pública do Banco Central (SGS) quando você calcula. Se a consulta falhar ou o índice de algum mês ainda não tiver sido divulgado, a página avisa e não inventa valor: você pode tentar de novo ou informar o índice acumulado à mão. Esta é uma ferramenta de apoio, e contratos, leis e decisões judiciais podem exigir outro índice, outra data-base ou outro arredondamento.</div>
+</section>
+
+<section class="tool-info"><article><h3>Fator e valor corrigido</h3><p>O resultado mostra o fator de correção com oito casas, a variação acumulada e a tabela mês a mês, que você pode baixar em CSV.</p></article><article><h3>Juros e multa</h3><p>Some juros simples ou compostos e multa sobre o valor corrigido, e veja o total atualizado.</p></article><article><h3>Direto do Banco Central</h3><p>IPCA, IGP-M, INPC, SELIC e TR são lidos da API pública do Banco Central, no seu navegador, sem cadastro.</p></article></section>
+
+<article class="tool-article" id="como-calcular">
+<h2>Como calcular a correção monetária, passo a passo</h2>
+<p>Corrigir um valor é multiplicá-lo por um número, o <em>fator de correção</em>, que resume a inflação (ou outro índice) do período. O processo tem quatro passos.</p>
+<ol>
+<li><strong>Defina o valor e as datas.</strong> A data inicial é a de origem da dívida, do contrato ou do último reajuste. A final é a data até a qual você quer atualizar.</li>
+<li><strong>Escolha o índice.</strong> O contrato, a lei ou a decisão judicial diz qual. Sem indicação, o IPCA é a escolha mais comum para atualizar valores pela inflação.</li>
+<li><strong>Monte o fator.</strong> Para cada mês do período, some 1 à taxa do mês (em fração) e multiplique tudo: fator = (1 + i₁) × (1 + i₂) × … × (1 + iₙ). Um mês de 0,50% entra como 1,0050.</li>
+<li><strong>Multiplique.</strong> Valor corrigido = valor original × fator. A correção é a diferença entre o valor corrigido e o original.</li>
+</ol>
+<p>Se o índice já vem acumulado, o fator é simplesmente 1 + acumulado ÷ 100. O acumulado de 4,26% dá fator 1,0426.</p>
+<h2>Quais meses entram na conta</h2>
+<p>O índice de um mês mede a inflação daquele mês e é divulgado no mês seguinte. Por isso, a conta vai do mês da data inicial até o mês <em>anterior</em> ao da data final. De 10/01/2025 a 10/01/2026 entram os 12 índices de janeiro a dezembro de 2025. Quando as duas datas estão no mesmo mês, não há índice a aplicar e o fator é 1. A calculadora usa meses cheios, sem proporcional por dias. Se o seu contrato manda calcular pro rata dia, ou incluir o mês da data final, ajuste a data ou marque a opção correspondente.</p>
+<h2>Como somar juros e multa</h2>
+<ul>
+<li><strong>Juros simples:</strong> base × taxa ao mês × meses. Com R$ 10.426,44 de base, 1% ao mês e 12 meses: 10.426,44 × 0,01 × 12 = R$ 1.251,17.</li>
+<li><strong>Juros compostos:</strong> base × ((1 + taxa)<sup>meses</sup> − 1). Com a mesma base: 10.426,44 × (1,01<sup>12</sup> − 1) = R$ 1.322,33.</li>
+<li><strong>Multa:</strong> porcentagem única sobre o valor corrigido. 2% de R$ 10.426,44 são R$ 208,53.</li>
+<li><strong>Meses de juros:</strong> contam-se os meses cheios entre as datas e os dias que sobram valem 1/30 de mês.</li>
+</ul>
+<h2>Qual índice usar</h2>
+<table class="ferias-table ferias-ref"><thead><tr><th>Índice</th><th>O que mede</th><th>Onde costuma aparecer</th></tr></thead><tbody>
+<tr><td>IPCA (IBGE)</td><td>Inflação oficial ao consumidor</td><td>Metas de inflação, títulos públicos, atualização de dívidas e contratos</td></tr>
+<tr><td>IGP-M (FGV)</td><td>Preços no atacado, construção e consumidor</td><td>Contratos de aluguel e de energia</td></tr>
+<tr><td>INPC (IBGE)</td><td>Inflação para famílias de até 5 salários mínimos</td><td>Reajustes salariais e benefícios</td></tr>
+<tr><td>SELIC (Banco Central)</td><td>Taxa básica de juros, acumulada no mês</td><td>Atualização de tributos federais e de alguns débitos</td></tr>
+<tr><td>TR (Banco Central)</td><td>Taxa referencial</td><td>FGTS, poupança e financiamentos habitacionais</td></tr>
+</tbody></table>
+<p>A SELIC e a TR não são índices de inflação: a SELIC remunera o dinheiro, e a TR está perto de zero há anos. A calculadora as oferece porque muitas regras mandam corrigir por elas.</p>
+
+<h2>Exemplos com índices reais</h2>
+<div class="ferias-examples">
+<section><h3>1. R$ 10.000 corrigidos pelo IPCA de 2025</h3>
+<p>Os 12 índices mensais de 2025 acumulam 4,2644%, e o fator é <strong>1,04264385</strong>. R$ 10.000,00 × 1,04264385 = <strong>R$ 10.426,44</strong>, ou seja, R$ 426,44 de correção. Na calculadora, use data inicial 10/01/2025 e final 10/01/2026.</p></section>
+<section><h3>2. Correção que reduz o valor: IGP-M de 2025</h3>
+<p>O IGP-M de 2025 acumulou variação negativa, e o fator foi <strong>0,98957833</strong>. R$ 10.000,00 × 0,98957833 = <strong>R$ 9.895,78</strong>. Quando o índice fica abaixo de zero, o valor corrigido é menor, e cabe ao contrato dizer se a redução vale.</p></section>
+<section><h3>3. Com juros e multa</h3>
+<p>Sobre o valor corrigido de R$ 10.426,44, juros simples de 1% ao mês por 12 meses somam R$ 1.251,17 e a multa de 2% soma R$ 208,53. O total atualizado é de R$ 10.426,44 + R$ 1.251,17 + R$ 208,53 = <strong>R$ 11.886,14</strong>.</p></section>
+<section><h3>4. Poder de compra de R$ 100 entre janeiro de 2020 e janeiro de 2025</h3>
+<p>O IPCA de 2020 a 2024 acumulou 33,46% (fator <strong>1,33461426</strong>). Isso significa que R$ 100 de janeiro de 2020 equivalem a <strong>R$ 133,46</strong> em janeiro de 2025. Do outro lado, R$ 100 de janeiro de 2025 compram o que <strong>R$ 74,93</strong> compravam em janeiro de 2020: o dinheiro perdeu cerca de 25% do poder de compra.</p></section>
+</div>
+
+<h2 id="como-fazer-na-calculadora-financeira">Como fazer na calculadora financeira (estilo 12C)</h2>
+<p>A calculadora abaixo é a mesma da página <a href="/ferramentas/calculadora-financeira/">Calculadora financeira</a>. Ela não busca índices, mas faz a conta quando você já tem o fator ou o acumulado do período (a calculadora acima mostra os dois). Clique nos botões “Testar na calculadora” para ela digitar tudo e mostrar o resultado no visor. Nas calculadoras de pilha (RPN), digite o primeiro número, aperte <strong>ENTER</strong>, digite o segundo e aperte a operação.</p>
+</article>
+
+<section class="tool-workspace" id="calculadora-financeira">
+<div class="fin-wrap"><div class="fin-body" id="fin-calc" role="group" aria-label="Calculadora financeira estilo 12C">
+<div class="fin-top"><span class="fin-brand">Calculadora financeira</span><span class="fin-model">Estilo 12C</span></div>
+<div class="fin-stripe" aria-hidden="true"></div>
+<div class="fin-lcdbox"><div class="fin-lcd"><div class="fin-digits" aria-hidden="true"></div><div class="fin-ind" aria-hidden="true"><span data-ind="f">f</span><span data-ind="g">g</span><span data-ind="beg">BEG</span><span data-ind="dmy">D.MY</span><span data-ind="sto">STO</span></div><span class="fin-readout" role="status" aria-live="polite"></span></div></div>
+<div class="fin-keys"></div>
+<p class="fin-status" role="status" aria-live="polite"></p>
+<p class="fin-credit">Ilustração própria, inspirada no estilo das calculadoras financeiras clássicas. Sem ligação com nenhum fabricante.</p>
+</div></div>
+<p class="fin-hint">No celular, gire o aparelho para a horizontal para ter teclas maiores.</p>
+</section>
+
+<article class="tool-article" id="exemplos-12c">
+<div class="ferias-examples">
+<section><h3>A. Corrigir pelo fator</h3>
+<p>Valor × fator. Para R$ 10.000 e fator 1,04264385: <span class="fin-seq">10000 ENTER 1.04264385 ×</span>. O visor mostra <strong>10.426,44</strong>, o valor corrigido.</p><button class="fin-demo" type="button" data-fin-demo="10000 enter 1.04264385 mul">Testar na calculadora</button></section>
+<section><h3>B. Corrigir pelo índice acumulado em %</h3>
+<p>Se você só tem o acumulado, 4,26%, use a tecla % (calcula a porcentagem do valor) e some: <span class="fin-seq">10000 ENTER 4.26 % +</span>. O visor mostra <strong>10.426,00</strong>. Dá uns centavos a menos que o exemplo A porque 4,26% é o acumulado arredondado (o exato é 4,2644%). Por isso o fator com oito casas é o mais preciso.</p><button class="fin-demo" type="button" data-fin-demo="10000 enter 4.26 pct add">Testar na calculadora</button></section>
+<section><h3>C. Multiplicar os índices mês a mês</h3>
+<p>Para jan, fev e mar de 2025 no IPCA (0,16%, 1,31% e 0,56%): <span class="fin-seq">10000 ENTER 1.0016 × 1.0131 × 1.0056 ×</span>. Cada índice entra como 1 mais a taxa em fração, e o valor vai sendo corrigido mês a mês. O visor mostra <strong>10.204,03</strong>.</p><button class="fin-demo" type="button" data-fin-demo="10000 enter 1.0016 mul 1.0131 mul 1.0056 mul">Testar na calculadora</button></section>
+<section><h3>D. Descobrir a variação entre dois valores</h3>
+<p>Tem o valor original e o corrigido e quer saber a variação? Use a tecla Δ%: <span class="fin-seq">10000 ENTER 10426.44 Δ%</span>. O visor mostra <strong>4,26</strong> (% de variação).</p><button class="fin-demo" type="button" data-fin-demo="10000 enter 10426.44 delta">Testar na calculadora</button></section>
+<section><h3>E. Taxa média mensal do período</h3>
+<p>Quanto seria, por mês, uma taxa constante que leve R$ 10.000 a R$ 10.426,44 em 12 meses? <span class="fin-seq">10000 CHS PV 10426.44 FV 12 n i</span>. O visor mostra <strong>0,35</strong> (% ao mês, em média). Com a taxa constante, o resultado final é o mesmo da correção mês a mês.</p><button class="fin-demo" type="button" data-fin-demo="10000 chs pv 10426.44 fv 12 n i">Testar na calculadora</button></section>
+<section><h3>F. Juros simples sobre o valor corrigido</h3>
+<p>Juros de 1% ao mês por 12 meses sobre R$ 10.426,44, somados ao principal: <span class="fin-seq">10426.44 ENTER 1 % 12 × +</span>. A tecla % calcula 1% do valor (104,26), o × 12 transforma em 12 meses (1.251,17) e o + soma ao valor corrigido. O visor mostra <strong>11.677,61</strong>.</p><button class="fin-demo" type="button" data-fin-demo="10426.44 enter 1 pct 12 mul add">Testar na calculadora</button></section>
+<section><h3>G. Juros compostos sobre o valor corrigido</h3>
+<p>Os mesmos 1% ao mês, agora compostos: <span class="fin-seq">10426.44 CHS PV 12 n 1 i FV</span>. O visor mostra <strong>11.748,77</strong>, ou R$ 1.322,33 de juros.</p><button class="fin-demo" type="button" data-fin-demo="10426.44 chs pv 12 n 1 i fv">Testar na calculadora</button></section>
+<section><h3>H. Multa de 2%</h3>
+<p>Multa sobre o valor corrigido, somada a ele: <span class="fin-seq">10426.44 ENTER 2 % +</span>. O visor mostra <strong>10.634,97</strong> (a multa é 208,53).</p><button class="fin-demo" type="button" data-fin-demo="10426.44 enter 2 pct add">Testar na calculadora</button></section>
+<section><h3>I. Poder de compra de R$ 100</h3>
+<p>Com o fator do IPCA de 2020 a 2024, 1,33461426: quanto R$ 100 de 2020 valem em 2025? <span class="fin-seq">100 ENTER 1.33461426 ×</span>. O visor mostra <strong>133,46</strong>.</p><button class="fin-demo" type="button" data-fin-demo="100 enter 1.33461426 mul">Testar na calculadora</button>
+<p>E quanto R$ 100 de 2025 compram em valores de 2020? É a divisão: <span class="fin-seq">100 ENTER 1.33461426 ÷</span>. O visor mostra <strong>74,93</strong>.</p><button class="fin-demo" type="button" data-fin-demo="100 enter 1.33461426 div">Testar na calculadora</button></section>
+</div>
+<p>Para limpar tudo entre um exemplo e outro, use <strong>f</strong> e depois <strong>CLx</strong> (REG). Os botões já fazem isso sozinhos. Mais exemplos de uso das teclas estão no <a href="/ferramentas/calculadora-financeira/#guia-rapido">guia rápido da calculadora financeira</a>.</p>
+
+<h2>Perguntas frequentes</h2>
+<div class="ferias-faq">
+<details><summary>O que é correção monetária?</summary><p>É a atualização de um valor para repor a perda de poder de compra causada pela inflação. Ela não é lucro nem juros: só mantém o valor “do mesmo tamanho” ao longo do tempo. Corrigir R$ 1.000 por um índice de 5% resulta em R$ 1.050, que compram aproximadamente o mesmo que os R$ 1.000 compravam antes.</p></details>
+<details><summary>Como calcular a correção monetária?</summary><p>Multiplique o valor pelo fator de correção. O fator é o produto dos índices mensais do período: (1 + taxa do mês 1) × (1 + taxa do mês 2) × … Se o acumulado for 4,26%, o fator é 1,0426 e R$ 10.000 viram R$ 10.426. A calculadora busca os índices no Banco Central e faz a multiplicação mês a mês.</p></details>
+<details><summary>Qual índice devo usar: IPCA, IGP-M, INPC, SELIC ou TR?</summary><p>Use o que o contrato, a lei ou a decisão judicial determinar. Como referência geral: o IPCA é a inflação oficial e serve para atualizar preços e dívidas; o IGP-M é muito usado em contratos de aluguel; o INPC mede a inflação para famílias de menor renda e aparece em reajustes salariais; a SELIC é usada para atualizar tributos federais e alguns débitos; a TR remunera o FGTS e aparece em financiamentos habitacionais.</p></details>
+<details><summary>Por que o índice do mês final não entra na conta?</summary><p>Porque o índice de um mês mede a variação ao longo daquele mês, e ele só é divulgado no mês seguinte. Corrigir de janeiro de 2025 a janeiro de 2026 usa os índices de janeiro a dezembro de 2025, como faz a calculadora do cidadão do Banco Central. Se o seu contrato manda incluir o índice do mês da data final, marque a opção “Incluir o índice do mês da data final”.</p></details>
+<details><summary>E se o índice do mês ainda não foi divulgado?</summary><p>A calculadora avisa e não calcula. Ela nunca estima um valor que o Banco Central ainda não publicou. Escolha uma data final mais antiga ou use a opção “Informar o índice acumulado” para digitar a variação que você já conhece.</p></details>
+<details><summary>Como calcular juros e multa sobre o valor corrigido?</summary><p>Os juros de mora são cobrados em % ao mês, simples (taxa × meses × base) ou compostos (base × ((1 + taxa)ⁿ − 1)). A base costuma ser o valor corrigido, mas alguns contratos usam o valor original, por isso a calculadora deixa escolher. A multa é uma porcentagem única, aplicada aqui sobre o valor corrigido. Confira no contrato quais regras valem.</p></details>
+<details><summary>Qual a diferença entre correção monetária e juros?</summary><p>A correção repõe a inflação, e os juros remuneram quem esperou para receber (ou penalizam o atraso). Quando os dois aparecem juntos, o valor é primeiro corrigido e depois os juros incidem, em geral, sobre o valor já corrigido.</p></details>
+<details><summary>O que significa o poder de compra de R$ 100?</summary><p>É o quanto R$ 100 de uma data valem em outra, pelo índice escolhido. Com a inflação, R$ 100 de hoje compram menos do que R$ 100 de cinco anos atrás. O resultado mostra os dois lados: quanto R$ 100 da data inicial valem na data final e quanto R$ 100 da data final compram, em valores da data inicial.</p></details>
+<details><summary>Posso usar a correção monetária de aluguel pelo IGP-M?</summary><p>Pode usar a calculadora para simular, mas o reajuste correto é o que está no contrato. Alguns contratos usam o IGP-M, outros o IPCA ou outro índice, e o mês-base (aniversário do contrato) define quais 12 meses entram. Informe a data do último reajuste como inicial e a data do novo reajuste como final.</p></details>
+<details><summary>O índice pode ser negativo? O valor corrigido pode diminuir?</summary><p>Pode. Quando um índice acumula variação negativa (deflação), o fator fica abaixo de 1 e o valor corrigido é menor que o original. Isso aconteceu com o IGP-M em 2025, por exemplo. Se o contrato não permitir correção negativa, o valor a aplicar é o original: confira a cláusula.</p></details>
+<details><summary>Os índices são oficiais e atualizados?</summary><p>Sim. Os dados vêm do Sistema Gerenciador de Séries Temporais (SGS) do Banco Central do Brasil, que reúne as séries do IBGE (IPCA e INPC), da FGV (IGP-M) e do próprio Banco Central (SELIC e TR). A consulta é feita pelo seu navegador no momento do cálculo. Para uso em processo judicial ou fiscal, confira o resultado na fonte oficial.</p></details>
+<details><summary>Como fazer esse cálculo na calculadora financeira estilo 12C?</summary><p>Com o fator em mãos, digite o valor, ENTER, o fator e a tecla ×. Também é possível usar as teclas n, i, PV e FV quando a taxa é constante, e a tecla % para juros e multa. A seção “Como fazer na calculadora financeira” desta página tem exemplos com botões que digitam tudo por você.</p></details>
+</div>
+
+<h2>Fontes</h2>
+<ul class="ferias-sources">
+<li><a href="https://dadosabertos.bcb.gov.br/" rel="noopener" target="_blank">Banco Central: dados abertos e API do SGS</a>, séries 433 (IPCA), 189 (IGP-M), 188 (INPC), 4390 (SELIC acumulada no mês) e 7811 (TR)</li>
+<li><a href="https://www3.bcb.gov.br/CALCIDADAO/publico/exibirFormCorrecaoValores.do?method=exibirFormCorrecaoValores" rel="noopener" target="_blank">Calculadora do cidadão do Banco Central: correção de valores</a>, a referência de método para os meses usados</li>
+<li><a href="https://www.ibge.gov.br/explica/inflacao.php" rel="noopener" target="_blank">IBGE: inflação (IPCA e INPC)</a></li>
+</ul>
+<p class="ferias-src">Fórmulas padrão de matemática financeira. Para uso em processo judicial, contrato ou obrigação fiscal, confira o índice, a data-base e o arredondamento nas regras que valem para o seu caso.</p>
+</article>
+
+</div><footer class="content-footer tools-footer">
+  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
+  <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
+</footer></main>
+<script src="/correcao-monetaria.js?v=1" defer></script>
+<script src="/ferramentas.js?v=325" defer></script>
+<script src="/calc-financeira.js?v=1" defer></script>
+<script src="/calc-financeira-ui.js?v=2" defer></script>
+<script src="/content-nav.js?v=245" defer></script>
+</body></html>

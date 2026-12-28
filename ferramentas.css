@@ -426,3 +426,7 @@
 .fin-table tbody tr:nth-child(even){background:#fbfdfc}
 .fin-section+.fin-section{border-top:1px solid var(--tl-line);margin-top:34px;padding-top:30px}
 .fin-csv{margin-top:12px}
+.cm-sub{color:var(--tl-ink);font-size:16px;font-weight:800;margin:22px 0 4px}
+.cm-sub small{color:var(--tl-soft);font-weight:500}
+#cm-poder:not(:empty){margin-top:14px}
+.fin-csv[hidden]{display:none}

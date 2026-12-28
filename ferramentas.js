@@ -2990,6 +2990,188 @@
     render13();
   }
 
+  // ---------- Correção monetária e poder de compra (índices do Banco Central, SGS) ----------
+  // Os índices são buscados no navegador. Se a API falhar ou faltar algum mês, nada é estimado: a página avisa
+  // e oferece informar o índice acumulado à mão.
+  function setupCorrecao() {
+    const CM = window.CorrecaoMonetaria;
+    const form = $('#cm-form');
+    const formPc = $('#pc-form');
+    if (!CM || !form || !formPc) return;
+    const cache = new Map();
+    const fmtData = (d) => `${String(d.d).padStart(2, '0')}/${String(d.m).padStart(2, '0')}/${d.y}`;
+    const fmtMes = (key) => `${key.slice(5)}/${key.slice(0, 4)}`;
+    const pct = (n, casas = 4) => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: casas })}%`;
+    const fatorTxt = (f) => f.toLocaleString('pt-BR', { minimumFractionDigits: 8, maximumFractionDigits: 8 });
+
+    ['cm-valor', 'pc-valor'].forEach((id) => $(`#${id}`).addEventListener('blur', (e) => {
+      const n = parseAmount(e.target.value);
+      if (e.target.value.trim() && Number.isFinite(n) && n >= 0) e.target.value = n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }));
+
+    const buscarSerie = async (chave, ini, fim) => {
+      const info = CM.INDICES[chave];
+      const dd = (y, m, d) => `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+      const ultimo = new Date(Date.UTC(fim.y, fim.m, 0)).getUTCDate();
+      const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${info.serie}/dados?formato=json&dataInicial=${dd(ini.y, ini.m, 1)}&dataFinal=${dd(fim.y, fim.m, ultimo)}`;
+      if (cache.has(url)) return cache.get(url);
+      let ultimoErro;
+      for (let tentativa = 0; tentativa < 2; tentativa += 1) { // uma nova tentativa cobre falha passageira de rede
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 20000);
+        try {
+          const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
+          let mapa;
+          if (res.status === 404) mapa = new Map(); // o SGS responde 404 quando não há dados no intervalo
+          else if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          else mapa = CM.parseSgs(await res.json());
+          cache.set(url, mapa);
+          return mapa;
+        } catch (err) { ultimoErro = err; } finally { clearTimeout(timer); }
+      }
+      throw ultimoErro;
+    };
+
+    // Lê datas e devolve o fator, ou { erro } com a mensagem para a pessoa.
+    const obterFator = async ({ iniTxt, fimTxt, chave, manualTxt, incluir }) => {
+      const ini = CM.parseISO(iniTxt);
+      const fim = CM.parseISO(fimTxt);
+      if (!ini || !fim) return { erro: 'Informe a data inicial e a data final.' };
+      if (fim.y * 10000 + fim.m * 100 + fim.d < ini.y * 10000 + ini.m * 100 + ini.d) return { erro: 'A data final precisa ser igual ou posterior à data inicial.' };
+      if (ini.y < 1994) return { erro: 'Os índices do Plano Real começam em 1994. Informe uma data inicial a partir de 1994.' };
+      if (chave === 'manual') {
+        const v = parseAmount(manualTxt);
+        if (!manualTxt.trim() || !Number.isFinite(v)) return { erro: 'Informe o índice acumulado do período, em %. Exemplo: 4,26.' };
+        if (v <= -100) return { erro: 'O índice acumulado precisa ser maior que −100%.' };
+        return { ini, fim, fator: 1 + v / 100, rotulo: 'Índice informado por você', linhas: [], manual: true };
+      }
+      const comps = CM.competencias(ini, fim, incluir);
+      if (!comps.length) return { ini, fim, fator: 1, rotulo: CM.INDICES[chave].nome, linhas: [], comps };
+      let mapa;
+      try { mapa = await buscarSerie(chave, ini, fim); } catch (err) {
+        return { erro: 'Não foi possível consultar o índice no Banco Central agora. Nenhum valor foi estimado. Tente de novo em instantes ou escolha “Informar o índice acumulado” e digite a variação do período.', falhaApi: true };
+      }
+      const r = CM.fatorAcumulado(comps, mapa);
+      if (r.faltantes.length) {
+        const lista = r.faltantes.length > 3 ? `${fmtMes(r.faltantes[0])} a ${fmtMes(r.faltantes[r.faltantes.length - 1])}` : r.faltantes.map(fmtMes).join(', ');
+        return { erro: `O ${CM.INDICES[chave].nome} de ${lista} ainda não foi divulgado pelo Banco Central. Escolha uma data final mais antiga (o índice de um mês só sai no mês seguinte) ou informe o índice acumulado.`, falhaApi: false };
+      }
+      return { ini, fim, fator: r.fator, rotulo: CM.INDICES[chave].nome, linhas: r.linhas, comps };
+    };
+
+    // Mostra/oculta o campo manual
+    const syncManual = () => { $('#cm-manual-wrap').hidden = $('#cm-indice').value !== 'manual'; };
+    $('#cm-indice').addEventListener('change', syncManual);
+    syncManual();
+
+    let ultimo = null;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const out = $('#cm-result');
+      out.innerHTML = '';
+      $('#cm-poder').innerHTML = '';
+      $('#cm-tabela').replaceChildren();
+      $('#cm-csv').hidden = true;
+      ultimo = null;
+      const valor = parseAmount($('#cm-valor').value);
+      const jurosMes = $('#cm-juros').value.trim() ? parseAmount($('#cm-juros').value) : 0;
+      const multa = $('#cm-multa').value.trim() ? parseAmount($('#cm-multa').value) : 0;
+      if (!$('#cm-valor').value.trim() || !Number.isFinite(valor) || valor <= 0) { setTaxStatus('cm-status', 'Informe o valor a corrigir, em reais. Exemplo: 10.000,00.', 'error'); return; }
+      if (![jurosMes, multa].every(Number.isFinite) || jurosMes < 0 || multa < 0 || jurosMes > 100 || multa > 100) { setTaxStatus('cm-status', 'Confira os juros e a multa: use porcentagens como 1 ou 2, entre 0 e 100.', 'error'); return; }
+      const chave = $('#cm-indice').value;
+      setTaxStatus('cm-status', chave === 'manual' ? '' : 'Consultando o índice no Banco Central…');
+      const botao = form.querySelector('.tool-primary');
+      botao.disabled = true;
+      let f;
+      try {
+        f = await obterFator({ iniTxt: $('#cm-ini').value, fimTxt: $('#cm-fim').value, chave, manualTxt: $('#cm-manual').value, incluir: $('#cm-incluir').checked });
+      } finally { botao.disabled = false; }
+      if (f.erro) {
+        setTaxStatus('cm-status', f.erro, 'error');
+        if (f.falhaApi) { $('#cm-indice').value = 'manual'; syncManual(); }
+        return;
+      }
+      setTaxStatus('cm-status', '');
+      const meses = CM.mesesEntre(f.ini, f.fim);
+      const r = CM.calcular({ valor: round2(valor), fator: f.fator, jurosMes, jurosTipo: $('#cm-juros-tipo').value, jurosBase: $('#cm-juros-base').value, multa, meses });
+      const rows = [
+        ['Valor original', money(valor)],
+        ['Período', `${fmtData(f.ini)} a ${fmtData(f.fim)}`],
+        [f.manual ? 'Índice' : `Índice (${f.rotulo})`, f.manual ? 'informado por você' : `${f.linhas.length} ${f.linhas.length === 1 ? 'mês' : 'meses'}${f.linhas.length ? `, de ${fmtMes(f.linhas[0].key)} a ${fmtMes(f.linhas[f.linhas.length - 1].key)}` : ''}`],
+        ['Variação acumulada', pct(r.variacao)],
+        ['Fator de correção', fatorTxt(f.fator), true],
+        ['Correção monetária', money(r.correcao)],
+        ['Valor corrigido', money(r.corrigido), true],
+      ];
+      if (jurosMes > 0) rows.push([`Juros de ${pct(jurosMes, 4)} ao mês (${$('#cm-juros-tipo').value}, ${meses.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} meses)`, money(r.juros)]);
+      if (multa > 0) rows.push([`Multa de ${pct(multa, 4)}`, money(r.multa)]);
+      if (jurosMes > 0 || multa > 0) rows.push(['Total com juros e multa', money(r.total), true]);
+      const formula = `${money(valor)} × ${fatorTxt(f.fator)} = ${money(r.corrigido)}`;
+      renderResult('cm-result', money(jurosMes > 0 || multa > 0 ? r.total : r.corrigido), jurosMes > 0 || multa > 0 ? 'Total atualizado' : 'Valor corrigido', rows,
+        `${formula}. ${f.linhas.length === 0 && !f.manual ? 'As datas estão no mesmo mês, por isso não há índice a aplicar.' : ''}`.trim());
+      mostrarPoder('cm-poder', 100, f);
+      if (f.linhas.length) {
+        const wrap = el('div', 'fin-table-wrap');
+        const table = el('table', 'fin-table');
+        const thead = el('thead'); const tr = el('tr');
+        ['Mês do índice', 'Variação do mês', 'Fator acumulado'].forEach((c) => tr.append(el('th', '', c)));
+        thead.append(tr);
+        const tbody = el('tbody');
+        f.linhas.forEach((l) => {
+          const row = el('tr');
+          [fmtMes(l.key), `${l.taxa.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%`, fatorTxt(l.fator)].forEach((c) => row.append(el('td', '', c)));
+          tbody.append(row);
+        });
+        table.append(thead, tbody); wrap.append(table);
+        $('#cm-tabela').append(wrap);
+        ultimo = { f, nome: f.rotulo };
+        $('#cm-csv').hidden = false;
+      }
+    });
+    form.addEventListener('reset', () => setTimeout(() => {
+      $('#cm-result').innerHTML = ''; $('#cm-poder').innerHTML = ''; $('#cm-tabela').replaceChildren(); $('#cm-csv').hidden = true; setTaxStatus('cm-status', ''); syncManual();
+    }, 0));
+    $('#cm-csv').addEventListener('click', () => {
+      if (!ultimo) return;
+      baixarCsv(`correcao-monetaria-${ultimo.nome.toLowerCase()}.csv`, ['Mes do indice', 'Variacao do mes (%)', 'Fator acumulado'],
+        ultimo.f.linhas.map((l) => [fmtMes(l.key), String(l.taxa).replace('.', ','), l.fator.toFixed(8).replace('.', ',')]));
+    });
+
+    // Poder de compra
+    const mostrarPoder = (id, valor, f) => {
+      const p = CM.poderDeCompra(round2(valor), f.fator);
+      const ganho = p.perdaPct < 0;
+      const nome = f.manual ? 'o índice informado' : f.rotulo;
+      renderResult(id, money(p.valeNaFinal), `${money(valor)} de ${fmtData(f.ini)} valem em ${fmtData(f.fim)}`, [
+        [`${money(valor)} de ${fmtData(f.ini)} equivalem, em ${fmtData(f.fim)}, a`, money(p.valeNaFinal), true],
+        [`${money(valor)} de ${fmtData(f.fim)} compram o mesmo que`, `${money(p.equivaleNaInicial)} de ${fmtData(f.ini)}`, true],
+        [ganho ? 'Ganho de poder de compra do dinheiro' : 'Perda de poder de compra do dinheiro', pct(Math.abs(p.perdaPct))],
+        ['Variação acumulada do índice', pct((f.fator - 1) * 100)],
+        ['Fator de correção', fatorTxt(f.fator)],
+      ], `Pelo ${nome}: ${money(valor)} × ${fatorTxt(f.fator)} = ${money(p.valeNaFinal)}. E ${money(valor)} ÷ ${fatorTxt(f.fator)} = ${money(p.equivaleNaInicial)}.`);
+    };
+
+    $('#pc-indice').addEventListener('change', () => { $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; });
+    formPc.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('#pc-result').innerHTML = '';
+      const valor = parseAmount($('#pc-valor').value);
+      if (!$('#pc-valor').value.trim() || !Number.isFinite(valor) || valor <= 0) { setTaxStatus('pc-status', 'Informe um valor em reais. Exemplo: 100,00.', 'error'); return; }
+      const chave = $('#pc-indice').value;
+      setTaxStatus('pc-status', chave === 'manual' ? '' : 'Consultando o índice no Banco Central…');
+      const botao = formPc.querySelector('.tool-primary');
+      botao.disabled = true;
+      let f;
+      try {
+        f = await obterFator({ iniTxt: $('#pc-ini').value, fimTxt: $('#pc-fim').value, chave, manualTxt: $('#pc-manual').value, incluir: false });
+      } finally { botao.disabled = false; }
+      if (f.erro) { setTaxStatus('pc-status', f.erro, 'error'); if (f.falhaApi) { $('#pc-indice').value = 'manual'; $('#pc-manual-wrap').hidden = false; } return; }
+      setTaxStatus('pc-status', '');
+      mostrarPoder('pc-result', valor, f);
+    });
+    formPc.addEventListener('reset', () => setTimeout(() => { $('#pc-result').innerHTML = ''; setTaxStatus('pc-status', ''); $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; }, 0));
+  }
+
   const tool = document.body.dataset.tool;
   if (tool === 'currency') { setupPtax(); setupCurrency(); }
   if (tool === 'qr') { setupQr(); setupPix(); }
@@ -3002,4 +3184,5 @@
   if (tool === 'financiamento') setupFinanciamento();
   if (tool === 'horas') setupHoras();
   if (tool === 'rescisao') setupRescisao();
+  if (tool === 'correcao') setupCorrecao();
 })();
