@@ -280,57 +280,12 @@
     return { id, nome, def, total: ids.length };
   }
 
-  // ---- animações: entrada/saída de cada passo, barra animada e título/instrução letra por letra ----
+  // ---- animação: só a barra de progresso anima entre os passos; o texto nunca muda de opacidade nem de posição ----
   const reduz = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let pctAnterior = 0, digitando = null, ocupado = false;
-  function pararDigitacao(completar) {
-    if (!digitando) return;
-    cancelAnimationFrame(digitando.raf);
-    if (completar) digitando.chars.forEach((c) => c.classList.add('on'));
-    digitando = null;
-  }
-  // Mantém o texto completo no DOM (leitores de tela leem tudo); só a opacidade das letras é animada, sem mudar o layout.
-  function prepararDigitacao(els) {
-    const chars = [];
-    els.forEach((el) => {
-      if (!el) return;
-      const texto = el.textContent;
-      el.textContent = '';
-      el.setAttribute('data-tw', '');
-      const frag = document.createDocumentFragment();
-      for (const ch of texto) {
-        if (ch === ' ' || ch === '\n') { frag.appendChild(document.createTextNode(ch)); continue; }
-        const sp = document.createElement('span'); sp.className = 'esp-ch'; sp.textContent = ch; frag.appendChild(sp); chars.push(sp);
-      }
-      el.appendChild(frag);
-    });
-    if (!chars.length) return;
-    const velocidade = Math.max(70, chars.length / 1.6); // letras por segundo; no máximo ~1,6 s por tela
-    const ini = performance.now();
-    digitando = { chars, raf: 0 };
-    const d = digitando;
-    const passo = (t) => {
-      if (digitando !== d) return;
-      const n = Math.max(0, Math.min(chars.length, Math.floor(((t - ini) / 1000) * velocidade)));
-      for (let i = d.feitos || 0; i < n; i += 1) chars[i].classList.add('on');
-      d.feitos = n;
-      if (n >= chars.length) { digitando = null; return; }
-      d.raf = requestAnimationFrame(passo);
-    };
-    d.raf = requestAnimationFrame(passo);
-  }
-  function trocar(delta) {
-    if (ocupado) return;
-    const inner = root.querySelector('.esp-inner');
-    pararDigitacao(true);
-    if (reduz() || !inner) { S.step += delta; render(true, delta); return; }
-    ocupado = true;
-    inner.classList.add(delta > 0 ? 'is-out' : 'is-out-back');
-    setTimeout(() => { ocupado = false; S.step += delta; render(true, delta); }, 160);
-  }
+  let pctAnterior = 0;
+  const trocar = (delta) => { S.step += delta; render(true, delta); };
 
   function render(foco, dir) {
-    pararDigitacao(false);
     const { nome, def, total } = stepAtual();
     const pct = Math.round(((S.step + 1) / total) * 100);
     const animar = foco !== false && !reduz();
@@ -338,18 +293,15 @@
     pctAnterior = pct;
     const ultimo = !!def.ultimo;
     const primeiro = S.step === 0;
-    root.innerHTML = `<div class="esp-top"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso"><i style="width:${larguraInicial}%"></i></div><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div></div>
+    root.innerHTML = `<div class="esp-top"><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="esp-progwrap"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Passo ${S.step + 1} de ${total}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="esp-stage"><div class="esp-inner"><h2 id="esp-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="esp-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="esp-erro" class="esp-erro" role="alert"></p></div></main>
 <footer class="esp-foot"><div class="esp-footin">${primeiro ? '<span></span>' : '<button type="button" class="esp-btn esp-sec" data-act="voltar">Voltar</button>'}<span class="esp-extra">${def.extra || ''}</span>${ultimo ? '<span></span>' : `<button type="button" class="esp-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.esp-stage');
     if (foco !== false) { stage.scrollTop = 0; const h = $('#esp-h'); if (h) h.focus({ preventScroll: true }); }
     root.dataset.nome = nome;
     if (animar) {
-      const inner = root.querySelector('.esp-inner');
-      inner.classList.add(dir < 0 ? 'in-back' : 'in-next');
       const barra = root.querySelector('.esp-prog i');
       requestAnimationFrame(() => requestAnimationFrame(() => { if (barra) barra.style.width = pct + '%'; }));
-      prepararDigitacao([$('#esp-h'), root.querySelector('.esp-lead')]);
     }
   }
   function renderSemPular() { // mantém a posição de rolagem ao reagir a uma escolha
@@ -400,8 +352,6 @@
     S.draft = novoDraft(); render();
   }
 
-  root.addEventListener('pointerdown', () => pararDigitacao(true), true);
-  root.addEventListener('keydown', () => pararDigitacao(true), true);
   root.addEventListener('click', (ev) => {
     const c = ev.target.closest('.esp-copy'); if (c) { copiar(c); return; }
     const b = ev.target.closest('[data-act]'); if (!b) return;

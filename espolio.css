@@ -11,9 +11,11 @@ html.esp-lock,html.esp-lock body{overflow:hidden}
 #esp-wizard{background:#f4f7f5;color:var(--tl-ink);display:flex;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;inset:0;position:fixed;z-index:2000}
 #esp-wizard[hidden]{display:none}
 .esp-top{background:#fff;border-bottom:1px solid var(--tl-line);flex:none}
-.esp-prog{background:#e2e9e5;height:6px}
-.esp-prog i{background:var(--tl-green);display:block;height:100%;transition:width .25s ease}
-.esp-topbar{align-items:center;color:var(--tl-soft);display:flex;font-size:14px;font-weight:700;justify-content:space-between;margin:0 auto;max-width:1000px;padding:10px 20px}
+.esp-progwrap{margin:0 auto;max-width:1000px;padding:0 20px 12px}
+.esp-prog{background:#dbe6e0;border-radius:999px;height:10px;overflow:hidden}
+.esp-top>.esp-prog{border-radius:0;height:6px} /* compatibilidade: a página de rescisão ainda usa a barra no formato antigo */
+.esp-prog i{background:#13795b;border-radius:999px;display:block;height:100%;min-width:10px}
+.esp-topbar{align-items:center;color:var(--tl-ink);display:flex;font-size:15px;font-weight:800;justify-content:space-between;margin:0 auto;max-width:1000px;padding:8px 20px 6px}
 .esp-close{background:none;border:0;border-radius:8px;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 10px}
 .esp-close:hover{background:#eef3f0;color:var(--tl-ink)}
 .esp-stage{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -87,24 +89,9 @@ html.esp-lock,html.esp-lock body{overflow:hidden}
 .esp-btn.esp-sec:hover{background:#f2f8f5}
 .esp-btn:focus-visible,.esp-close:focus-visible,.esp-copy:focus-visible,.esp-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
 
-/* Animações dos passos (desligadas com prefers-reduced-motion) */
-.esp-prog i{transition:width .45s cubic-bezier(.3,.7,.2,1)}
-.esp-inner.in-next{animation:espInNext .38s cubic-bezier(.2,.7,.2,1) both}
-.esp-inner.in-back{animation:espInBack .38s cubic-bezier(.2,.7,.2,1) both}
-.esp-inner.is-out,.esp-inner.is-out-back{pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-.esp-inner.is-out{opacity:0;transform:translateX(-28px)}
-.esp-inner.is-out-back{opacity:0;transform:translateX(28px)}
-.esp-inner.in-next>:not(h2):not(.esp-lead),.esp-inner.in-back>:not(h2):not(.esp-lead){animation:espFade .5s .2s ease both}
-.esp-ch{opacity:0;transition:opacity .14s ease}
-.esp-ch.on{opacity:1}
-@keyframes espInNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes espInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@keyframes espFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
-  .esp-prog i{transition:none}
-  .esp-inner.in-next,.esp-inner.in-back,.esp-inner.in-next>*,.esp-inner.in-back>*{animation:none!important}
-  .esp-ch{opacity:1;transition:none}
-}
+/* Só a barra de progresso anima (largura); o texto dos passos não tem fade, deslize nem digitação. */
+.esp-prog i{transition:width .5s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.esp-prog i{transition:none}}
 
 /* Relatório (tela e impressão) */
 .esp-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}
