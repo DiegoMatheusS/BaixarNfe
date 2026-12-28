@@ -5,10 +5,10 @@
   const KEY = 'pn-curriculo-v1';
   const COLORS = ['#13795b', '#1f4e8c', '#7a1f3d', '#2b2b2b', '#b35a00', '#5b3a9b', '#0b7285', '#8a1c1c'];
   const FONTS = {
-    sans: { label: 'Sem serifa (Arial)', css: 'Arial, "Liberation Sans", Helvetica, sans-serif' },
-    humanist: { label: 'Moderna (Calibri)', css: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif' },
-    serif: { label: 'Serifada (Georgia)', css: 'Georgia, "DejaVu Serif", "Times New Roman", serif' },
-    classic: { label: 'Clássica (Times)', css: '"Times New Roman", Times, "Liberation Serif", serif' }
+    sans: { label: 'Sem serifa (Arial)', css: "Arial, 'Liberation Sans', Helvetica, sans-serif" },
+    humanist: { label: 'Moderna (Calibri)', css: "Calibri, Carlito, 'Segoe UI', Arial, sans-serif" },
+    serif: { label: 'Serifada (Georgia)', css: "Georgia, 'DejaVu Serif', 'Times New Roman', serif" },
+    classic: { label: 'Clássica (Times)', css: "'Times New Roman', Times, 'Liberation Serif', serif" }
   };
   const SIZES = { p: '9.5pt', m: '10.5pt', g: '11.5pt' };
   const TEMPLATES = {
@@ -60,7 +60,7 @@
   /* ---------- Dados ---------- */
   function emptyData() {
     return {
-      tpl: 'moderno', color: COLORS[0], font: 'sans', size: 'm',
+      tpl: 'moderno', color: COLORS[0], font: 'sans', size: 'm', two: false,
       p: { name: '', role: '', email: '', phone: '', city: '', linkedin: '', site: '', extra: '', photo: '' },
       sections: [
         { id: 'summary', type: 'summary', title: STD_TITLES.summary, on: true, text: '' },
@@ -124,6 +124,7 @@
     if (/^#[0-9a-f]{6}$/i.test(raw.color || '')) d.color = raw.color.toLowerCase();
     if (FONTS[raw.font]) d.font = raw.font;
     if (SIZES[raw.size]) d.size = raw.size;
+    d.two = raw.two === true;
     const p = raw.p && typeof raw.p === 'object' ? raw.p : {};
     Object.keys(d.p).forEach((k) => { d.p[k] = str(p[k], k === 'photo' ? 600000 : 300); });
     if (!/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(d.p.photo)) d.p.photo = '';
@@ -224,13 +225,17 @@
     return `<section class="cv-sec cv-sec-${s.type}"><h2>${esc(s.title)}</h2>${body}</section>`;
   }
 
+  const BASE_PT = { p: 9.5, m: 10.5, g: 11.5 };
+  const MIN_PT = 8;
+  const fsFor = (d, k) => `${(BASE_PT[d.size] * k).toFixed(2)}pt`;
+
   function lum(hex) {
     const n = parseInt(hex.slice(1), 16);
     const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
     return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
   }
 
-  function renderResume(d) {
+  function renderResume(d, k = 1) {
     const p = d.p;
     const photo = p.photo && PHOTO_TPLS.includes(d.tpl) ? `<img class="cv-photo" src="${esc(p.photo)}" alt="" />` : '';
     const on = lum(d.color) > 0.42 ? '#14201c' : '#ffffff';
@@ -249,7 +254,7 @@
         : `<header class="cv-head">${nameHtml}${list}</header>`;
       body = `<div class="cv-one">${head}${sections.map(secHtml).join('')}</div>`;
     }
-    return `<div class="cv-root tpl-${d.tpl}" style="--a:${d.color};--on:${on};--cv-font:${FONTS[d.font].css};--cv-fs:${SIZES[d.size]}"><div class="cv-bg"></div>` +
+    return `<div class="cv-root tpl-${d.tpl}" style="--a:${d.color};--on:${on};--cv-font:${FONTS[d.font].css};--cv-fs:${fsFor(d, k)}"><div class="cv-bg"></div>` +
       `<table class="cv-sheet"><thead><tr><td><div class="cv-sp"></div></td></tr></thead><tbody><tr><td>${body}</td></tr></tbody><tfoot><tr><td><div class="cv-sp"></div></td></tr></tfoot></table></div>`;
   }
 
@@ -290,36 +295,72 @@
     stage.style.height = `${sheet.offsetHeight * scale}px`;
   }
 
-  function drawGuides(sheet) {
+  const MM = 96 / 25.4;
+  const pagesOf = (h) => Math.max(1, Math.ceil((h - 28 * MM) / (269 * MM) - 0.02));
+  let measureEl = null;
+  function measurePages(k) {
+    if (!measureEl) {
+      measureEl = document.createElement('div');
+      measureEl.setAttribute('aria-hidden', 'true');
+      measureEl.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none;width:210mm';
+      document.body.appendChild(measureEl);
+    }
+    measureEl.innerHTML = renderResume(S, k);
+    // margem de segurança de 1,5%: itens não se partem entre páginas, então caber "raspando" no preview pode virar 2 páginas no PDF
+    return Math.max(1, Math.ceil((measureEl.offsetHeight - 28 * MM) / (269 * MM * 0.985)));
+  }
+  // Maior escala (entre o mínimo legível e 100%) que faz o texto caber no alvo de páginas.
+  function fitScale() {
+    const target = S.two ? 2 : 1;
+    const kMin = Math.min(1, MIN_PT / BASE_PT[S.size]);
+    if (measurePages(1) <= target) return { k: 1, pages: measurePages(1), target, fits: true };
+    if (measurePages(kMin) > target) return { k: kMin, pages: measurePages(kMin), target, fits: false };
+    let lo = kMin, hi = 1;
+    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (measurePages(mid) <= target) lo = mid; else hi = mid; }
+    return { k: lo, pages: measurePages(lo), target, fits: true };
+  }
+
+  function drawGuides(sheet, info) {
     // Aproximação das quebras de página: cada página útil tem 297 - 2 x 14 mm.
-    const mm = 96 / 25.4;
-    const h = sheet.offsetHeight;
-    const pageH = 297 * mm;
-    const useful = 269 * mm;
-    const pages = Math.max(1, Math.ceil((h - 28 * mm) / useful - 0.02));
-    $('cv-pages').textContent = `≈ ${pages} ${pages === 1 ? 'página' : 'páginas'} A4`;
+    const useful = 269 * MM;
+    const pages = pagesOf(sheet.offsetHeight);
+    const info2 = info || { k: 1, fits: true, target: 1 };
+    const pct = Math.round(info2.k * 100);
+    $('cv-pages').textContent = `≈ ${pages} ${pages === 1 ? 'página' : 'páginas'} A4${info2.k < 0.995 ? ` · texto a ${pct}%` : ''}`;
+    const warn = $('cv-fit-warn');
+    warn.hidden = info2.fits;
+    if (!info2.fits) {
+      warn.textContent = info2.target === 1
+        ? `O conteúdo não cabe em uma folha A4 nem com o menor texto legível (${MIN_PT} pt), e ficou com ${pages} páginas. Para encurtar: deixe só as 3 ou 4 últimas experiências, resuma cada uma em 2 ou 3 linhas, remova cursos antigos e esconda seções que não ajudam na vaga. Se preferir, marque "Permitir 2 páginas".`
+        : `O conteúdo passa de 2 páginas mesmo com o menor texto legível. Resuma as experiências mais antigas e remova itens que não ajudam na vaga.`;
+    }
     sheet.querySelectorAll('.cv-guide').forEach((g) => g.remove());
     for (let k = 1; k < pages; k++) {
       const g = document.createElement('div');
       g.className = 'cv-guide';
-      g.style.top = `${14 * mm + useful * k + (k - 1) * 0}px`;
+      g.style.top = `${14 * MM + useful * k}px`;
       g.setAttribute('data-label', `Fim da página ${k} (aproximado)`);
       sheet.appendChild(g);
     }
-    void pageH;
   }
 
+  let fitK = 1;
+  let fitInfo = { k: 1, fits: true, target: 1 };
   function paint() {
-    const html = renderResume(S);
+    const fit = fitScale();
+    fitK = fit.k;
+    fitInfo = fit;
+    const html = renderResume(S, fit.k);
     $('cv-preview').innerHTML = html;
     $('cv-print-root').innerHTML = html;
-    drawGuides($('cv-preview'));
+    drawGuides($('cv-preview'), fit);
     fitPreview();
     document.querySelectorAll('[data-tpl]').forEach((b) => { const on = b.dataset.tpl === S.tpl; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
     document.querySelectorAll('[data-color]').forEach((b) => { const on = b.dataset.color === S.color; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
     $('cv-color').value = S.color;
     $('cv-font').value = S.font;
     $('cv-size').value = S.size;
+    $('cv-two').checked = S.two;
     $('cv-photo-note').hidden = PHOTO_TPLS.includes(S.tpl);
     $('cv-ats-note').hidden = S.tpl !== 'ats';
   }
@@ -511,8 +552,8 @@
     try {
       status('Gerando o arquivo Word...');
       if (!window.JSZip) await loadScript('/vendor/jszip.min.js');
-      if (!window.cvBuildDocx) await loadScript('/curriculo-docx.js?v=1');
-      const blob = await window.cvBuildDocx(S, window.JSZip);
+      if (!window.cvBuildDocx) await loadScript('/curriculo-docx.js?v=2');
+      const blob = await window.cvBuildDocx(S, window.JSZip, fitK);
       const slug = (S.p.name || 'curriculo').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'curriculo';
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -540,6 +581,7 @@
     colors.addEventListener('click', (e) => { const b = e.target.closest('[data-color]'); if (b) { S.color = b.dataset.color; changed(); } });
     $('cv-color').addEventListener('input', (e) => { S.color = e.target.value; changed(); });
     $('cv-font').addEventListener('change', (e) => { S.font = e.target.value; changed(); });
+    $('cv-two').addEventListener('change', (e) => { S.two = e.target.checked; changed(); });
     $('cv-size').addEventListener('change', (e) => { S.size = e.target.value; changed(); });
     $('cv-add').addEventListener('click', addSection);
     $('cv-photo').addEventListener('change', (e) => { setPhoto(e.target.files[0]); e.target.value = ''; });
@@ -554,7 +596,7 @@
     $('cv-clear').addEventListener('click', () => { if (window.confirm('Apagar tudo e começar um currículo em branco?')) { S = emptyData(); openSec.add('summary'); buildAll(); saveNow(); status('Currículo em branco. O rascunho anterior foi substituído.'); } });
     document.querySelectorAll('button[data-view]').forEach((b) => b.addEventListener('click', () => {
       document.querySelector('.cvb-layout').dataset.view = b.dataset.view;
-      drawGuides($('cv-preview'));
+      drawGuides($('cv-preview'), fitInfo);
       document.querySelectorAll('button[data-view]').forEach((x) => x.classList.toggle('is-on', x === b));
       fitPreview();
     }));
