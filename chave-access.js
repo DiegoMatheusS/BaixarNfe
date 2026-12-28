@@ -735,7 +735,7 @@ async function printFiscalDocumentsIsolated(documentNodes, { waitForAfterPrint =
   }
 
   const stylesheetUrl = new URL("/chave-access.css?v=162", window.location.href).href;
-  const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
+  const cteStylesheetUrl = new URL("/cte.css?v=23", window.location.href).href;
   const browserClass = printBrowserClass(userAgent);
 
   frameDocument.open();
@@ -824,7 +824,7 @@ function ensurePdfCaptureFrame() {
   }
 
   const stylesheetUrl = new URL("/chave-access.css?v=162", window.location.href).href;
-  const cteStylesheetUrl = new URL("/cte.css?v=22", window.location.href).href;
+  const cteStylesheetUrl = new URL("/cte.css?v=23", window.location.href).href;
   frameDocument.open();
   frameDocument.write(`<!doctype html>
     <html lang="pt-BR">
