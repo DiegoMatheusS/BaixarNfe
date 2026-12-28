@@ -28,6 +28,7 @@
   function safeStorage() { try { return window.localStorage; } catch (e) { return { getItem: function () { return null; }, setItem: function () { throw e; } }; } }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function curto(t) { return String(t).split(';')[0].replace(/[.:,\s]+$/, ''); }
+  function encurtar(t, n) { return t.length > n ? t.slice(0, n - 1).replace(/[\s(,]+$/, '') + '…' : t; }
   function plural(n, um, varios) { return n === 1 ? um : varios; }
   function milhar(n) { return n.toLocaleString('pt-BR'); }
   function formatarData(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : iso || ''; }
@@ -352,7 +353,7 @@
       itens = res.rows.map(function (i) { return { tipo: state.tab, idx: res.idx, i: i }; });
       if (res.pos && res.pos.length) {
         els.pos.hidden = false;
-        els.pos.innerHTML = '<p class="nc-rotulo">Posições com mais resultados (clique para filtrar)</p><div class="nc-chips">' + res.pos.map(function (p) { return '<button type="button" class="nc-chip" data-act="posicao" data-v="' + p.code + '"><b>' + N.fmtNcm(p.code) + '</b> ' + esc(curto(p.desc).slice(0, 60)) + ' <span class="nc-qtd">' + p.count + '</span></button>'; }).join('') + '</div>';
+        els.pos.innerHTML = '<p class="nc-rotulo">Posições com mais resultados (clique para filtrar)</p><div class="nc-chips">' + res.pos.map(function (p) { return '<button type="button" class="nc-chip" data-act="posicao" data-v="' + p.code + '"><b>' + N.fmtNcm(p.code) + '</b> ' + esc(encurtar(curto(p.desc), 58)) + ' <span class="nc-qtd">' + p.count + '</span></button>'; }).join('') + '</div>';
       }
     }
     els.status.innerHTML = msg;

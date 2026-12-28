@@ -369,6 +369,15 @@
   text-align: left;
 }
 
+.content-footer > div {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.article-layout > * {
+  min-width: 0;
+}
+
 @media (max-width: 860px) {
   .article-layout {
     grid-template-columns: 1fr;
