@@ -496,6 +496,30 @@
     window.print();
   }
 
+  const loadScript = (src) => new Promise((res, rej) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = res; el.onerror = () => rej(new Error('Falha ao carregar ' + src));
+    document.head.appendChild(el);
+  });
+  async function downloadDocx() {
+    if (!hasText(S.p.name)) { status('Preencha ao menos o nome antes de baixar o Word.', 'error'); $('cv-name').focus(); return; }
+    try {
+      status('Gerando o arquivo Word...');
+      if (!window.JSZip) await loadScript('/vendor/jszip.min.js');
+      if (!window.cvBuildDocx) await loadScript('/curriculo-docx.js?v=1');
+      const blob = await window.cvBuildDocx(S, window.JSZip);
+      const slug = (S.p.name || 'curriculo').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'curriculo';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `curriculo-${slug}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      status('Arquivo Word baixado. O texto é editável; a aparência pode variar um pouco da prévia. Confira no Word antes de enviar.', 'success');
+    } catch (e) { status('Não foi possível gerar o arquivo Word.', 'error'); }
+  }
+
   function init() {
     S = load() || sampleData();
     const colors = $('cv-colors');
@@ -517,6 +541,8 @@
     $('cv-photo-remove').addEventListener('click', () => { S.p.photo = ''; buildPersonal(); changed(); });
     $('cv-pdf').addEventListener('click', printPdf);
     $('cv-pdf2').addEventListener('click', printPdf);
+    $('cv-docx').addEventListener('click', downloadDocx);
+    $('cv-docx2').addEventListener('click', downloadDocx);
     $('cv-export').addEventListener('click', downloadJson);
     $('cv-import').addEventListener('change', (e) => { importJson(e.target.files[0]); e.target.value = ''; });
     $('cv-sample').addEventListener('click', () => { if (window.confirm('Substituir o que está no editor pelo exemplo?')) { S = sampleData(); buildAll(); saveNow(); } });
