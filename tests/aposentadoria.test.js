@@ -78,9 +78,9 @@ const p = regra(r, 'pontos');
 const okPontos = (dia) => { const nasc = D('1966-05-10'); const t = A.tempoYMD(dia - D('2026-12-28') + brutoHoje); return A.pontos(A.ymd(nasc, dia), t) >= A.pontosExigidos(A.fromDay(dia).y, 'M', false); };
 eq(okPontos(p.data) && !okPontos(p.data - 1) || A.fromDay(p.data).m === 1 && A.fromDay(p.data).d === 1, true, 'pontos: primeiro dia que cumpre');
 n += 1; assert(r.maisCedo && r.maisCedo.data <= p.data);
-// valor: coeficiente 100% (41 anos), média entre histórico e salário atual, dentro do piso e do teto
+// valor: coeficiente 102% (41 anos, sem limite de 100%), média entre histórico e salário atual, dentro do piso e do teto
 const ip = regra(r, 'idade-progressiva');
-eq(ip.coef, 1, 'coeficiente limitado a 100%');
+eq(ip.coef, 1.02, 'coeficiente passa de 100% da média');
 n += 1; assert(ip.valor > 4000 && ip.valor < 5000, 'valor entre a média histórica e o salário atual: ' + ip.valor);
 r = A.simular({ ...base, salarioAtual: 20000, mediaHistorica: 15000 });
 eq(regra(r, 'idade-progressiva').valor, 8475.55, 'valor limitado ao teto');
@@ -113,6 +113,7 @@ eq(r.direitoAdquirido, true, 'completou 35 anos antes da reforma');
 eq(A.simular({ ...base, nascimento: '2030-01-01' }).erro !== undefined, true, 'nascimento no futuro');
 eq(A.simular({ ...base, periodos: [] }).erro !== undefined, true, 'sem períodos');
 const r41 = A.simular({ ...base, sexo: 'M', nascimento: '1960-01-01', periodos: [{ tipo: 'comum', ini: '1984-06-01', fim: '' }] }).regras.find((x) => x.id === 'idade-progressiva');
-eq(/60% \+ 2% × 2[12] anos acima de 20 .* = 10[24]%, limitado a 100% da média/.test(r41.rotuloCoef), true, 'explica o limite de 100%: ' + r41.rotuloCoef);
-eq([r41.coef, r41.acimaDe100], [1, true], 'coeficiente segue limitado');
+eq(/60% \+ 2% × 2[12] anos acima de 20 .* = 10[24]% da média$/.test(r41.rotuloCoef), true, 'mostra a conta do coeficiente: ' + r41.rotuloCoef);
+eq(r41.coef > 1 && r41.acimaDe100, true, 'coeficiente passa de 100%');
+eq(r41.valor <= A.VALORES[2026].teto, true, 'valor respeita o teto do INSS');
 console.log(`${n} verificações de aposentadoria passaram.`);
