@@ -116,4 +116,7 @@ const r41 = A.simular({ ...base, sexo: 'M', nascimento: '1960-01-01', periodos: 
 eq(/60% \+ 2% × 2[12] anos acima de 20 .* = 10[24]% da média$/.test(r41.rotuloCoef), true, 'mostra a conta do coeficiente: ' + r41.rotuloCoef);
 eq(r41.coef > 1 && r41.acimaDe100, true, 'coeficiente passa de 100%');
 eq(r41.valor <= A.VALORES[2026].teto, true, 'valor respeita o teto do INSS');
+// Pontos atingidos x exigidos: homem de 62 anos com 41 de contribuição em 29/12/2026
+const p103 = A.simular({ ...base, hoje: '2026-12-29', sexo: 'M', nascimento: '1964-06-01', periodos: [{ tipo: 'comum', ini: '1985-12-28', fim: '2026-12-28' }] }).regras.find((x) => x.id === 'pontos');
+eq([p103.jaCumpre, p103.pontosHoje], [true, { ano: 2026, tem: 103, exige: 103 }], '103 atingidos x 103 exigidos');
 console.log(`${n} verificações de aposentadoria passaram.`);

@@ -55,6 +55,13 @@
     if (r.jaCumpre) return '<span class="apo-badge is-ok">Você já cumpre os requisitos</span>';
     return `<span class="apo-badge is-wait">Previsto para ${A.fmtBR(r.data)} (em ${quando(m.hoje, r.data)})</span>`;
   }
+  // Pontos atingidos × exigidos, nas regras que usam pontuação (idade + tempo).
+  function pontosTexto(r) {
+    if (!r.aplica || !r.pontosHoje) return '';
+    const par = (p, verbo) => `${p.tem} pontos ${verbo} × ${p.exige} exigidos`;
+    if (r.jaCumpre) return `${par(r.pontosHoje, 'atingidos')} em ${r.pontosHoje.ano}`;
+    return `Hoje: ${par(r.pontosHoje, 'atingidos')} em ${r.pontosHoje.ano}${r.pontosNaData ? `. Em ${A.fmtBR(r.data)}: ${par(r.pontosNaData, 'previstos')}` : ''}`;
+  }
   function valorRegra(r) {
     if (r.valor != null) return `<p class="apo-val">${brl(r.valor)} <small>por mês, em valores de hoje</small></p><small>${esc(r.rotuloCoef)}</small>`;
     if (r.valorSemFator != null) return `<p class="apo-val">${brl(r.valorSemFator)} <small>antes do fator previdenciário</small></p><small>${esc(r.rotuloCoef)}. Informe o fator no passo do salário para ver o valor final.</small>`;
@@ -62,7 +69,7 @@
   }
   function cardRegra(r, m, melhor) {
     const conf = (r.conferir || []).map((c) => `<p><span class="apo-tag">Conferir</span> ${esc(c)}</p>`).join('');
-    return `<li class="apo-card${melhor ? ' is-best' : ''}${!r.aplica || r.data == null ? ' is-off' : ''}"><h4>${esc(r.nome)}</h4><small>${esc(r.art)}</small><p>${statusRegra(r, m)}</p>${r.motivo ? `<p>${esc(r.motivo)}</p>` : ''}<ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${r.data != null ? valorRegra(r) : ''}${conf}${r.data != null && r.acimaDe100 ? conf100 : ''}</li>`;
+    return `<li class="apo-card${melhor ? ' is-best' : ''}${!r.aplica || r.data == null ? ' is-off' : ''}"><h4>${esc(r.nome)}</h4><small>${esc(r.art)}</small><p>${statusRegra(r, m)}</p>${pontosTexto(r) ? `<p><b>${esc(pontosTexto(r))}</b></p>` : ''}${r.motivo ? `<p>${esc(r.motivo)}</p>` : ''}<ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${r.data != null ? valorRegra(r) : ''}${conf}${r.data != null && r.acimaDe100 ? conf100 : ''}</li>`;
   }
 
   function tabelaTempo(m) {
@@ -74,7 +81,7 @@
   function tabelaRegras(m, comMemoria) {
     const linhas = m.regras.filter((r) => r.aplica).map((r) => {
       const ok = r.data != null;
-      return `<tr><td data-l="Regra">${esc(r.nome)}<br><small>${esc(r.art)}</small></td><td data-l="Data prevista">${ok ? (r.jaCumpre ? 'Já cumpre' : A.fmtBR(r.data)) : 'Não alcançada'}</td><td data-l="Idade nessa data">${ok ? esc(idadeTxt(r.idadeNaData)) : '—'}</td><td data-l="Tempo nessa data">${ok ? esc(A.tempoTexto(r.tempoNaData)) : '—'}</td><td data-l="Valor estimado">${r.valor != null ? brl(r.valor) : (r.valorSemFator != null ? brl(r.valorSemFator) + ' (antes do fator)' : '—')}</td></tr>`;
+      return `<tr><td data-l="Regra">${esc(r.nome)}<br><small>${esc(r.art)}</small></td><td data-l="Data prevista">${ok ? (r.jaCumpre ? 'Já cumpre' : A.fmtBR(r.data)) : 'Não alcançada'}${pontosTexto(r) ? `<br><small>${esc(pontosTexto(r))}</small>` : ''}</td><td data-l="Idade nessa data">${ok ? esc(idadeTxt(r.idadeNaData)) : '—'}</td><td data-l="Tempo nessa data">${ok ? esc(A.tempoTexto(r.tempoNaData)) : '—'}</td><td data-l="Valor estimado">${r.valor != null ? brl(r.valor) : (r.valorSemFator != null ? brl(r.valorSemFator) + ' (antes do fator)' : '—')}</td></tr>`;
     }).join('');
     let h = `<div class="apo-tablewrap"><table class="apo-res"><thead><tr><th>Regra</th><th>Data prevista</th><th>Idade nessa data</th><th>Tempo nessa data</th><th>Valor estimado</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
     if (comMemoria) {
