@@ -1,0 +1,48 @@
+/* Botões de compartilhar, ferramentas relacionadas, selo do ano e ajustes de celular das ferramentas. */
+html{scroll-padding-top:90px}
+.pn-share{align-items:stretch;display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
+.pn-share[hidden]{display:none!important}
+.pn-share-btn{align-items:center;background:#fff;border:1.5px solid #13795b;border-radius:11px;box-sizing:border-box;color:#0d5c46;cursor:pointer;display:inline-flex;flex:1 1 170px;font:700 15px/1.25 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;justify-content:center;min-height:48px;padding:10px 16px;text-align:center;text-decoration:none}
+.pn-share-btn:hover{background:#e8f4ee}
+.pn-share-btn:focus-visible{outline:3px solid rgba(19,121,91,.4);outline-offset:2px}
+.pn-share-btn:disabled{cursor:progress;opacity:.6}
+.pn-share-whats,.pn-share-whats:visited{background:#0b7a4b;border-color:#0b7a4b;color:#fff}
+.pn-share-whats:hover{background:#096239;color:#fff}
+.pn-share-status{color:#5a6f67;flex:1 0 100%;font-size:13px;line-height:1.5;margin:0}
+[class$="-actions"]+.pn-share{margin:4px 0 20px}
+
+.ano-selo{background:#fff4d6;border-radius:999px;color:#5d4700;display:inline-block;font:700 14px/1.3 Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;letter-spacing:0;margin-top:12px;padding:6px 14px}
+.ano-quebra{display:block}
+
+.pn-relacionadas{border-top:1px solid #dbe7e1;margin-top:44px;padding-top:30px}
+.pn-relacionadas h2{color:#132d27;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-size:24px;letter-spacing:-.4px;line-height:1.25;margin:0 0 16px}
+.pn-relacionadas ul{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));list-style:none;margin:0;padding:0}
+.pn-relacionadas li{margin:0;padding:0}
+.pn-relacionadas a{background:#fff;border:1px solid #cfe0d8;border-radius:14px;box-sizing:border-box;color:#132d27;display:block;height:100%;padding:16px 18px;text-decoration:none}
+.pn-relacionadas a:hover{border-color:#13795b}
+.pn-relacionadas a:focus-visible{outline:3px solid rgba(19,121,91,.4);outline-offset:2px}
+.pn-relacionadas b{color:#0d5c46;display:block;font-size:16px;line-height:1.35}
+.pn-relacionadas span{color:#4c625a;display:block;font-size:14px;line-height:1.5;margin-top:5px}
+
+/* Tabela larga rola sozinha, sem empurrar a página. */
+.pn-rola{-webkit-overflow-scrolling:touch;margin:14px 0;max-width:100%;overflow-x:auto}
+.pn-rola>table{margin:0;min-width:100%}
+.pn-rola:focus-visible{outline:3px solid rgba(19,121,91,.4);outline-offset:2px}
+
+.pn-anuncio{display:block;margin:28px 0}
+ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
+
+@media(max-width:600px){
+  .tools-page .tools-body button:not(.fin-key):not(.cvb-swatch),.tools-page .tools-body select,.tools-page .tools-body summary,.tools-page .tools-body .tool-secondary,.tools-page .content-menu-toggle{min-height:44px}
+  [id$="-wizard"] button{min-height:44px}
+  .tools-page .tax-tabs{display:flex;flex-wrap:wrap}
+  .tools-page .tax-tabs button{flex:1 1 auto}
+  .tools-page .tools-body summary{box-sizing:border-box;padding-bottom:10px;padding-top:10px}
+  .cvb-swatch{min-height:36px;min-width:36px}
+  .tools-footer>div a{display:inline-block;padding:10px 2px}
+  .pn-share-btn{flex-basis:100%}
+  .ano-selo{font-size:13px}
+  .pn-rola>table.pn-larga{min-width:560px}
+}
+@media print{.pn-share,.pn-relacionadas,.pn-anuncio{display:none!important}}
+.ferias-tables .pn-rola td{white-space:nowrap}

@@ -6,7 +6,7 @@
 
   // Os mesmos tópicos e a mesma ordem em todas as páginas internas.
   const items = [
-    ['/', 'ProcurandoDanfe'],
+    ['/', 'Procurando DANFE'],
     ['/#como-funciona', 'Como funciona'],
     ['/ferramentas/', 'Ferramentas'],
     ['/extensao-nfse/', 'Extensão NFS-e'],
@@ -37,7 +37,7 @@
 
   // Mantém a marca igual à página inicial.
   const brandTitle = header.querySelector('.brand > span:last-child');
-  if (brandTitle) brandTitle.innerHTML = 'Procurando<span>NFe</span>';
+  if (brandTitle) brandTitle.innerHTML = 'Procurando <span>DANFE</span>';
 
   const button = document.createElement('button');
   button.type = 'button';

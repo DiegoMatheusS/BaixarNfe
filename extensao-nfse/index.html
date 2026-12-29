@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Extensão para baixar NFS-e em lote (XML e PDF) | ProcurandoNFe</title>
+<title>Extensão para baixar NFS-e em lote (XML e PDF) | Procurando DANFE</title>
 <meta name="description" content="Extensão gratuita para Chrome que baixa em lote, num único ZIP, os XMLs e PDFs das NFS-e recebidas e emitidas no Emissor Nacional.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://procurandodanfe.com.br/extensao-nfse/">
@@ -13,10 +13,11 @@
 <meta property="og:description" content="Extensão gratuita para Chrome que baixa XML e PDF das NFS-e recebidas e emitidas no Emissor Nacional, por período.">
 <meta property="og:image" content="https://procurandodanfe.com.br/extensao-nfse/img/painel-conferir.png">
 <link rel="stylesheet" href="/assets/index-Rj_DCHNM.css?v=236">
-<link rel="stylesheet" href="/conteudo.css?v=243">
+<link rel="stylesheet" href="/conteudo.css?v=244">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/extensao-nfse/img/painel-conferir.webp" type="image/webp" fetchpriority="high">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>:root{color-scheme:light;
   --bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#0f172a,#e2e8f0);--muted:light-dark(#475569,#94a3b8);
   --line:light-dark(#e2e8f0,#1e293b);--soft:light-dark(#f0fdfa,#0f1f24);--card:light-dark(#f8fafc,#111a2b);
@@ -27,7 +28,7 @@
 .ext{background:var(--bg);color:var(--ink);font:17px/1.6 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .ext a{color:inherit}
-.ext img{max-width:100%;display:block}
+.ext img{max-width:100%;height:auto;display:block}
 .ext .wrap{max-width:1200px;margin:0 auto;padding:0 20px}
 .ext h1,.ext h2,.ext h3{font-family:inherit;line-height:1.08;margin:0;letter-spacing:-.02em}
 .ext h2{font-size:clamp(30px,4vw,44px);font-weight:600}
@@ -133,17 +134,19 @@
 .ext footer.pfoot .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
 
 </style>
+<link rel="stylesheet" href="/aproveitamento.css?v=1" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Preciso de certificado digital?","acceptedAnswer":{"@type":"Answer","text":"Sim. A lista vem do Emissor Nacional e os XMLs vêm da API oficial do Sistema Nacional, que só responde a quem apresenta o certificado da empresa. Na primeira vez o próprio Chrome pergunta qual certificado usar; a extensão nunca lê nem guarda o certificado."}},{"@type":"Question","name":"Funciona em outros navegadores?","acceptedAnswer":{"@type":"Answer","text":"Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari."}},{"@type":"Question","name":"Quantas notas consigo baixar de uma vez?","acceptedAnswer":{"@type":"Answer","text":"Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos."}},{"@type":"Question","name":"Instalei pelo ZIP e o Chrome mostra um aviso sobre modo desenvolvedor. É normal?","acceptedAnswer":{"@type":"Answer","text":"Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Para não ver mais o aviso e receber as atualizações automaticamente, remova a versão do ZIP e instale pela Chrome Web Store."}},{"@type":"Question","name":"Apareceu \"sessão expirada\". O que faço?","acceptedAnswer":{"@type":"Answer","text":"O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez."}},{"@type":"Question","name":"E o PDF (DANFSe)?","acceptedAnswer":{"@type":"Answer","text":"O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência."}},{"@type":"Question","name":"E se uma nota não vier pela API?","acceptedAnswer":{"@type":"Answer","text":"A extensão busca por mais de um caminho: a lista do Emissor Nacional, a distribuição do ADN e a consulta da SEFIN, e uma fonte cobre a falha da outra. Se ainda assim alguma nota só existir no portal, ela fica para o fim do lote: o ZIP sai primeiro com o que veio pela API e depois a própria aba vai para a lista do portal, na nota certa, e você resolve o \"Não sou um robô\" (captcha) em cada uma, manualmente. A extensão nunca resolve o captcha por você."}},{"@type":"Question","name":"Uso certificado A3 (token ou cartão) e dá erro. E agora?","acceptedAnswer":{"@type":"Answer","text":"Alguns tokens e cartões A3 não funcionam com o TLS 1.3 do Chrome, e aparece ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED ao acessar a API (adn.nfse.gov.br). Solução temporária: feche o Chrome e abra-o com a opção --ssl-version-max=tls1.2. Solução definitiva: usar certificado A1 (arquivo) ou uma mídia mais nova."}},{"@type":"Question","name":"Uma nota que eu esperava não apareceu.","acceptedAnswer":{"@type":"Answer","text":"Notas emitidas pelo sistema próprio da prefeitura podem não chegar ao portal nacional, e então não aparecem nem no Emissor Nacional nem nas APIs. Acesso por procuração também ainda não funciona na API oficial: nesse caso a extensão só consegue o que o portal mostrar, com o captcha manual."}},{"@type":"Question","name":"Alguma nota veio sem arquivo. Por quê?","acceptedAnswer":{"@type":"Answer","text":"A extensão continua com as demais e mostra o motivo na tela final e na coluna \"Erros\" do resumo.csv."}}]}</script>
 </head>
 <body>
 <main class="content-page tools-page">
 <header class="site-header">
-  <a class="brand" href="/" aria-label="ProcurandoNFe — início"><span class="brand-mark" aria-hidden="true">N</span><span>Procurando<span>NFe</span></span></a>
-  <nav aria-label="Navegação principal"><a class="danfe-nav-link" href="/">ProcurandoDanfe</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/">Ferramentas</a><a href="/extensao-nfse/" aria-current="page">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
+  <a class="brand" href="/" aria-label="Procurando DANFE — início"><span class="brand-mark" aria-hidden="true">P</span><span>Procurando <span>DANFE</span></span></a>
+  <nav aria-label="Navegação principal"><a class="danfe-nav-link" href="/">Procurando DANFE</a><a href="/#como-funciona">Como funciona</a><a href="/ferramentas/">Ferramentas</a><a href="/extensao-nfse/" aria-current="page">Extensão NFS-e</a><a href="/guias/">Guias</a><a href="/perguntas-frequentes/">Dúvidas</a><a href="/contato/">Contato</a><a class="dashboard-nav-link" href="/procurandodashboard/">ProcurandoDashboard</a></nav>
 </header>
 <div class="ext">
 <nav class="pnav">
   <div class="wrap">
-    <a class="pbrand" href="#inicio"><img src="img/logo.png" alt="">NFS-e em Lote</a>
+    <a class="pbrand" href="#inicio"><img src="img/logo.webp" width="34" height="34" alt="">NFS-e em Lote</a>
     <div class="links">
       <a href="#como-funciona">Como funciona</a>
       <a href="#instalar">Instalar</a>
@@ -169,7 +172,7 @@
       <p class="note">Grátis · Na Chrome Web Store · Funciona no Chrome, Edge e Brave · <a href="nfse-em-lote.zip" download>ou baixe o ZIP</a></p>
     </div>
     <div class="shot">
-      <img src="img/painel-conferir.png" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
+      <img src="img/painel-conferir.webp" width="440" height="720" fetchpriority="high" alt="Painel da extensão listando 4 notas recebidas com valor total e botão Baixar ZIP">
       <div class="badge"><strong>1 clique</strong>em vez de abrir nota por nota</div>
     </div>
   </div>
@@ -190,17 +193,32 @@
 <section class="block" id="como-funciona">
   <div class="wrap">
     <div class="head">
-      <h2>Três passos, direto no Emissor Nacional</h2>
+      <h2>Como baixar NFS-e em lote passo a passo</h2>
       <p>Depois de entrar com seu certificado digital, aparece um botão verde <b>Baixar em lote</b> no canto da tela.</p>
     </div>
-    <div class="xsteps" id="steps"></div>
+    <div class="xsteps" id="steps">
+<article class="step"><div class="txt"><span class="n">1</span><h3>Escolha o período</h3><p>Mês atual, mês anterior, últimos 3 meses ou datas personalizadas. Recebidas ou emitidas.</p></div><div class="img"><img src="img/painel-periodo.webp" alt="Tela de escolha do período e dos tipos de arquivo" width="440" height="720" loading="lazy" decoding="async"></div></article>
+<article class="step"><div class="txt"><span class="n">2</span><h3>Confira a lista</h3><p>Veja quantas notas foram encontradas e o valor total. Desmarque as que não quiser.</p></div><div class="img"><img src="img/painel-conferir.webp" alt="Lista de notas encontradas com valores" width="440" height="720" loading="lazy" decoding="async"></div></article>
+<article class="step"><div class="txt"><span class="n">3</span><h3>Baixe o ZIP</h3><p>XML e PDF de cada nota, separados em pastas, com um resumo em planilha.</p></div><div class="img"><img src="img/painel-pronto.webp" alt="Confirmação de download concluído" width="440" height="720" loading="lazy" decoding="async"></div></article>
+</div>
+  </div>
+</section>
+
+<section class="block" id="exemplo" style="padding-top:0">
+  <div class="wrap">
+    <div class="head" style="margin-bottom:0">
+      <h2>Exemplo: fechar as notas de um período</h2>
+      <p><b>Entrada:</b> notas recebidas de 01/10/2026 a 14/11/2026, com a opção XML + PDF.</p>
+      <p><b>Resultado:</b> a extensão acha 4 notas, no total de R$ 1.394,56, e entrega um ZIP com 4 XMLs, 4 PDFs e um resumo em planilha com data, número, CNPJ, valor e chave. São os dados fictícios que aparecem na imagem acima.</p>
+    </div>
   </div>
 </section>
 
 <section class="block features">
   <div class="wrap">
     <div class="head"><h2>Feito para a rotina de quem fecha o mês</h2></div>
-    <div class="grid" id="feats"></div>
+    <div class="grid" id="feats">
+<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg><h3>Qualquer período, por emissão ou competência</h3><p>Períodos maiores que 30 dias são divididos automaticamente. Você escolhe se o período vale para a data de emissão ou para a competência (nota de novembro emitida em dezembro, por exemplo).</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg><h3>XML e PDF sem captcha</h3><p>Os XMLs vêm das APIs oficiais do Sistema Nacional (SEFIN e ADN) com o seu certificado digital. O PDF (DANFSe) é montado a partir do XML, no padrão da NT 008/2026.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><h3>Nomes organizados</h3><p>Cada arquivo leva o nome do fornecedor e o número da nota, como “Empresa X LTDA - NFSe 123.xml”.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg><h3>Resumo em planilha</h3><p>Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4M3 8l4-4 4 4"/><path d="M17 8v12M21 16l-4 4-4-4"/></svg><h3>Recebidas e emitidas</h3><p>Funciona nas duas listas do Emissor Nacional, para tomadores e prestadores de serviço.</p></div><div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><h3>Seguro e transparente</h3><p>Se algum arquivo falhar, a extensão avisa e registra o motivo no resumo, sem interromper o resto.</p></div></div>
   </div>
 </section>
 
@@ -216,10 +234,20 @@
       <p class="alt">Prefere instalar manualmente? <a href="nfse-em-lote.zip" download>Baixe o nfse-em-lote.zip</a> e siga o passo a passo em "Instalação manual pelo ZIP".</p>
     </div>
     <div>
-      <ol id="install"></ol>
+      <ol id="install">
+<li><div><b>Abra a página na loja</b><span>Clique em <b>Instalar pela Chrome Web Store</b>. A página oficial da extensão abre numa nova aba.</span></div></li>
+<li><div><b>Clique em Usar no Chrome</b><span>Depois confirme em <b>Adicionar extensão</b>. No Edge, permita antes <b>extensões de outras lojas</b> quando o navegador pedir.</span></div></li>
+<li><div><b>Use no Emissor Nacional</b><span>Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.</span></div></li>
+</ol>
       <details class="manual-install">
         <summary>Instalação manual pelo ZIP (modo desenvolvedor)</summary>
-        <ol id="install-zip"></ol>
+        <ol id="install-zip">
+<li><div><b>Baixe e extraia o arquivo</b><span>Clique em <a href="nfse-em-lote.zip" download>baixar o ZIP</a> e extraia o <code>nfse-em-lote.zip</code> numa pasta fixa do computador (por exemplo, Documentos). Não apague essa pasta depois.</span></div></li>
+<li><div><b>Abra a página de extensões</b><span>No Chrome, digite <code>chrome://extensions</code> na barra de endereço. No Edge, use <code>edge://extensions</code>.</span></div></li>
+<li><div><b>Ative o Modo do desenvolvedor</b><span>Ligue a chave <b>Modo do desenvolvedor</b>, no canto superior direito da página.</span></div></li>
+<li><div><b>Carregue a extensão</b><span>Clique em <b>Carregar sem compactação</b> e selecione a pasta que você extraiu (a que contém o arquivo <code>manifest.json</code>).</span></div></li>
+<li><div><b>Use no Emissor Nacional</b><span>Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.</span></div></li>
+</ol>
       </details>
     </div>
   </div>
@@ -231,14 +259,26 @@
       <h2>Seu certificado nunca sai do seu computador</h2>
       <p>A extensão não pede senha, não lê o certificado e não envia nada para servidores de terceiros.</p>
     </div>
-    <div class="cols" id="secure"></div>
+    <div class="cols" id="secure">
+<div><h3>Usa a sua sessão</h3><p>A extensão trabalha dentro da página do Emissor Nacional que você já abriu com o certificado, como se você clicasse em cada nota.</p></div><div><h3>Nada sai do navegador</h3><p>A lista vem do Emissor Nacional, os XMLs vêm da API oficial e o PDF e o ZIP são montados no seu próprio computador.</p></div><div><h3>Código que você pode conferir</h3><p>Sem servidores, sem cadastro, sem rastreamento. Todo o código vem dentro do ZIP e pode ser lido por qualquer pessoa.</p></div></div>
   </div>
 </section>
 
 <section class="block" id="perguntas">
   <div class="wrap">
     <div class="head"><h2>Perguntas frequentes</h2></div>
-    <div class="faq" id="faq"></div>
+    <div class="faq" id="faq">
+<details><summary>Preciso de certificado digital?</summary><p>Sim. A lista vem do Emissor Nacional e os XMLs vêm da API oficial do Sistema Nacional, que só responde a quem apresenta o certificado da empresa. Na primeira vez o próprio Chrome pergunta qual certificado usar; a extensão nunca lê nem guarda o certificado.</p></details>
+<details><summary>Funciona em outros navegadores?</summary><p>Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari.</p></details>
+<details><summary>Quantas notas consigo baixar de uma vez?</summary><p>Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.</p></details>
+<details><summary>Instalei pelo ZIP e o Chrome mostra um aviso sobre modo desenvolvedor. É normal?</summary><p>Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Para não ver mais o aviso e receber as atualizações automaticamente, remova a versão do ZIP e instale pela <a href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">Chrome Web Store</a>.</p></details>
+<details><summary>Apareceu "sessão expirada". O que faço?</summary><p>O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.</p></details>
+<details><summary>E o PDF (DANFSe)?</summary><p>O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência.</p></details>
+<details><summary>E se uma nota não vier pela API?</summary><p>A extensão busca por mais de um caminho: a lista do Emissor Nacional, a distribuição do ADN e a consulta da SEFIN, e uma fonte cobre a falha da outra. Se ainda assim alguma nota só existir no portal, ela fica para o fim do lote: o ZIP sai primeiro com o que veio pela API e depois a própria aba vai para a lista do portal, na nota certa, e você resolve o "Não sou um robô" (captcha) em cada uma, manualmente. A extensão nunca resolve o captcha por você.</p></details>
+<details><summary>Uso certificado A3 (token ou cartão) e dá erro. E agora?</summary><p>Alguns tokens e cartões A3 não funcionam com o TLS 1.3 do Chrome, e aparece ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED ao acessar a API (adn.nfse.gov.br). Solução temporária: feche o Chrome e abra-o com a opção --ssl-version-max=tls1.2. Solução definitiva: usar certificado A1 (arquivo) ou uma mídia mais nova.</p></details>
+<details><summary>Uma nota que eu esperava não apareceu.</summary><p>Notas emitidas pelo sistema próprio da prefeitura podem não chegar ao portal nacional, e então não aparecem nem no Emissor Nacional nem nas APIs. Acesso por procuração também ainda não funciona na API oficial: nesse caso a extensão só consegue o que o portal mostrar, com o captcha manual.</p></details>
+<details><summary>Alguma nota veio sem arquivo. Por quê?</summary><p>A extensão continua com as demais e mostra o motivo na tela final e na coluna "Erros" do resumo.csv.</p></details>
+</div>
   </div>
 </section>
 
@@ -252,82 +292,20 @@
 </section>
 
 </div>
+<div class="tools-shell">
+<nav class="pn-relacionadas" aria-labelledby="relacionadas"><h2 id="relacionadas">Ferramentas relacionadas</h2><ul>
+<li><a href="/ferramentas/consulta-ncm-cfop/"><b>Consulta de NCM e CFOP</b><span>Ache o código certo do produto e da operação para a nota.</span></a></li>
+<li><a href="/ferramentas/calculadora-impostos/"><b>Calculadora de impostos</b><span>Simples Nacional, ICMS, PIS/COFINS e ISS com a conta aberta.</span></a></li>
+<li><a href="/ferramentas/calendario-fiscal/"><b>Calendário fiscal</b><span>DAS, FGTS, eSocial e outros prazos do mês, por regime.</span></a></li>
+</ul></nav>
+</div>
 <footer class="content-footer tools-footer">
-  <a class="brand brand-footer" href="/"><span class="brand-mark">N</span><span>Procurando<span>NFe</span></span></a>
+  <a class="brand brand-footer" href="/"><span class="brand-mark">P</span><span>Procurando <span>DANFE</span></span></a>
   <p>Ferramentas gratuitas e independentes. Consulte as condições e a política de privacidade antes de usar serviços externos.</p>
   <div><a href="/ferramentas/">Ferramentas</a><a href="/guias/">Guias</a><a href="/procurandodashboard/">Dashboards</a><a href="/privacidade/">Privacidade</a><a href="/cookies/">Cookies</a><a href="/termos/">Termos de uso</a><a href="/sobre/">Sobre</a><a href="/contato/">Contato</a></div>
 </footer>
 </main>
-<script src="/content-nav.js?v=245" defer></script>
+<script src="/content-nav.js?v=246" defer></script>
 
-<script>
-{
-  const ic = {
-    cal: '<path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/>',
-    zip: '<path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/>',
-    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-    table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
-    swap: '<path d="M7 16V4M3 8l4-4 4 4"/><path d="M17 8v12M21 16l-4 4-4-4"/>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
-  };
-  const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
-
-  const steps = [
-    ['Escolha o período', 'Mês atual, mês anterior, últimos 3 meses ou datas personalizadas. Recebidas ou emitidas.', 'img/painel-periodo.png', 'Tela de escolha do período e dos tipos de arquivo'],
-    ['Confira a lista', 'Veja quantas notas foram encontradas e o valor total. Desmarque as que não quiser.', 'img/painel-conferir.png', 'Lista de notas encontradas com valores'],
-    ['Baixe o ZIP', 'XML e PDF de cada nota, separados em pastas, com um resumo em planilha.', 'img/painel-pronto.png', 'Confirmação de download concluído'],
-  ];
-  document.getElementById('steps').innerHTML = steps.map(([t, d, img, alt], i) =>
-    `<article class="step"><div class="txt"><span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p></div><div class="img"><img src="${img}" alt="${alt}" loading="lazy"></div></article>`).join('');
-
-  const feats = [
-    ['cal', 'Qualquer período, por emissão ou competência', 'Períodos maiores que 30 dias são divididos automaticamente. Você escolhe se o período vale para a data de emissão ou para a competência (nota de novembro emitida em dezembro, por exemplo).'],
-    ['zip', 'XML e PDF sem captcha', 'Os XMLs vêm das APIs oficiais do Sistema Nacional (SEFIN e ADN) com o seu certificado digital. O PDF (DANFSe) é montado a partir do XML, no padrão da NT 008/2026.'],
-    ['folder', 'Nomes organizados', 'Cada arquivo leva o nome do fornecedor e o número da nota, como “Empresa X LTDA - NFSe 123.xml”.'],
-    ['table', 'Resumo em planilha', 'Um resumo.csv com data, número, CNPJ, valor e chave de cada nota, que abre direto no Excel.'],
-    ['swap', 'Recebidas e emitidas', 'Funciona nas duas listas do Emissor Nacional, para tomadores e prestadores de serviço.'],
-    ['shield', 'Seguro e transparente', 'Se algum arquivo falhar, a extensão avisa e registra o motivo no resumo, sem interromper o resto.'],
-  ];
-  document.getElementById('feats').innerHTML = feats.map(([k, t, d]) =>
-    `<div class="feat">${svg(k)}<h3>${t}</h3><p>${d}</p></div>`).join('');
-
-  const install = [
-    ['Abra a página na loja', 'Clique em <b>Instalar pela Chrome Web Store</b>. A página oficial da extensão abre numa nova aba.'],
-    ['Clique em Usar no Chrome', 'Depois confirme em <b>Adicionar extensão</b>. No Edge, permita antes <b>extensões de outras lojas</b> quando o navegador pedir.'],
-    ['Use no Emissor Nacional', 'Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.'],
-  ];
-  document.getElementById('install').innerHTML = install.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
-
-  const installZip = [
-    ['Baixe e extraia o arquivo', 'Clique em <a href="nfse-em-lote.zip" download>baixar o ZIP</a> e extraia o <code>nfse-em-lote.zip</code> numa pasta fixa do computador (por exemplo, Documentos). Não apague essa pasta depois.'],
-    ['Abra a página de extensões', 'No Chrome, digite <code>chrome://extensions</code> na barra de endereço. No Edge, use <code>edge://extensions</code>.'],
-    ['Ative o Modo do desenvolvedor', 'Ligue a chave <b>Modo do desenvolvedor</b>, no canto superior direito da página.'],
-    ['Carregue a extensão', 'Clique em <b>Carregar sem compactação</b> e selecione a pasta que você extraiu (a que contém o arquivo <code>manifest.json</code>).'],
-    ['Use no Emissor Nacional', 'Entre no Emissor Nacional com seu certificado digital. O botão verde <b>Baixar em lote</b> aparece no canto inferior direito.'],
-  ];
-  document.getElementById('install-zip').innerHTML = installZip.map(([t, d]) => `<li><div><b>${t}</b><span>${d}</span></div></li>`).join('');
-
-  const secure = [
-    ['Usa a sua sessão', 'A extensão trabalha dentro da página do Emissor Nacional que você já abriu com o certificado, como se você clicasse em cada nota.'],
-    ['Nada sai do navegador', 'A lista vem do Emissor Nacional, os XMLs vêm da API oficial e o PDF e o ZIP são montados no seu próprio computador.'],
-    ['Código que você pode conferir', 'Sem servidores, sem cadastro, sem rastreamento. Todo o código vem dentro do ZIP e pode ser lido por qualquer pessoa.'],
-  ];
-  document.getElementById('secure').innerHTML = secure.map(([t, d]) => `<div><h3>${t}</h3><p>${d}</p></div>`).join('');
-
-  const faq = [
-    ['Preciso de certificado digital?', 'Sim. A lista vem do Emissor Nacional e os XMLs vêm da API oficial do Sistema Nacional, que só responde a quem apresenta o certificado da empresa. Na primeira vez o próprio Chrome pergunta qual certificado usar; a extensão nunca lê nem guarda o certificado.'],
-    ['Funciona em outros navegadores?', 'Sim, em qualquer navegador baseado no Chromium: Google Chrome, Microsoft Edge, Brave e Opera. Não funciona no Firefox nem no Safari.'],
-    ['Quantas notas consigo baixar de uma vez?', 'Não há limite fixo. A extensão baixa algumas notas por vez com pequenas pausas para não sobrecarregar o portal. Centenas de notas levam poucos minutos.'],
-    ['Instalei pelo ZIP e o Chrome mostra um aviso sobre modo desenvolvedor. É normal?', 'Sim. Esse aviso aparece para qualquer extensão instalada fora da Chrome Web Store. Para não ver mais o aviso e receber as atualizações automaticamente, remova a versão do ZIP e instale pela <a href="https://chromewebstore.google.com/detail/onpcndmlppmmmidojoignmiccgcjeddo" target="_blank" rel="noopener">Chrome Web Store</a>.'],
-    ['Apareceu "sessão expirada". O que faço?', 'O Emissor Nacional encerra a sessão depois de um tempo sem uso. Atualize a página, entre de novo com o certificado e clique em Baixar em lote outra vez.'],
-    ['E o PDF (DANFSe)?', 'O portal pede um hCaptcha para cada PDF, o que inviabiliza o lote. Por isso a extensão monta o DANFSe a partir do XML oficial, seguindo o leiaute da NT 008/2026 (o mesmo do PDF do portal, com QR Code de consulta). O XML continua sendo o documento fiscal; o PDF é a representação para conferência.'],
-    ['E se uma nota não vier pela API?', 'A extensão busca por mais de um caminho: a lista do Emissor Nacional, a distribuição do ADN e a consulta da SEFIN, e uma fonte cobre a falha da outra. Se ainda assim alguma nota só existir no portal, ela fica para o fim do lote: o ZIP sai primeiro com o que veio pela API e depois a própria aba vai para a lista do portal, na nota certa, e você resolve o "Não sou um robô" (captcha) em cada uma, manualmente. A extensão nunca resolve o captcha por você.'],
-    ['Uso certificado A3 (token ou cartão) e dá erro. E agora?', 'Alguns tokens e cartões A3 não funcionam com o TLS 1.3 do Chrome, e aparece ERR_SSL_CLIENT_AUTH_SIGNATURE_FAILED ao acessar a API (adn.nfse.gov.br). Solução temporária: feche o Chrome e abra-o com a opção --ssl-version-max=tls1.2. Solução definitiva: usar certificado A1 (arquivo) ou uma mídia mais nova.'],
-    ['Uma nota que eu esperava não apareceu.', 'Notas emitidas pelo sistema próprio da prefeitura podem não chegar ao portal nacional, e então não aparecem nem no Emissor Nacional nem nas APIs. Acesso por procuração também ainda não funciona na API oficial: nesse caso a extensão só consegue o que o portal mostrar, com o captcha manual.'],
-    ['Alguma nota veio sem arquivo. Por quê?', 'A extensão continua com as demais e mostra o motivo na tela final e na coluna "Erros" do resumo.csv.'],
-  ];
-  document.getElementById('faq').innerHTML = faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
-}
-</script>
 </body>
 </html>

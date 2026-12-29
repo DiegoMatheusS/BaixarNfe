@@ -1474,7 +1474,7 @@ function buildHomeIntro() {
       <h2>Uma ferramenta gratuita para visualizar e imprimir documentos fiscais.</h2>
     </div>
     <div class="home-value-copy">
-      <p>O ProcurandoNFe foi criado para facilitar uma tarefa comum: transformar o arquivo XML de uma NF-e ou CT-e em uma representação organizada para consulta e impressão. Você pode selecionar um arquivo, processar vários XMLs em lote ou usar a consulta por chave quando esse recurso estiver disponível para o documento. O objetivo é reduzir etapas e deixar a informação fiscal mais fácil de visualizar, sem exigir cadastro para as funções principais.</p>
+      <p>O Procurando DANFE foi criado para facilitar uma tarefa comum: transformar o arquivo XML de uma NF-e ou CT-e em uma representação organizada para consulta e impressão. Você pode selecionar um arquivo, processar vários XMLs em lote ou usar a consulta por chave quando esse recurso estiver disponível para o documento. O objetivo é reduzir etapas e deixar a informação fiscal mais fácil de visualizar, sem exigir cadastro para as funções principais.</p>
       <p>No envio direto de XML, o processamento acontece no próprio navegador. Isso significa que o arquivo escolhido não precisa ser armazenado pelo site para montar o DANFE ou DACTE. A página mostra informações de segurança, orientações de uso e uma Central de Ajuda com guias sobre os principais conceitos desses documentos. Para confirmar a situação fiscal de uma nota ou conhecimento, a referência definitiva continua sendo o portal oficial da administração tributária correspondente.</p>
       <p>Além da ferramenta fiscal, o site reúne uma área de dashboards para Power BI e uma seção de Ferramentas Online com utilidades simples para tarefas do dia a dia. A ideia é manter tudo direto: páginas rápidas, instruções claras e funções que possam ser utilizadas sem instalar programas desnecessários.</p>
     </div>
@@ -1542,7 +1542,7 @@ function enhanceSiteLinks() {
   if (nav) {
     // As mesmas categorias, destinos e ordem das páginas internas.
     const entries = [
-      ["/", "ProcurandoDanfe"],
+      ["/", "Procurando DANFE"],
       ["/#como-funciona", "Como funciona"],
       ["/ferramentas/", "Ferramentas"],
       ["/extensao-nfse/", "Extensão NFS-e"],
@@ -1895,7 +1895,7 @@ function setupMainMobileMenu() {
 }
 
 function enhanceHome() {
-  document.title = "ProcurandoNFe";
+  document.title = "Procurando DANFE — gerar DANFE e DACTE pelo XML, online e grátis";
   const toolBody = document.querySelector(".tool-body");
   const tabs = document.querySelectorAll(".tabs button");
   if (!toolBody || tabs.length < 2) return;
@@ -1975,7 +1975,7 @@ function updatePrivacyPage() {
   if (processing) {
     processing.querySelector("h2").textContent = "1. Processamento do XML e da chave";
     processing.querySelector("p").textContent =
-      "No envio de XML, inclusive em lote, os arquivos e o PDF gerado são processados localmente no navegador. Na consulta por chave, a chave e o documento retornado passam temporariamente pela infraestrutura do Cloudflare e pelo serviço MeuDanfe para localizar a NF-e ou o CT-e. O ProcurandoNFe não grava cópias em banco de dados.";
+      "No envio de XML, inclusive em lote, os arquivos e o PDF gerado são processados localmente no navegador. Na consulta por chave, a chave e o documento retornado passam temporariamente pela infraestrutura do Cloudflare e pelo serviço MeuDanfe para localizar a NF-e ou o CT-e. O Procurando DANFE não grava cópias em banco de dados.";
   }
 
   if (thirdParties && !thirdParties.querySelector("[data-meudanfe-notice]")) {
@@ -1988,7 +1988,7 @@ function updatePrivacyPage() {
 
   if (retention) {
     retention.querySelector("p").textContent =
-      "O ProcurandoNFe não mantém banco próprio com cópias dos XMLs ou DANFEs consultados. A resposta é transmitida ao navegador e descartada pelo mini backend após a solicitação. O provedor externo pode conservar o documento e registros técnicos conforme suas próprias regras.";
+      "O Procurando DANFE não mantém banco próprio com cópias dos XMLs ou DANFEs consultados. A resposta é transmitida ao navegador e descartada pelo mini backend após a solicitação. O provedor externo pode conservar o documento e registros técnicos conforme suas próprias regras.";
   }
 
   if (rights) {

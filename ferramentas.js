@@ -2526,7 +2526,7 @@
     const icsTexto = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
     const exportar = (meses) => {
       const agora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-      const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ProcurandoDanfe//Calendario Fiscal//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Obrigações fiscais', 'X-WR-TIMEZONE:America/Sao_Paulo'];
+      const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Procurando DANFE//Calendario Fiscal//PT-BR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Obrigações fiscais', 'X-WR-TIMEZONE:America/Sao_Paulo'];
       let total = 0;
       let y = estado.y, m = estado.m;
       for (let i = 0; i < meses; i += 1) {
