@@ -226,12 +226,15 @@
       // def: { id, nome, art, aplica, motivo, ok(D,T), requisitos[], coef(T), conferir[] , sem_fator }
       const r = { id: def.id, nome: def.nome, art: def.art, requisitos: def.requisitos, conferir: def.conferir || [], aplica: def.aplica, motivo: def.motivo || '', data: null, jaCumpre: false, valor: null, coef: null, notas: def.notas || [] };
       if (def.aplica) {
+        // Pontuação para mostrar na tela: hoje e na data em que a regra é cumprida. Não entra na conta.
+        if (def.pts) r.pontosHoje = { ano: anoDe(hoje), ...def.pts(hoje, tempoEm(hoje)) };
         const limite = hoje + 50 * 366;
         let achou = null;
         for (let D = hoje; D <= limite; D += 1) { if (def.ok(D, tempoEm(D))) { achou = D; break; } }
         if (achou != null) {
           r.data = achou; r.jaCumpre = achou === hoje;
           const T = tempoEm(achou);
+          if (def.pts) r.pontosNaData = { ano: anoDe(achou), ...def.pts(achou, T) };
           const c = def.coef(T, achou);
           r.coef = c.coef; r.rotuloCoef = c.rotulo; r.acimaDe100 = !!c.acimaDe100;
           r.tempoNaData = T.eq; r.idadeNaData = idadeAnos(achou);
@@ -254,6 +257,7 @@
     if (urb) {
       regraTempoIdade({ id: 'pontos', nome: 'Regra de transição por pontos', art: 'EC 103/2019, art. 15', aplica: filiadoAntes, motivo: aposAntes('A regra de pontos'),
         requisitos: [`${baseT} anos de contribuição`, 'Pontos: idade + tempo de contribuição (86 mulher/96 homem em 2019, +1 por ano; teto 100 e 105)'],
+        pts: (D, T) => ({ tem: pontos(idadeAnos(D), tempoYMD(T.eq)), exige: pontosExigidos(anoDe(D), sexo, false) }),
         ok: (D, T) => T.eq >= reqTempo && pontos(idadeAnos(D), tempoYMD(T.eq)) >= pontosExigidos(anoDe(D), sexo, false),
         coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       regraTempoIdade({ id: 'idade-progressiva', nome: 'Regra de transição por idade mínima progressiva', art: 'EC 103/2019, art. 16', aplica: filiadoAntes, motivo: aposAntes('A regra da idade mínima progressiva'),
@@ -290,6 +294,7 @@
         regraTempoIdade({ id: filiadoAntes ? 'especial-pontos' : 'especial-idade', nome: filiadoAntes ? 'Aposentadoria especial: regra de transição por pontos' : 'Aposentadoria especial: regra permanente por idade', art: filiadoAntes ? 'EC 103/2019, art. 21' : 'EC 103/2019, art. 19, §1º, I',
           aplica: true,
           requisitos: filiadoAntes ? [`${anosExp} anos de atividade especial (${TIPOS[cat].split(':')[0].toLowerCase()})`, `${ESPECIAL_PONTOS[cat]} pontos (idade + tempo de contribuição)`] : [`${anosExp} anos de atividade especial`, `Idade mínima de ${ESPECIAL_IDADE[cat]} anos`],
+          pts: filiadoAntes ? (D, T) => ({ tem: pontos(idadeAnos(D), tempoYMD(T.eq)), exige: ESPECIAL_PONTOS[cat] }) : null,
           ok: (D, T) => T.especial(cat) >= anosExp * ANO && (filiadoAntes ? pontos(idadeAnos(D), tempoYMD(T.eq)) >= ESPECIAL_PONTOS[cat] : D >= reqDia(ESPECIAL_IDADE[cat] * 12)),
           coef: (T) => { const a = Math.floor(T.eq / ANO); const b = (cat === 'especial15' || sexo === 'F') ? 15 : 20; return { coef: coefDe(a, b), rotulo: rotuloCoefDe(a, b), acimaDe100: a - b > 20 }; },
           conferir: ['Só vale com comprovação de exposição a agentes nocivos (PPP/LTCAT). A idade mínima da regra permanente teve a constitucionalidade questionada no STF (ADI 6309): confira a situação atual.', 'Para os pontos, foi usado o tempo total de contribuição com conversão: confira no INSS.'] });
@@ -301,6 +306,7 @@
       const profPontos = (D, T) => pontos(idadeAnos(D), tempoYMD(T.magisterio));
       regraTempoIdade({ id: 'prof-pontos', nome: 'Professor: regra de transição por pontos', art: 'EC 103/2019, art. 15, §3º', aplica: aptoProf, motivo: aposAntes('A regra de pontos do professor'),
         requisitos: [`${minT} anos exclusivamente em funções de magistério`, 'Pontos: 81 (mulher) / 91 (homem) em 2019, +1 por ano; teto 92 e 100'],
+        pts: (D, T) => ({ tem: profPontos(D, T), exige: pontosExigidos(anoDe(D), sexo, true) }),
         ok: (D, T) => T.magisterio >= minT * ANO && profPontos(D, T) >= pontosExigidos(anoDe(D), sexo, true),
         coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; },
         conferir: ['Só conta o tempo exclusivamente em educação infantil e ensino fundamental e médio. Confirme os vínculos no CNIS.'] });
