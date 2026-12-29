@@ -207,12 +207,13 @@
       return n > 0 ? (M0 * N0 + S * nf) / n : S;
     };
     const clamp = (v) => Math.min(val.teto, Math.max(val.salarioMinimo, v));
-    const coefDe = (anosTotal, base) => Math.min(1, 0.6 + 0.02 * Math.max(0, anosTotal - base));
+    // Sem limite de 100% da média: a EC 103/2019, art. 26, não traz esse limite. O valor final segue limitado ao teto do INSS.
+    const coefDe = (anosTotal, base) => (60 + 2 * Math.max(0, anosTotal - base)) / 100;
 
-    // Mostra a conta do coeficiente e avisa quando o limite de 100% entrou.
+    // Mostra a conta do coeficiente.
     const rotuloCoefDe = (a, base) => {
       const extra = Math.max(0, a - base); const bruto = 60 + 2 * extra;
-      return `60% + 2% × ${extra} ${extra === 1 ? 'ano' : 'anos'} acima de ${base} (${a} anos no total) = ${bruto}%${bruto > 100 ? ', limitado a 100% da média' : ' da média'}`;
+      return `60% + 2% × ${extra} ${extra === 1 ? 'ano' : 'anos'} acima de ${base} (${a} anos no total) = ${bruto}% da média`;
     };
 
     const regras = [];
