@@ -116,6 +116,19 @@
     return d;
   }
 
+  // Contatos do exemplo que sobraram num currículo com outro nome: a página avisa antes de baixar.
+  const CONTACT_LABELS = { email: 'o e-mail', phone: 'o telefone', linkedin: 'o LinkedIn' };
+  function sampleLeftovers(d) {
+    const sample = sampleData().p;
+    if (d.p.name.trim() === sample.name) return [];
+    return Object.keys(CONTACT_LABELS).filter((k) => d.p[k].trim() === sample[k]);
+  }
+  // Nada digitado ainda (só modelo, cor e fonte podem ter mudado).
+  function isBlank(d) {
+    return !Object.values(d.p).some((v) => String(v).trim())
+      && d.sections.every((s) => !String(s.text || '').trim() && !(s.items && s.items.length) && s.type !== 'custom');
+  }
+
   function normalize(raw) {
     const base = emptyData();
     if (!raw || typeof raw !== 'object') return base;
@@ -305,7 +318,7 @@
       measureEl.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none;width:210mm';
       document.body.appendChild(measureEl);
     }
-    measureEl.innerHTML = renderResume(S, k);
+    measureEl.innerHTML = renderResume(shown, k);
     // margem de segurança de 1,5%: itens não se partem entre páginas, então caber "raspando" no preview pode virar 2 páginas no PDF
     return Math.max(1, Math.ceil((measureEl.offsetHeight - 28 * MM) / (269 * MM * 0.985)));
   }
@@ -344,15 +357,28 @@
     }
   }
 
+  // Formulário vazio: a prévia mostra o exemplo inteiro, só para ver o modelo. O que é baixado é sempre o que foi digitado.
+  function previewData() {
+    if (!isBlank(S)) return S;
+    const d = sampleData();
+    ['tpl', 'color', 'font', 'size', 'two'].forEach((k) => { d[k] = S[k]; });
+    return d;
+  }
+
+  let shown;
   let fitK = 1;
   let fitInfo = { k: 1, fits: true, target: 1 };
   function paint() {
+    shown = previewData();
+    const isSample = shown !== S;
     const fit = fitScale();
     fitK = fit.k;
     fitInfo = fit;
-    const html = renderResume(S, fit.k);
+    const html = renderResume(shown, fit.k);
     $('cv-preview').innerHTML = html;
-    $('cv-print-root').innerHTML = html;
+    $('cv-print-root').innerHTML = isSample ? '' : html;
+    $('cv-sample-note').hidden = !isSample;
+    $('cv-stage').classList.toggle('is-sample', isSample);
     drawGuides($('cv-preview'), fit);
     fitPreview();
     document.querySelectorAll('[data-tpl]').forEach((b) => { const on = b.dataset.tpl === S.tpl; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
@@ -531,8 +557,19 @@
     r.readAsText(file);
   }
 
+  function blockedBySample() {
+    const left = sampleLeftovers(S);
+    if (!left.length) return false;
+    const names = left.map((k) => CONTACT_LABELS[k]);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}` : names[0];
+    status(`Antes de baixar, troque ou apague ${list}: ainda ${left.length > 1 ? 'são' : 'é'} da pessoa do exemplo.`, 'error');
+    document.querySelector(`[data-p="${left[0]}"]`).focus();
+    return true;
+  }
+
   function printPdf() {
     if (!hasText(S.p.name)) { status('Preencha ao menos o nome antes de baixar o PDF.', 'error'); $('cv-name').focus(); return; }
+    if (blockedBySample()) return;
     saveNow();
     const old = document.title;
     document.title = `Currículo - ${S.p.name.trim()}`;
@@ -549,6 +586,7 @@
   });
   async function downloadDocx() {
     if (!hasText(S.p.name)) { status('Preencha ao menos o nome antes de baixar o Word.', 'error'); $('cv-name').focus(); return; }
+    if (blockedBySample()) return;
     try {
       status('Gerando o arquivo Word...');
       if (!window.JSZip) await loadScript('/vendor/jszip.min.js');
@@ -567,7 +605,7 @@
   }
 
   function init() {
-    S = load() || sampleData();
+    S = load() || emptyData();
     const colors = $('cv-colors');
     colors.innerHTML = COLORS.map((c) => `<button type="button" class="cvb-swatch" data-color="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
     $('cv-tpls').innerHTML = Object.keys(TEMPLATES).map((k) => `<button type="button" class="cvb-tpl" data-tpl="${k}"><i class="cvb-thumb t-${k}"></i><span>${TEMPLATES[k]}</span></button>`).join('');

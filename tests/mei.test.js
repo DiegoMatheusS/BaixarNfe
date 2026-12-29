@@ -87,6 +87,11 @@ eq(new Set(cods).size, cods.length, 'códigos CNAE únicos');
 eq(M.CNAE.every((a) => /^\d{4}-\d\/\d{2}$/.test(a.c)), true, 'formato do CNAE');
 
 // Calendário
+// Vencimento do DAS em dia útil: 20/02/2027 é sábado; 20/11/2026 é feriado numa sexta; 20/04/2027 é dia comum
+eq(M.vencimentoDas(2027, 2).data, '2027-02-22', 'sábado passa para segunda');
+eq(M.vencimentoDas(2026, 11).data, '2026-11-23', 'feriado na sexta passa para segunda');
+eq(M.vencimentoDas(2026, 12).data, '2026-12-21', 'igual ao calendário fiscal');
+eq(M.vencimentoDas(2027, 4).prorrogado, false, 'dia útil não muda');
 const cal = M.calendarioPrimeiroAno({ inicio: { ano: 2027, mes: 3 }, regime: 'mei', empregados: 0 });
 eq(cal.find((x) => /Primeiro DAS/.test(x.titulo)).data, '2027-04-20', 'primeiro DAS em 20/04');
 eq(cal.find((x) => /DASN/.test(x.titulo)).data, '2028-05-31', 'DASN até 31/05 do ano seguinte');

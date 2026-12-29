@@ -33,6 +33,8 @@
 .cvb-colors input[type=color]{border:1.5px solid var(--tl-line);border-radius:8px;cursor:pointer;height:32px;padding:2px;width:44px}
 .cvb-note{background:#eef6ff;border:1px solid #cfe2f7;border-radius:10px;color:#1d4a78;font-size:13px;line-height:1.5;margin:12px 0 0;padding:9px 12px}
 .cvb-note[hidden]{display:none}
+#cv-sample-note{margin:0 0 10px}
+.cvb-stage.is-sample .cvb-sheet{opacity:.6}
 .cvb-photo-row{align-items:center;display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .cvb-photo-row img{border-radius:50%;height:56px;object-fit:cover;width:56px}
 .cvb-photo-row input[type=file]{font-size:14px;max-width:100%}

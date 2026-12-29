@@ -11,9 +11,10 @@ html.mei-lock,html.mei-lock body{overflow:hidden}
 #mei-wizard{background:#f4f7f5;color:var(--tl-ink);display:flex;flex-direction:column;font-family:Inter,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;inset:0;position:fixed;z-index:2000}
 #mei-wizard[hidden]{display:none}
 .mei-top{background:#fff;border-bottom:1px solid var(--tl-line);flex:none}
-.mei-prog{background:#e2e9e5;height:6px}
-.mei-prog i{background:var(--tl-green);display:block;height:100%;transition:width .25s ease}
-.mei-topbar{align-items:center;color:var(--tl-soft);display:flex;font-size:14px;font-weight:700;justify-content:space-between;margin:0 auto;max-width:1000px;padding:10px 20px}
+.mei-progwrap{margin:0 auto;max-width:1000px;padding:0 20px 12px}
+.mei-prog{background:#dbe6e0;border-radius:999px;height:10px;overflow:hidden}
+.mei-prog i{background:#13795b;border-radius:999px;display:block;height:100%;min-width:10px}
+.mei-topbar{align-items:center;color:var(--tl-ink);display:flex;font-size:15px;font-weight:800;justify-content:space-between;margin:0 auto;max-width:1000px;padding:8px 20px 6px}
 .mei-close{background:none;border:0;border-radius:8px;color:var(--tl-soft);cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 10px}
 .mei-close:hover{background:#eef3f0;color:var(--tl-ink)}
 .mei-stage{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -87,24 +88,9 @@ html.mei-lock,html.mei-lock body{overflow:hidden}
 .mei-btn.mei-sec:hover{background:#f2f8f5}
 .mei-btn:focus-visible,.mei-close:focus-visible,.mei-copy:focus-visible,.mei-link:focus-visible{outline:3px solid rgba(19,121,91,.45);outline-offset:2px}
 
-/* Animações dos passos (desligadas com prefers-reduced-motion) */
-.mei-prog i{transition:width .45s cubic-bezier(.3,.7,.2,1)}
-.mei-inner.in-next{animation:meiInNext .38s cubic-bezier(.2,.7,.2,1) both}
-.mei-inner.in-back{animation:meiInBack .38s cubic-bezier(.2,.7,.2,1) both}
-.mei-inner.is-out,.mei-inner.is-out-back{pointer-events:none;transition:opacity .15s ease,transform .15s ease}
-.mei-inner.is-out{opacity:0;transform:translateX(-28px)}
-.mei-inner.is-out-back{opacity:0;transform:translateX(28px)}
-.mei-inner.in-next>:not(h2):not(.mei-lead),.mei-inner.in-back>:not(h2):not(.mei-lead){animation:meiFade .5s .2s ease both}
-.mei-ch{opacity:0;transition:opacity .14s ease}
-.mei-ch.on{opacity:1}
-@keyframes meiInNext{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
-@keyframes meiInBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-@keyframes meiFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
-  .mei-prog i{transition:none}
-  .mei-inner.in-next,.mei-inner.in-back,.mei-inner.in-next>*,.mei-inner.in-back>*{animation:none!important}
-  .mei-ch{opacity:1;transition:none}
-}
+/* Só a barra de progresso anima (largura); o texto dos passos não tem fade, deslize nem digitação. */
+.mei-prog i{transition:width .5s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.mei-prog i{transition:none}}
 
 /* Relatório (tela e impressão) */
 .mei-rhead h1{font-family:inherit;font-size:24px;margin:0 0 6px}
@@ -198,3 +184,4 @@ html.mei-lock,html.mei-lock body{overflow:hidden}
   #mei-print .mei-pill{background:none;border:1px solid #888;color:#111}
 }
 
+.mei-dl dd{white-space:nowrap}

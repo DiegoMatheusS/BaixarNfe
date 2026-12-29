@@ -131,15 +131,33 @@
 
   // ---- calendário do primeiro ano ------------------------------------------------------------
   const mesSeguinte = (ano, mes) => (mes === 12 ? { ano: ano + 1, mes: 1 } : { ano, mes: mes + 1 });
+  /** O DAS vence dia 20 e, se não houver expediente bancário, passa para o dia útil seguinte (mesma regra do calendário fiscal do site). */
+  function semExpediente(d) {
+    const y = d.getUTCFullYear(); const md = pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    if (d.getUTCDay() === 0 || d.getUTCDay() === 6) return true;
+    if (['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'].includes(md)) return true;
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - Math.floor(b / 4) - g + 15) % 30, l = (32 + 2 * e + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const pascoa = Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+    return [-48, -47, -2, 60].includes(Math.round((d.getTime() - pascoa) / 864e5)); // Carnaval, Sexta-feira Santa e Corpus Christi
+  }
+  function vencimentoDas(ano, mes) {
+    const d = new Date(Date.UTC(ano, mes - 1, 20));
+    const semana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const original = iso(ano, mes, 20); const motivo = d.getUTCDay() === 0 || d.getUTCDay() === 6 ? semana[d.getUTCDay()] : 'dia sem expediente bancário';
+    while (semExpediente(d)) d.setUTCDate(d.getUTCDate() + 1);
+    const data = iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    return { data, original, prorrogado: data !== original, aviso: data !== original ? `O dia ${fmtBR(original)} é ${motivo}: o vencimento passa para ${semana[d.getUTCDay()]}, ${fmtBR(data)}. ` : '' };
+  }
   /** Itens com data (iso) ou prazo textual. regime: 'mei' | 'me'. */
   function calendarioPrimeiroAno({ inicio, regime, empregados }) {
     const itens = [];
     const s = mesSeguinte(inicio.ano, inicio.mes);
-    const dia20 = (a, m) => iso(a, m, 20);
+    const das = vencimentoDas(s.ano, s.mes);
     if (regime === 'mei') {
       itens.push({ data: null, quando: 'No dia da abertura', titulo: 'Emitir o CCMEI', texto: 'O Certificado da Condição de Microempreendedor Individual sai na hora, com o CNPJ. Guarde-o: ele é o seu documento da empresa.', fonte: 'Portal do Empreendedor' });
       itens.push({ data: null, quando: 'Logo após a abertura', titulo: 'Alvará de funcionamento e regras do município', texto: 'Atividades de baixo risco recebem alvará provisório e o MEI não paga taxa de abertura (LC 123/2006, art. 4º, § 3º). Veja na prefeitura se o seu endereço e a sua atividade são permitidos (zoneamento) e se há vistoria de bombeiros ou vigilância sanitária.', fonte: 'LC 123/2006, art. 4º; prefeitura', incerto: true });
-      itens.push({ data: dia20(s.ano, s.mes), quando: fmtBR(dia20(s.ano, s.mes)), titulo: `Primeiro DAS-MEI (competência ${MESES[inicio.mes - 1]}/${inicio.ano})`, texto: 'A guia é paga até o dia 20 do mês seguinte, todo mês, mesmo sem faturar. Se o dia 20 cair em fim de semana ou feriado, confira a data no PGMEI.', fonte: 'Perguntão MEI, 3.1 e 3.2; PGMEI', incerto: true });
+      itens.push({ data: das.data, quando: fmtBR(das.data), titulo: `Primeiro DAS-MEI (competência ${MESES[inicio.mes - 1]}/${inicio.ano})`, texto: das.aviso + 'A guia é paga até o dia 20 do mês seguinte, todo mês, mesmo sem faturar. Se o dia 20 cair em fim de semana ou feriado, o vencimento vai para o dia útil seguinte. Feriado municipal ou estadual também pode mudar a data: vale a que aparece na guia do PGMEI.', fonte: 'Perguntão MEI, 3.1 e 3.2; PGMEI', incerto: true });
       itens.push({ data: null, quando: 'Todo mês', titulo: 'Relatório mensal das receitas brutas', texto: 'Registre todas as vendas e serviços do mês, juntando as notas fiscais de compras e vendas. Só é apresentado se o fisco pedir. O prazo é até o dia 20 do mês seguinte. (Conferir o prazo na Resolução CGSN 140/2018, art. 109.)', fonte: 'Perguntão MEI, 3.6', incerto: true });
       itens.push({ data: null, quando: 'Sempre que vender a empresa (CNPJ)', titulo: 'Emitir nota fiscal', texto: 'Vendas e serviços para pessoa jurídica exigem nota fiscal; para pessoa física, não. Guarde as notas de todas as compras da empresa. Para serviços, a emissão é pela NFS-e do município ou pelo emissor nacional: conferir qual vale na sua cidade.', fonte: 'Perguntão MEI, 3.7 e 3.8', incerto: true });
       itens.push({ data: iso(inicio.ano + 1, 5, 31), quando: `até 31/05/${inicio.ano + 1}`, titulo: `DASN-SIMEI: declaração anual de ${inicio.ano}`, texto: `Informe o faturamento de ${inicio.ano} (proporcional aos meses de atividade) e se teve empregado. É obrigatória mesmo sem faturamento. Atraso: multa de 2% ao mês sobre os tributos declarados, limitada a 20%, mínimo de R$ 50,00.`, fonte: 'Perguntão MEI, 3.9 e 3.10' });
@@ -150,7 +168,7 @@
       itens.push({ data: null, quando: 'Na abertura', titulo: 'Registro na Junta Comercial e CNPJ', texto: 'Empresário individual ou sociedade limitada (inclusive unipessoal) registra o ato na Junta Comercial e recebe o CNPJ. Taxas e prazos variam por estado: peça o valor à Junta e ao contador.', fonte: 'Junta Comercial do estado', incerto: true });
       itens.push({ data: null, quando: 'Em até 30 dias do último deferimento de inscrição', titulo: 'Optar pelo Simples Nacional', texto: 'Quem inicia atividade faz a opção no Portal do Simples Nacional logo após o CNPJ e as inscrições municipal e estadual. Perder o prazo obriga a esperar janeiro do ano seguinte. (LC 123/2006, art. 16, § 3º; confirmar o prazo de 30 dias na Resolução CGSN 140/2018.)', fonte: 'LC 123/2006, art. 16; Resolução CGSN 140/2018', incerto: true });
       itens.push({ data: null, quando: 'Antes de vender', titulo: 'Inscrição municipal, inscrição estadual e alvará', texto: 'Prestação de serviços exige inscrição municipal; comércio e indústria exigem inscrição estadual. O alvará e o Auto de Vistoria do Corpo de Bombeiros dependem da atividade e do imóvel.', fonte: 'Prefeitura e Secretaria da Fazenda do estado', incerto: true });
-      itens.push({ data: dia20(s.ano, s.mes), quando: fmtBR(dia20(s.ano, s.mes)), titulo: `Primeiro DAS do Simples (competência ${MESES[inicio.mes - 1]}/${inicio.ano})`, texto: 'Calculado no PGDAS-D sobre a receita do mês e pago até o dia 20 do mês seguinte, mesmo que não tenha faturado (nesse caso, a declaração é sem movimento). Dia sem expediente: conferir a data.', fonte: 'Resolução CGSN 140/2018', incerto: true });
+      itens.push({ data: das.data, quando: fmtBR(das.data), titulo: `Primeiro DAS do Simples (competência ${MESES[inicio.mes - 1]}/${inicio.ano})`, texto: das.aviso + 'Calculado no PGDAS-D sobre a receita do mês e pago até o dia 20 do mês seguinte, mesmo que não tenha faturado (nesse caso, a declaração é sem movimento). Se o dia 20 não tiver expediente bancário, o vencimento vai para o dia útil seguinte.', fonte: 'Resolução CGSN 140/2018', incerto: true });
       itens.push({ data: null, quando: 'Todo mês', titulo: 'Escrituração e notas fiscais', texto: 'O contador escritura as notas e emite a folha. Emissão de nota fiscal (NF-e para produtos, NFS-e para serviços) é obrigatória para vendas e serviços da empresa.', fonte: 'Contador; prefeitura e Sefaz' });
       itens.push({ data: null, quando: 'Todo mês, se houver pró-labore ou empregados', titulo: 'Pró-labore, INSS do sócio e eSocial', texto: 'Quem retira pró-labore recolhe 11% de INSS sobre ele. Com empregados, entram folha, FGTS e eSocial. Peça ao contador o calendário exato do seu caso.', fonte: 'Contador', incerto: true });
       itens.push({ data: iso(inicio.ano + 1, 3, 31), quando: `até 31/03/${inicio.ano + 1}`, titulo: `DEFIS: declaração anual do Simples de ${inicio.ano}`, texto: 'Declaração de informações socioeconômicas e fiscais entregue uma vez por ano pelo Portal do Simples Nacional. (Conferir a data no calendário do exercício.)', fonte: 'Resolução CGSN 140/2018', incerto: true });
@@ -326,7 +344,7 @@
   return {
     round2, fmtBR, iso, MESES, SALARIO_MINIMO, SALARIO_MINIMO_INCERTO, ICMS_MEI, ISS_MEI, LIMITE_MEI, LIMITE_CAMINHONEIRO, LIMITE_ME, LIMITE_EPP,
     salarioDoAno, limiteMeiAno, empregadosMax, dasMei, limiteProporcional, avaliarExcesso,
-    SIMPLES_ANEXOS, simplesEfetiva, anexoPorTipo, custoME, avaliarMei, recomendar, calendarioPrimeiroAno, passosAbertura,
+    SIMPLES_ANEXOS, simplesEfetiva, anexoPorTipo, custoME, avaliarMei, recomendar, calendarioPrimeiroAno, vencimentoDas, passosAbertura,
     CNAE, buscarCnae, cnaePorCodigo, tipoDasAtividades, LIMITES_ATIVIDADES_SECUNDARIAS,
   };
 });

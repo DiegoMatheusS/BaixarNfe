@@ -135,52 +135,111 @@
     return { modo: termos.length ? 'texto' : 'vazio', digitos: '', termos: termos };
   }
 
-  function pontuarTermo(it, term) {
-    var melhor = -1, alts = term.alts;
-    for (var j = 0; j < alts.length; j++) {
-      var alt = alts[j];
+  // ---------- Relevância ----------
+  // Quanto a descrição de UM nível (posição, subposição, item) fala do termo:
+  // começa com ele > traz a palavra inteira (ou plural) > só começa parecido (computador / computadorizado).
+  function forcaNoTexto(own, alt) {
+    var alvos = alt.ph !== undefined ? [alt.ph] : alt.w, menor = 99;
+    for (var i = 0; i < alvos.length; i++) {
+      var w = alvos[i], p = own.indexOf(' ' + w);
+      if (p === -1) return 0;
+      var f = 0;
+      while (p !== -1) {
+        var resto = own.slice(p + 1 + w.length), inteira = /^(s|es)? /.test(resto) || alt.ph !== undefined;
+        f = Math.max(f, inteira ? (p === 0 ? 10 : 6) : (p === 0 ? 4 : 2));
+        p = own.indexOf(' ' + w, p + 1);
+      }
+      if (f < menor) menor = f;
+    }
+    return menor;
+  }
+  // Pontos de um termo no item, olhando a própria descrição e as dos níveis acima.
+  // -1 = não casa; 0 = só o título do capítulo casa (não descreve o produto).
+  function pontuarTermo(it, term, items) {
+    var melhor = -1;
+    for (var j = 0; j < term.alts.length; j++) {
+      var alt = term.alts[j];
       if (!casaAlt(it.hay, alt)) continue;
-      var s = 1, noProprio = true, inicio = false;
-      if (alt.ph !== undefined) {
-        noProprio = it.own.indexOf(' ' + alt.ph) !== -1;
-        inicio = it.own.indexOf(' ' + alt.ph + ' ') !== -1;
+      var s = 0, no = it, dist = 0;
+      while (no) {
+        if (no.lvl !== 'c' || no === it) {
+          var f = forcaNoTexto(no.own, alt);
+          if (f) s = Math.max(s, f - dist * 0.5);
+        }
+        dist++;
+        no = items && no.parent >= 0 ? items[no.parent] : null;
       }
-      for (var k = 0; k < alt.w.length; k++) {
-        if (it.own.indexOf(' ' + alt.w[k]) === -1) noProprio = false;
-        if (it.own.indexOf(' ' + alt.w[k] + ' ') !== -1) inicio = true;
-      }
-      if (noProprio) s += 4;
-      if (inicio) s += 1;
       s *= alt.peso;
       if (s > melhor) melhor = s;
     }
     return melhor;
   }
-  function pontuar(it, termos) {
-    // pontuação total, ou -1 se algum termo não casar
-    var total = 0;
-    for (var i = 0; i < termos.length; i++) {
-      var s = pontuarTermo(it, termos[i]);
-      if (s < 0) return -1;
-      total += s;
-    }
-    return total;
+
+  // Códigos mais usados no dia a dia para cada busca, em ordem. É uma lista editorial: só muda a ordem
+  // de códigos que já casaram com a busca, nunca acrescenta um código que a tabela oficial não relaciona.
+  var COMUNS_NCM = {
+    notebook: ['84713012', '84713019'], laptop: ['84713012', '84713019'], computador: ['84713012', '84713019', '84715010', '84714100'],
+    desktop: ['84715010', '84714100'], celular: ['85171300'], tv: ['85287200'], televisao: ['85287200'], televisor: ['85287200'], monitor: ['85285200'],
+    mouse: ['84716053'], teclado: ['84716052'], impressora: ['84433299'], bateria: ['85076000', '85071090', '85071010'], cabo: ['85444200', '85444900'],
+    carregador: ['85044010'], pendrive: ['85235190'], fone: ['85183000'], led: ['85395200'], lampada: ['85395200'],
+    geladeira: ['84181000', '84182100'], refrigerador: ['84181000', '84182100'],
+    cafe: ['09012100', '09011110', '21011110', '09012200'], arroz: ['10063021', '10063011'], feijao: ['07133319', '07133399', '07133590'],
+    leite: ['04012010', '04011010', '04022110'], queijo: ['04061010', '04069020', '04069030'], manteiga: ['04051000'], iogurte: ['04032000'], ovo: ['04072100'],
+    acucar: ['17019900', '17011400'], sal: ['25010020'], oleo: ['15079011'], 'oleo soja': ['15079011'], milho: ['10059010'], soja: ['12019000', '15079011'],
+    farinha: ['11010010'], 'farinha trigo': ['11010010'], chocolate: ['18063210', '18063110', '18069000'], biscoito: ['19053100', '19059020'], bolacha: ['19053100', '19059020'],
+    pao: ['19059010', '19059090'], carne: ['02013000', '02023000'], frango: ['02071411', '02071412', '02071300'],
+    agua: ['22011000', '22021000'], refrigerante: ['22021000'], cerveja: ['22030000'], vinho: ['22042100'],
+    perfume: ['33030010', '33030020'], shampoo: ['33051000'], sabonete: ['34011190'], gasolina: ['27101259'], diesel: ['27101921'],
+    camiseta: ['61091000', '61099000'], camisa: ['62052000'], calca: ['62034200', '62046200'], sapato: ['64039990', '64029990'], calcado: ['64039990', '64029990'], tenis: ['64041100', '64021900'],
+    pneu: ['40111000', '40112090', '40114000'], carro: ['87032210', '87032310'], automovel: ['87032210', '87032310'], moto: ['87112010', '87112020'], bicicleta: ['87120010'],
+    parafuso: ['73181500', '73181200', '73181400'], cimento: ['25232910'], tijolo: ['69041000'],
+    cadeira: ['94017100', '94018000', '94013900', '94016100'], sofa: ['94016100'], colchao: ['94042100'], livro: ['49019900'], caderno: ['48202000']
+  };
+  var COMUNS_CFOP = ['5102', '6102', '5101', '6101', '5405', '6108', '1102', '2102', '1101', '2101', '5202', '6202', '1202', '2202', '5152', '6152', '5910', '6910', '5915', '6915', '5949', '6949', '1556', '2556', '1949', '2949'];
+
+  function comunsDaBusca(p) {
+    var chave = p.termos.map(function (t) { return t.txt; }).join(' '), cand = [chave];
+    if (/oes$/.test(chave)) cand.push(chave.slice(0, -3) + 'ao');
+    if (/ns$/.test(chave)) cand.push(chave.slice(0, -2) + 'm');
+    if (/es$/.test(chave)) cand.push(chave.slice(0, -2));
+    if (/s$/.test(chave)) cand.push(chave.slice(0, -1));
+    for (var i = 0; i < cand.length; i++) if (Object.prototype.hasOwnProperty.call(COMUNS_NCM, cand[i])) return COMUNS_NCM[cand[i]];
+    return [];
   }
-  // Quando nenhum item tem todas as palavras: ordena pelos que têm mais delas.
-  function ordenarRelaxado(items, passa, termos) {
-    var pont = [], minimo = Math.max(1, Math.ceil(termos.length / 2));
+  function semLigacao(t) { return ' ' + t.trim().split(' ').filter(function (w) { return !STOP[w]; }).join(' ') + ' '; }
+
+  // Ordena: códigos mais comuns da busca, depois relevância da descrição e, em empate, a ordem da tabela.
+  function ordenarPorRelevancia(items, passa, p, comuns, todos) {
+    var pont = [], frase = p.termos.length > 1 ? ' ' + p.termos.map(function (t) { return t.txt; }).join(' ') : '';
+    var minimo = todos ? p.termos.length : Math.max(1, Math.ceil(p.termos.length / 2));
     for (var j = 0; j < items.length; j++) {
       if (!passa(items[j])) continue;
-      var n = 0, tot = 0;
-      for (var i = 0; i < termos.length; i++) {
-        var s = pontuarTermo(items[j], termos[i]);
-        if (s >= 0) { n++; tot += s; }
+      var n = 0, tot = 0, soCapitulo = false;
+      for (var i = 0; i < p.termos.length; i++) {
+        var s = pontuarTermo(items[j], p.termos[i], items);
+        if (s < 0) { if (todos) break; continue; }
+        n++; tot += s;
+        if (s === 0) soCapitulo = true;
       }
-      if (n >= minimo) pont.push([j, n, tot]);
+      if (n < minimo) continue;
+      if (frase) {
+        // a frase inteira, na ordem digitada: no começo da descrição vale mais que no meio
+        var no = items[j], d = 0;
+        while (no) {
+          var pos = no.lvl === 'c' && no !== items[j] ? -1 : semLigacao(no.own).indexOf(frase);
+          if (pos !== -1) { tot += (pos === 0 ? 20 : 8) - d; break; }
+          d++; no = no.parent >= 0 ? items[no.parent] : null;
+        }
+      }
+      var c = comuns.indexOf(items[j].code);
+      pont.push({ j: j, n: n, s: tot, cap: soCapitulo, c: c === -1 ? 999 : c });
     }
-    pont.sort(function (x, y) { return y[1] - x[1] || y[2] - x[2] || x[0] - y[0]; });
-    return pont.map(function (e) { return e[0]; });
+    // Item que só casa pelo título do capítulo sai da lista quando há resultado que descreve o produto.
+    var bons = pont.filter(function (e) { return !e.cap; });
+    if (bons.length) pont = bons;
+    return pont;
   }
+  function indices(pont) { return pont.map(function (e) { return e.j; }); }
 
   // ---------- NCM ----------
   function criarNcm(payload) {
@@ -238,19 +297,11 @@
       }
       return { modo: 'vazio', rows: [], exato: -1, total: 0 };
     }
-    var pont = [];
-    for (var j = 0; j < items.length; j++) {
-      var itj = items[j];
-      if (!passa(itj)) continue;
-      var s = pontuar(itj, p.termos);
-      if (s < 0) continue;
-      // posições e subposições com a frase no próprio texto sobem um pouco no modo "todos"
-      pont.push([j, s]);
-    }
-    pont.sort(function (x, y) { return y[1] - x[1] || x[0] - y[0]; });
-    for (var m = 0; m < pont.length; m++) out.push(pont[m][0]);
+    var comuns = comunsDaBusca(p);
+    var ord = function (x, y) { return y.n - x.n || x.c - y.c || y.s - x.s || x.j - y.j; };
+    out = indices(ordenarPorRelevancia(items, passa, p, comuns, true).sort(ord));
     if (!out.length && p.termos.length > 1) {
-      out = ordenarRelaxado(items, passa, p.termos);
+      out = indices(ordenarPorRelevancia(items, passa, p, comuns, false).sort(ord));
       return { modo: 'texto', relaxado: true, rows: out, exato: -1, total: out.length };
     }
     return { modo: 'texto', rows: out, exato: -1, total: out.length };
@@ -300,7 +351,7 @@
       var ind = {};
       IND_NOMES.forEach(function (n, k) { ind[n] = parseInt(r[3][k], 10) || 0; });
       var it = {
-        i: i, code: c, titulo: r[1], descricao: r[2], ind: ind, inicio: r[4] || '',
+        i: i, code: c, lvl: 'n', parent: -1, titulo: r[1], descricao: r[2], ind: ind, inicio: r[4] || '',
         dir: d1 <= 3 ? 'entrada' : 'saida', abr: ABR[d1] || '',
         tit: ' ' + norm(r[1]) + ' ', hay: ' ' + norm(r[1] + ' ' + r[2]) + ' '
       };
@@ -346,16 +397,11 @@
       for (var a = 0; a < items.length; a++) if (passa(items[a])) out.push(a);
       return { modo: 'vazio', rows: out, exato: -1, total: out.length };
     }
-    var pont = [];
-    for (var j = 0; j < items.length; j++) {
-      if (!passa(items[j])) continue;
-      var s = pontuar(items[j], p.termos);
-      if (s >= 0) pont.push([j, s]);
-    }
-    pont.sort(function (x, y) { return y[1] - x[1] || x[0] - y[0]; });
-    for (var m = 0; m < pont.length; m++) out.push(pont[m][0]);
+    // No CFOP a relevância do título vem antes, e os códigos mais usados desempatam.
+    var ord = function (x, y) { return y.n - x.n || y.s - x.s || x.c - y.c || x.j - y.j; };
+    out = indices(ordenarPorRelevancia(items, passa, p, COMUNS_CFOP, true).sort(ord));
     if (!out.length && p.termos.length > 1) {
-      out = ordenarRelaxado(items, passa, p.termos);
+      out = indices(ordenarPorRelevancia(items, passa, p, COMUNS_CFOP, false).sort(ord));
       return { modo: 'texto', relaxado: true, rows: out, exato: -1, total: out.length };
     }
     return { modo: 'texto', rows: out, exato: -1, total: out.length };
@@ -445,7 +491,7 @@
 
   return {
     norm: norm, interpretar: interpretar, fmtNcm: fmtNcm, fmtCfop: fmtCfop, NIVEIS: NIVEIS, NIVEL_LONGO: NIVEL_LONGO, SECOES: SECOES, secaoDe: secaoDe,
-    ALIASES: ALIASES, criarNcm: criarNcm, caminho: caminho, buscarNcm: buscarNcm, posicoes: posicoes, conferirNcm: conferirNcm,
+    ALIASES: ALIASES, COMUNS_NCM: COMUNS_NCM, COMUNS_CFOP: COMUNS_CFOP, criarNcm: criarNcm, caminho: caminho, buscarNcm: buscarNcm, posicoes: posicoes, conferirNcm: conferirNcm,
     criarCfop: criarCfop, buscarCfop: buscarCfop, espelhoCfop: espelhoCfop, irmaosCfop: irmaosCfop, marcasCfop: marcasCfop,
     ABR_NOME: ABR_NOME, ATALHOS: ATALHOS, atalhoPorId: atalhoPorId, resolverAtalho: resolverAtalho,
     chaveFav: chaveFav, lerFavs: lerFavs, gravarFavs: gravarFavs, tipoPelaConsulta: tipoPelaConsulta, csvEscape: csvEscape

@@ -79,6 +79,15 @@
     });
   };
 
+  // Botão "Limpar" (type=reset): o reset do navegador volta ao exemplo do HTML; aqui os campos digitados ficam vazios de verdade.
+  // Listas e caixas de opção voltam ao padrão da página.
+  const clearOnReset = (form, after) => form.addEventListener('reset', () => setTimeout(() => {
+    form.querySelectorAll('input').forEach((input) => {
+      if (!['checkbox', 'radio', 'button', 'submit', 'reset', 'hidden'].includes(input.type)) input.value = '';
+    });
+    after();
+  }, 0));
+
   const showPreview = (canvas) => canvas.closest('.image-preview')?.classList.remove('is-empty');
 
   const downloadCanvas = (canvas, filename, mime = 'image/png', quality, onDone) => {
@@ -107,6 +116,7 @@
     const to = $('#currency-to');
     const result = $('#currency-result-value');
     const meta = $('#currency-result-meta');
+    const source = $('#currency-result-source');
     const swap = $('#currency-swap');
     if (from.value === to.value) to.value = from.value === 'USD' ? 'BRL' : 'USD';
 
@@ -119,6 +129,38 @@
       return m ? `${m[3]}/${m[2]}/${m[1]}` : 'data mais recente';
     };
 
+    const showSource = (label, detail, warn = false) => {
+      if (!source) return;
+      source.hidden = !label;
+      source.className = `currency-source${warn ? ' is-other' : ''}`;
+      source.replaceChildren();
+      if (!label) return;
+      const strong = document.createElement('b');
+      strong.textContent = label;
+      source.append(strong, ` ${detail}`);
+    };
+
+    // Taxa pela PTAX de venda (a do quadro). Devolve null se o Banco Central não publica o par.
+    const ptaxRate = async (a, b) => {
+      if (![a, b].every((m) => m === 'BRL' || PTAX_MOEDAS.includes(m))) return null;
+      const venda = async (moeda) => {
+        if (moeda === 'BRL') return { valor: 1, dia: '' };
+        const { ptax } = await ptaxSource.get(moeda);
+        if (!ptax || !(ptax.venda > 0)) throw new Error('sem_ptax');
+        return { valor: ptax.venda, dia: ptax.quando.slice(0, 10) };
+      };
+      const [de, para] = await Promise.all([venda(a), venda(b)]);
+      return { rate: de.valor / para.valor, dias: [...new Set([de.dia, para.dia].filter(Boolean))], de, para };
+    };
+
+    const frankfurterRate = async (a, b) => {
+      const res = await fetchJson(`https://api.frankfurter.dev/v2/rate/${encodeURIComponent(a)}/${encodeURIComponent(b)}`);
+      const rate = Number(res.data?.rate);
+      if (!res.ok || !Number.isFinite(rate) || rate <= 0) throw new Error('cotacao_indisponivel');
+      return { rate, date: res.data.date };
+    };
+    const fmtRate = (n, min = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: 6 });
+
     let requestId = 0;
     const convert = async () => {
       const current = ++requestId;
@@ -127,6 +169,7 @@
         requestId += 1;
         result.textContent = '—';
         meta.textContent = 'Informe um valor para converter.';
+        showSource('');
         setStatus('Informe um valor maior que zero.', 'error');
         return;
       }
@@ -134,27 +177,45 @@
         requestId += 1;
         result.textContent = formatMoney(rawAmount, to.value);
         meta.textContent = `1 ${from.value} = 1 ${to.value}`;
+        showSource('');
         setStatus('Conversão concluída.', 'success');
         return;
       }
 
       setStatus('Buscando a cotação de referência…');
       try {
-        const url = `https://api.frankfurter.dev/v2/rate/${encodeURIComponent(from.value)}/${encodeURIComponent(to.value)}`;
-        const response = await fetch(url, { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error('cotacao_indisponivel');
-        const data = await response.json();
+        let ptax = null;
+        let ptaxFailed = false;
+        try {
+          ptax = await ptaxRate(from.value, to.value);
+        } catch (error) {
+          console.warn('PTAX indisponível para a conversão:', error);
+          ptaxFailed = true;
+        }
         if (current !== requestId) return;
-        const rate = Number(data.rate);
-        if (!Number.isFinite(rate)) throw new Error('cotacao_invalida');
-        result.textContent = formatMoney(rawAmount * rate, to.value);
-        meta.textContent = `1 ${from.value} = ${rate.toLocaleString('pt-BR', { maximumFractionDigits: 6 })} ${to.value} · referência de ${formatDate(data.date)}`;
+        if (ptax) {
+          result.textContent = formatMoney(rawAmount * ptax.rate, to.value);
+          // Mostra a mesma taxa de venda do quadro, sempre em reais por unidade da moeda estrangeira.
+          const parts = [[from.value, ptax.de], [to.value, ptax.para]].filter(([code]) => code !== 'BRL')
+            .map(([code, x]) => `1 ${code} = R$ ${fmtRate(x.valor, 4)}`);
+          meta.textContent = `${parts.join(' · ')} · PTAX de ${ptax.dias.map(formatDate).join(' e ')}`;
+          showSource('Fonte: Banco Central (PTAX de venda).', 'É a taxa oficial de fechamento, a mesma do quadro "Cotação".');
+        } else {
+          const other = await frankfurterRate(from.value, to.value);
+          if (current !== requestId) return;
+          result.textContent = formatMoney(rawAmount * other.rate, to.value);
+          meta.textContent = `1 ${from.value} = ${fmtRate(other.rate)} ${to.value} · referência de ${formatDate(other.date)}`;
+          showSource('Fonte: Frankfurter, não é a PTAX.', ptaxFailed
+            ? 'O Banco Central não respondeu agora. O resultado pode ser um pouco diferente da PTAX.'
+            : 'Esta conversão não usa a PTAX do quadro, porque uma das moedas não está entre as que consultamos no Banco Central.', true);
+        }
         setStatus('Cotação carregada.', 'success');
       } catch (error) {
         if (current !== requestId) return;
         console.error(error);
         result.textContent = '—';
         meta.textContent = 'Cotação indisponível no momento.';
+        showSource('');
         setStatus('Não foi possível consultar a cotação agora. Tente novamente em instantes.', 'error');
       }
     };
@@ -175,6 +236,7 @@
       convert();
     });
     convert();
+    return convert;
   }
 
   const downloadBlob = (blob, filename) => {
@@ -464,6 +526,17 @@
       showSize(px);
     };
 
+    // Sem conteúdo válido não fica QR nenhum na tela: o anterior apontaria para outro texto.
+    const hideQr = (message) => {
+      generated = null;
+      canvas.width = Number(size.value) || 320;
+      canvas.height = canvas.width;
+      preview?.classList.remove('is-stale');
+      preview?.classList.add('is-empty');
+      if (hint) hint.textContent = message;
+      setActions(false);
+    };
+
     // Cores e logo: qualquer mudança depois de gerar deixa a prévia "desatualizada", como o texto.
     const styler = createStyleControls($('#qr-style-host'), 'qr', () => syncStale());
 
@@ -471,18 +544,18 @@
       const value = text.value.trim();
       updateCount();
       if (!value) {
-        setActions(false);
+        hideQr('Digite o conteúdo e clique em Gerar QR Code.');
         setStatus('Digite um texto ou endereço para gerar o QR Code.', 'error');
         return;
       }
       if (!window.QRCodeMatrix || !window.QRErrorCorrectLevel) {
-        setActions(false);
+        hideQr('Não foi possível gerar o QR Code.');
         setStatus('O gerador de QR Code não carregou corretamente.', 'error');
         return;
       }
       const styleError = styler.check();
       if (styleError) {
-        setActions(false);
+        hideQr('Não foi possível gerar o QR Code.');
         setStatus(styleError, 'error');
         return;
       }
@@ -500,7 +573,7 @@
         setStatus('QR Code gerado no seu navegador. Agora você pode baixar ou imprimir.', 'success');
       } catch (error) {
         console.error(error);
-        setActions(false);
+        hideQr('Não foi possível gerar o QR Code.');
         setStatus(styler.get().logo
           ? 'O conteúdo é grande demais para um QR Code com logo (correção de erros alta). Reduza o texto ou remova o logo.'
           : 'O conteúdo é grande demais para este QR Code. Reduza o texto e tente novamente.', 'error');
@@ -533,6 +606,11 @@
     form.addEventListener('submit', (event) => { event.preventDefault(); generate(); });
     function syncStale() {
       if (!generated) return;
+      if (!text.value.trim()) {
+        hideQr('Digite o conteúdo e clique em Gerar QR Code.');
+        setStatus('Digite um texto ou endereço para gerar o QR Code.', 'error');
+        return;
+      }
       const changed = text.value.trim() !== generated.value || styler.key() !== generated.styleKey;
       preview?.classList.toggle('is-stale', changed);
       setActions(!changed);
@@ -700,8 +778,23 @@
     const previewHint = $('#pix-preview-hint', root);
     let single = null;
 
+    // Com dado obrigatório vazio ou inválido, o QR Code e o código anteriores saem da tela.
+    const hidePix = (message) => {
+      single = null;
+      canvas.width = 320;
+      canvas.height = 320;
+      preview.classList.remove('is-stale');
+      preview.classList.add('is-empty');
+      codeBox.value = '';
+      $('#pix-code-wrap', root).hidden = true;
+      previewHint.textContent = message;
+    };
     const setStale = (stale) => {
       if (!single) return;
+      if ([keyInput, nameInput, cityInput].some((node) => !node.value.trim())) {
+        hidePix('Preencha os dados e clique em Gerar QR Code Pix.');
+        return;
+      }
       preview.classList.toggle('is-stale', stale);
       actions.hidden = stale;
       previewHint.textContent = stale ? 'Os dados mudaram. Clique em Gerar QR Code Pix para atualizar.' : 'Leia com o aplicativo do banco antes de divulgar.';
@@ -722,6 +815,7 @@
         $('#pix-code-wrap', root).hidden = false;
         say('QR Code Pix gerado no seu navegador. Copie o código ou baixe a imagem.', 'success');
       } catch (error) {
+        hidePix('Corrija os dados e clique em Gerar QR Code Pix.');
         say(error.message || 'Não foi possível gerar o QR Code Pix.', 'error');
       }
     });
@@ -1507,14 +1601,11 @@
 
   // ---------- Cotação do Banco Central (PTAX e boletim do dia) ----------
   // Fonte principal: API Olinda do BCB. Reserva: BrasilAPI (que repassa os mesmos boletins do BCB).
-  function setupPtax() {
-    const strip = $('#ptax-strip');
-    if (!strip) return;
-    const updated = $('#ptax-updated');
-    const REFRESH_MS = 5 * 60 * 1000;
+  // O quadro e a conversão leem daqui, para nunca mostrarem valores diferentes na mesma página.
+  const PTAX_REFRESH_MS = 5 * 60 * 1000;
+  const PTAX_MOEDAS = ['USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'SEK'];
+  const ptaxSource = (() => {
     const pad = (n) => String(n).padStart(2, '0');
-    const fmt4 = (n) => (Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—');
-
     // Data de hoje no horário de Brasília.
     const todayBr = () => {
       const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -1566,6 +1657,44 @@
       return { ptax, boletim };
     };
 
+    const load = async (moeda) => {
+      try {
+        return { ...pick(await fromOlinda(moeda)), fonte: 'Banco Central' };
+      } catch (error) {
+        console.warn('Olinda/BCB indisponível, usando BrasilAPI:', error);
+        return { ...pick(await fromBrasilApi(moeda)), fonte: 'Banco Central, via BrasilAPI' };
+      }
+    };
+
+    const cache = new Map(); // moeda -> { at, value }: última resposta boa
+    const pending = new Map();
+    // force: usado pelo quadro, que precisa saber quando a atualização falhou.
+    const get = async (moeda, force = false) => {
+      const hit = cache.get(moeda);
+      if (hit && !force && Date.now() - hit.at < PTAX_REFRESH_MS) return hit.value;
+      if (!pending.has(moeda)) {
+        pending.set(moeda, load(moeda).then((value) => {
+          if (value.ptax || value.boletim) cache.set(moeda, { at: Date.now(), value });
+          return value;
+        }).finally(() => pending.delete(moeda)));
+      }
+      try {
+        return await pending.get(moeda);
+      } catch (error) {
+        if (hit && !force) return hit.value;
+        throw error;
+      }
+    };
+    return { get };
+  })();
+
+  // Quadro "Cotação": dólar e euro da PTAX e do boletim mais recente do dia.
+  function setupPtax(onUpdate) {
+    const strip = $('#ptax-strip');
+    if (!strip) return;
+    const updated = $('#ptax-updated');
+    const fmt4 = (n) => (Number.isFinite(n) ? n.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : '—');
+
     const dayLabel = (quando) => `${quando.slice(8, 10)}/${quando.slice(5, 7)}`;
     // O BC identifica os boletins pela hora cheia (10:00, 11:00, 12:00, 13:00).
     const hourLabel = (b) => (/abertura|intermedi/i.test(b.tipo) ? `${b.quando.slice(11, 13)}:00` : b.quando.slice(11, 16));
@@ -1587,19 +1716,10 @@
       set('boletim', showBoletim ? `${dayLabel(data.boletim.quando)}-${hourLabel(data.boletim)}` : '', showBoletim ? data.boletim : null);
     };
 
-    const load = async (moeda) => {
-      try {
-        return { ...pick(await fromOlinda(moeda)), fonte: 'Banco Central' };
-      } catch (error) {
-        console.warn('Olinda/BCB indisponível, usando BrasilAPI:', error);
-        return { ...pick(await fromBrasilApi(moeda)), fonte: 'Banco Central, via BrasilAPI' };
-      }
-    };
-
     let loadedOnce = false;
     const refresh = async () => {
       try {
-        const [usd, eur] = await Promise.all([load('USD'), load('EUR')]);
+        const [usd, eur] = await Promise.all([ptaxSource.get('USD', true), ptaxSource.get('EUR', true)]);
         if (!usd.ptax && !usd.boletim) throw new Error('sem_dados');
         fill('USD', usd);
         fill('EUR', eur);
@@ -1608,6 +1728,7 @@
         const fonte = usd.fonte === eur.fonte ? usd.fonte : `${usd.fonte} / ${eur.fonte}`;
         updated.textContent = `Atualizado às ${now} (${fonte}) · atualiza sozinho a cada 5 min`;
         strip.classList.remove('is-error');
+        onUpdate?.();
       } catch (error) {
         console.error(error);
         updated.textContent = loadedOnce
@@ -1621,14 +1742,14 @@
     };
 
     refresh();
-    let timer = setInterval(refresh, REFRESH_MS);
+    let timer = setInterval(refresh, PTAX_REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         clearInterval(timer);
       } else {
         refresh();
         clearInterval(timer);
-        timer = setInterval(refresh, REFRESH_MS);
+        timer = setInterval(refresh, PTAX_REFRESH_MS);
       }
     });
   }
@@ -1742,20 +1863,19 @@
       setStatus('');
       out.hidden = true;
       out.replaceChildren();
+      const faltas = intOf(fields.faltas);
+      const vender = fields.vender.checked;
+      const direito = feriasDireito(faltas);
+      const maxGozo = direito - (vender ? Math.floor(direito / 3) : 0);
+      fields.dias.max = String(maxGozo);
+      fields.dias.placeholder = String(maxGozo);
       const salario = parseAmount(fields.salario.value);
       if (!fields.salario.value.trim()) return;
       if (!Number.isFinite(salario) || salario <= 0) { setStatus('Informe um salário válido, por exemplo 3.500,00.', 'error'); return; }
       const mediaRaw = fields.media.value.trim();
       const media = mediaRaw ? parseAmount(mediaRaw) : 0;
       if (!Number.isFinite(media) || media < 0) { setStatus('A média de variáveis precisa ser um valor em reais, ou fique em branco.', 'error'); return; }
-      const faltas = intOf(fields.faltas);
       const dependentes = Math.min(intOf(fields.dependentes), 20);
-      const vender = fields.vender.checked;
-
-      const direito = feriasDireito(faltas);
-      const maxGozo = direito - (vender ? Math.floor(direito / 3) : 0);
-      fields.dias.max = String(maxGozo);
-      fields.dias.placeholder = String(maxGozo);
       if (direito === 0) {
         setStatus(`Com ${faltas} faltas injustificadas no período aquisitivo, a CLT (art. 130) tira o direito às férias desse período.`, 'error');
         diasHint.textContent = '';
@@ -1841,7 +1961,7 @@
     form.addEventListener('input', render);
     form.addEventListener('change', render);
     form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
-    form.addEventListener('reset', () => setTimeout(() => { diasHint.textContent = ''; render(); }, 0));
+    clearOnReset(form, () => { diasHint.textContent = ''; render(); });
     render();
   }
 
@@ -2665,7 +2785,7 @@
       f.addEventListener('input', fn);
       f.addEventListener('change', fn);
       f.addEventListener('submit', (e) => { e.preventDefault(); fn(); });
-      f.addEventListener('reset', () => setTimeout(fn, 0));
+      clearOnReset(f, fn);
     });
     renderFin();
     renderJc();
@@ -2766,7 +2886,7 @@
     form.addEventListener('input', render);
     form.addEventListener('change', render);
     form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
-    form.addEventListener('reset', () => setTimeout(render, 0));
+    clearOnReset(form, render);
     render();
   }
 
@@ -2827,7 +2947,7 @@
     form13.addEventListener('input', render13);
     form13.addEventListener('change', render13);
     form13.addEventListener('submit', (e) => { e.preventDefault(); render13(); });
-    form13.addEventListener('reset', () => setTimeout(render13, 0));
+    clearOnReset(form13, render13);
     render13();
   }
 
@@ -2969,9 +3089,9 @@
         $('#cm-csv').hidden = false;
       }
     });
-    form.addEventListener('reset', () => setTimeout(() => {
+    clearOnReset(form, () => {
       $('#cm-result').innerHTML = ''; $('#cm-poder').innerHTML = ''; $('#cm-tabela').replaceChildren(); $('#cm-csv').hidden = true; setTaxStatus('cm-status', ''); syncManual();
-    }, 0));
+    });
     $('#cm-csv').addEventListener('click', () => {
       if (!ultimo) return;
       baixarCsv(`correcao-monetaria-${ultimo.nome.toLowerCase()}.csv`, ['Mes do indice', 'Variacao do mes (%)', 'Fator acumulado'],
@@ -3024,11 +3144,16 @@
       setTaxStatus('pc-status', '');
       mostrarPoder('pc-result', valor, f, 'direto');
     });
-    formPc.addEventListener('reset', () => setTimeout(() => { $('#pc-result').innerHTML = ''; setTaxStatus('pc-status', ''); $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; }, 0));
+    clearOnReset(formPc, () => { $('#pc-result').innerHTML = ''; setTaxStatus('pc-status', ''); $('#pc-manual-wrap').hidden = $('#pc-indice').value !== 'manual'; });
   }
 
   const tool = document.body.dataset.tool;
-  if (tool === 'currency') { setupPtax(); setupCurrency(); }
+  if (tool === 'currency') {
+    // Quando o quadro recebe uma PTAX nova, a conversão na tela é refeita com ela.
+    let reconvert = null;
+    setupPtax(() => reconvert?.());
+    reconvert = setupCurrency();
+  }
   if (tool === 'qr') { setupQr(); setupPix(); }
   if (tool === 'convert-image') setupImageConverter();
   if (tool === 'remove-bg') setupBackgroundRemoval();

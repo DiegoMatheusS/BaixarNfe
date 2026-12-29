@@ -11,19 +11,32 @@
   const brl = R.brl;
   const num2 = (n) => (Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2).replace('.', ',');
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Lê o valor digitado. "1.250" e "1.250,90" são mil duzentos e cinquenta; "0,85" e "0.85" são decimais.
   const parseMoney = (s) => {
     const t = String(s == null ? '' : s).replace(/[^\d,.-]/g, '');
     if (!t) return 0;
-    const v = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+    const v = t.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t;
     const n = parseFloat(v);
     return Number.isFinite(n) ? n : 0;
   };
+  // ---------- validação: sem negativo, sem fração onde é inteiro, vazio nunca vira zero sem aviso ----------
+  const RE_MOEDA = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+  function erroMoeda(str, rotulo, obrigatorio) {
+    const t = String(str == null ? '' : str).trim();
+    if (!t) return obrigatorio ? `${rotulo}: informe o valor (digite 0 se não houver).` : null;
+    return RE_MOEDA.test(t) ? null : `${rotulo}: use só números, com vírgula nos centavos (exemplo: 1.250,90). Valores negativos não são aceitos.`;
+  }
+  function erroInteiro(str, rotulo, min, max, obrigatorio) {
+    const t = String(str == null ? '' : str).trim();
+    if (!t && !obrigatorio) return null;
+    return /^\d{1,3}$/.test(t) && +t >= min && +t <= max ? null : `${rotulo}: use um número inteiro, de ${min} a ${max}.`;
+  }
   const temValor = (s) => String(s == null ? '' : s).trim() !== '';
   const fmtISO = (iso) => { const d = R.parseISO(iso); return d ? R.fmtData(d) : ''; };
 
   const NOVO = () => ({
     step: 0, modalidade: '', aviso: '', adm: '', saida: '', termo: '', salario: '', dependentes: '', media: '', variaveis: '',
-    vencidos: '0', adiantado: '', outros: '', fgts: '', solicitacao: '1',
+    vencidos: '', adiantado: '', outros: '', fgts: '', solicitacao: '',
   });
   const S = NOVO();
 
@@ -179,10 +192,9 @@
     },
     aviso() {
       const lista = AVISOS[S.modalidade];
-      const atual = S.aviso || lista[0][0];
       return { titulo: 'Como foi o aviso prévio?', lead: S.modalidade === 'pedido' ? 'Quem pede demissão deve avisar a empresa com 30 dias de antecedência.' : 'O aviso é de 30 dias mais 3 dias por ano completo de serviço, até 90 dias (Lei 12.506/2011).',
-        corpo: lista.map(([v, t, d]) => radio('avi', v, t, d, atual === v)).join(''),
-        validar() { S.aviso = marcado('avi') || lista[0][0]; return null; } };
+        corpo: lista.map(([v, t, d]) => radio('avi', v, t, d, S.aviso === v)).join(''),
+        validar() { const v = marcado('avi'); if (!v) return 'Escolha como foi o aviso prévio.'; S.aviso = v; return null; } };
     },
     datas() {
       const indeniz = S.aviso === 'indenizado';
@@ -204,34 +216,34 @@
     salario() {
       return { titulo: 'Qual é o seu salário?', lead: 'Salário bruto mensal, o valor do contrato antes dos descontos.',
         corpo: campo('f-sal', 'Salário bruto mensal (R$)', S.salario, 'inputmode="decimal" placeholder="Ex.: 3.000,00" autocomplete="off"') + campo('f-dep', 'Dependentes para o Imposto de Renda (opcional)', S.dependentes, 'inputmode="numeric" placeholder="0"') + '<p class="esp-note">Cada dependente reduz a base do Imposto de Renda. Deixe em branco se não declara dependentes na empresa.</p>',
-        validar() { S.salario = $('#f-sal').value; S.dependentes = $('#f-dep').value; return parseMoney(S.salario) > 0 ? null : 'Informe o salário, por exemplo 3.000,00.'; } };
+        validar() { S.salario = $('#f-sal').value; S.dependentes = $('#f-dep').value; return erroMoeda(S.salario, 'Salário', true) || erroInteiro(S.dependentes, 'Dependentes', 0, 20) || (parseMoney(S.salario) > 0 ? null : 'Informe o salário, por exemplo 3.000,00.'); } };
     },
     media() {
-      return { titulo: 'Você recebe horas extras, comissões ou adicionais?', lead: 'Opcional. Valores variáveis entram na base de aviso, férias e 13º pela média. Se não recebe, é só continuar.',
+      return { titulo: 'Você recebe horas extras, comissões ou adicionais?', lead: 'Opcional. Valores variáveis entram na base de aviso, férias e 13º pela média. Se não recebe, deixe em branco e continue.',
         corpo: campo('f-med', 'Média mensal de extras, comissões e adicionais (R$)', S.media, 'inputmode="decimal" placeholder="0,00"') + campo('f-var', 'Quanto recebeu disso no último mês trabalhado (R$)', S.variaveis, 'inputmode="decimal" placeholder="0,00"') + '<p class="esp-note">A média costuma ser dos últimos 12 meses, mas convenções coletivas podem mudar isso. Esse ponto aparece em "conferir" no relatório.</p>',
-        validar() { S.media = $('#f-med').value; S.variaveis = $('#f-var').value; return null; } };
+        validar() { S.media = $('#f-med').value; S.variaveis = $('#f-var').value; return erroMoeda(S.media, 'Média mensal') || erroMoeda(S.variaveis, 'Último mês'); } };
     },
     ferias() {
       const c = completosAtuais();
       const r = R.calcular(entrada({ salario: parseMoney(S.salario) || 1, periodosGozados: c }));
       return { titulo: 'Você tem férias vencidas?', lead: `Pelas datas informadas, você completou ${c} ${c === 1 ? 'período' : 'períodos'} de 12 meses de trabalho${r.avisoIndenizado ? ' (já com a projeção do aviso)' : ''}. Quantos deles você ainda não tirou nem recebeu?`,
-        corpo: campo('f-ven', 'Períodos de férias vencidos', S.vencidos, `type="number" min="0" max="${c}" step="1" inputmode="numeric"`) + '<p class="esp-note">Deixe 0 se todas as férias de períodos completos já foram tiradas ou pagas. Férias não concedidas dentro do prazo são pagas em dobro (CLT, art. 137), e a calculadora aplica isso automaticamente.</p>',
-        validar() { S.vencidos = $('#f-ven').value || '0'; const n = parseInt(S.vencidos, 10); if (!(n >= 0) || n > c) return `Informe um número de 0 a ${c}.`; return null; } };
+        corpo: campo('f-ven', 'Períodos de férias vencidos', S.vencidos, 'inputmode="numeric" autocomplete="off" placeholder="Ex.: 0"') + '<p class="esp-note">Digite 0 se todas as férias de períodos completos já foram tiradas ou pagas. Férias não concedidas dentro do prazo são pagas em dobro (CLT, art. 137), e a calculadora aplica isso automaticamente.</p>',
+        validar() { S.vencidos = $('#f-ven').value.trim(); return erroInteiro(S.vencidos, 'Períodos vencidos', 0, c, true); } };
     },
     ajustes() {
       return { titulo: 'Há algo a descontar ou já pago?', lead: 'Opcional. Deixe em branco se não se aplica.',
         corpo: campo('f-adi', '13º já adiantado neste ano (R$)', S.adiantado, 'inputmode="decimal" placeholder="0,00"') + campo('f-out', 'Outros descontos: vale, empréstimo, adiantamento (R$)', S.outros, 'inputmode="decimal" placeholder="0,00"'),
-        validar() { S.adiantado = $('#f-adi').value; S.outros = $('#f-out').value; return null; } };
+        validar() { S.adiantado = $('#f-adi').value; S.outros = $('#f-out').value; return erroMoeda(S.adiantado, '13º já adiantado') || erroMoeda(S.outros, 'Outros descontos'); } };
     },
     fgts() {
       return { titulo: 'Qual é o saldo do seu FGTS?', lead: 'Opcional, mas deixa a multa e o saque exatos. Veja no extrato do app FGTS, do saldo total da conta deste emprego.',
         corpo: campo('f-fgts', 'Saldo do FGTS na conta (R$)', S.fgts, 'inputmode="decimal" placeholder="Ex.: 20.000,00"') + '<p class="esp-note">Se deixar em branco, o saldo é estimado em 8% da remuneração por mês trabalhado, sem correção. Isso costuma subestimar o valor real.</p>',
-        validar() { S.fgts = $('#f-fgts').value; return null; } };
+        validar() { S.fgts = $('#f-fgts').value; return erroMoeda(S.fgts, 'Saldo do FGTS'); } };
     },
     seguro() {
       return { titulo: 'É a sua primeira vez pedindo seguro-desemprego?', lead: 'O número de parcelas depende de quantas vezes você já recebeu o benefício.',
         corpo: radio('sol', '1', 'Primeira solicitação', '', S.solicitacao === '1') + radio('sol', '2', 'Segunda solicitação', '', S.solicitacao === '2') + radio('sol', '3', 'Terceira ou mais', '', S.solicitacao === '3') + (eleg() === 'conferir' ? '<p class="esp-note">No término do contrato a prazo, o direito ao benefício não é automático: confira no Ministério do Trabalho.</p>' : ''),
-        validar() { S.solicitacao = marcado('sol') || '1'; return null; } };
+        validar() { const v = marcado('sol'); if (!v) return 'Escolha uma das opções para continuar.'; S.solicitacao = v; return null; } };
     },
     'res-verbas'() {
       const r = resultado();
@@ -253,7 +265,6 @@
   };
 
   // ---------- engine do assistente (mesma mecânica do espólio) ----------
-  let emTransicao = false;
   function stepAtual() {
     const ids = listaSteps();
     if (S.step >= ids.length) S.step = ids.length - 1;
@@ -262,70 +273,42 @@
     return { nome, def: PASSOS[nome](), total: ids.length };
   }
   const reduz = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let pctAnterior = 0, digitando = null, ocupado = false;
-  function pararDigitacao(completar) {
-    if (!digitando) return;
-    cancelAnimationFrame(digitando.raf);
-    if (completar) digitando.chars.forEach((c) => c.classList.add('on'));
-    digitando = null;
+  // Só a barra de progresso anima (largura); o texto dos passos nunca muda de opacidade nem de posição.
+  let pctAnterior = 0;
+  const trocar = (delta) => { S.step += delta; render(true, delta); };
+
+  // Cinco etapas fixas: o total não muda com o tipo de rescisão e a barra não anda para trás ao avançar.
+  const ETAPAS = [
+    ['Contrato', ['inicio', 'modalidade', 'aviso', 'datas', 'termo']],
+    ['Salário e férias', ['salario', 'media', 'ferias']],
+    ['Descontos e FGTS', ['ajustes', 'fgts', 'seguro']],
+    ['Resultado', ['res-verbas', 'res-final']],
+    ['Relatório', ['relatorio']],
+  ];
+  function progresso(nome) {
+    const e = ETAPAS.findIndex((x) => x[1].includes(nome));
+    const daEtapa = listaSteps().filter((x) => ETAPAS[e][1].includes(x));
+    const pct = nome === 'relatorio' ? 100 : Math.round(((e + daEtapa.indexOf(nome) / daEtapa.length) / ETAPAS.length) * 100);
+    return { pct, rotulo: `Etapa ${e + 1} de ${ETAPAS.length}: ${ETAPAS[e][0]}` };
   }
-  function prepararDigitacao(els) {
-    const chars = [];
-    els.forEach((el) => {
-      if (!el) return;
-      const texto = el.textContent;
-      el.textContent = '';
-      const frag = document.createDocumentFragment();
-      for (const ch of texto) {
-        if (ch === ' ' || ch === '\n') { frag.appendChild(document.createTextNode(ch)); continue; }
-        const sp = document.createElement('span'); sp.className = 'esp-ch'; sp.textContent = ch; frag.appendChild(sp); chars.push(sp);
-      }
-      el.appendChild(frag);
-    });
-    if (!chars.length) return;
-    const velocidade = Math.max(70, chars.length / 1.6);
-    const ini = performance.now();
-    digitando = { chars, raf: 0 };
-    const d = digitando;
-    const passo = (t) => {
-      if (digitando !== d) return;
-      const n = Math.max(0, Math.min(chars.length, Math.floor(((t - ini) / 1000) * velocidade)));
-      for (let i = d.feitos || 0; i < n; i += 1) chars[i].classList.add('on');
-      d.feitos = n;
-      if (n >= chars.length) { digitando = null; return; }
-      d.raf = requestAnimationFrame(passo);
-    };
-    d.raf = requestAnimationFrame(passo);
-  }
-  function trocar(delta) {
-    if (ocupado) return;
-    const inner = root.querySelector('.esp-inner');
-    pararDigitacao(true);
-    if (reduz() || !inner) { S.step += delta; render(true, delta); return; }
-    ocupado = true;
-    inner.classList.add(delta > 0 ? 'is-out' : 'is-out-back');
-    setTimeout(() => { ocupado = false; S.step += delta; render(true, delta); }, 160);
-  }
+
   function render(foco, dir) {
-    pararDigitacao(false);
-    const { nome, def, total } = stepAtual();
-    const pct = Math.round(((S.step + 1) / total) * 100);
+    const { nome, def } = stepAtual();
+    const prog = progresso(nome);
+    const pct = dir < 0 ? prog.pct : Math.max(prog.pct, pctAnterior);
     const animar = foco !== false && !reduz();
     const larguraInicial = animar ? pctAnterior : pct;
     pctAnterior = pct;
     const primeiro = S.step === 0;
-    root.innerHTML = `<div class="esp-top"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso"><i style="width:${larguraInicial}%"></i></div><div class="esp-topbar"><span>Passo ${S.step + 1} de ${total}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div></div>
+    root.innerHTML = `<div class="esp-top"><div class="esp-topbar"><span>${esc(prog.rotulo)}</span><button type="button" class="esp-close" data-act="fechar" aria-label="Fechar assistente">✕ Fechar</button></div><div class="esp-progwrap"><div class="esp-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(prog.rotulo)}"><i style="width:${larguraInicial}%"></i></div></div></div>
 <main class="esp-stage"><div class="esp-inner"><h2 id="esp-h" tabindex="-1">${def.raw ? def.titulo : esc(def.titulo)}</h2><p class="esp-lead">${esc(def.lead)}</p>${def.corpo || ''}<p id="esp-erro" class="esp-erro" role="alert"></p></div></main>
 <footer class="esp-foot"><div class="esp-footin">${primeiro ? '<span></span>' : '<button type="button" class="esp-btn esp-sec" data-act="voltar">Voltar</button>'}<span class="esp-extra"></span>${def.ultimo ? '<span></span>' : `<button type="button" class="esp-btn" data-act="continuar">${esc(def.proximo || 'Continuar')}</button>`}</div></footer>`;
     const stage = root.querySelector('.esp-stage');
     if (foco !== false) { stage.scrollTop = 0; const h = $('#esp-h'); if (h) h.focus({ preventScroll: true }); }
     root.dataset.nome = nome;
     if (animar) {
-      const inner = root.querySelector('.esp-inner');
-      inner.classList.add(dir < 0 ? 'in-back' : 'in-next');
       const barra = root.querySelector('.esp-prog i');
       requestAnimationFrame(() => requestAnimationFrame(() => { if (barra) barra.style.width = pct + '%'; }));
-      prepararDigitacao([$('#esp-h'), root.querySelector('.esp-lead')]);
     }
   }
   function erro(msg) { const el = $('#esp-erro'); if (el) el.textContent = msg || ''; }
@@ -394,10 +377,8 @@
   function copiarNada() {}
   function abrir() { root.hidden = false; document.documentElement.classList.add('esp-lock'); render(); }
   function fechar() { root.hidden = true; document.documentElement.classList.remove('esp-lock'); const b = document.getElementById('esp-start'); if (b) b.focus(); }
-  function reiniciar() { Object.assign(S, NOVO()); render(); }
+  function reiniciar() { Object.assign(S, NOVO()); pctAnterior = 0; render(); }
 
-  root.addEventListener('pointerdown', () => pararDigitacao(true), true);
-  root.addEventListener('keydown', () => pararDigitacao(true), true);
   root.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;

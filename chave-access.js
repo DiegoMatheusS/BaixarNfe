@@ -2015,7 +2015,7 @@ function updatePrivacyPage() {
     const heading = document.createElement("h2");
     heading.textContent = "9. Ferramentas Online";
     const paragraph = document.createElement("p");
-    paragraph.textContent = "O gerador de QR Code, o conversor de imagens e a remoção de fundo processam o conteúdo localmente no navegador. O conversor de moedas consulta o serviço externo Frankfurter apenas para obter a taxa do par de moedas selecionado; o valor digitado é multiplicado localmente no navegador e não é incluído na consulta.";
+    paragraph.textContent = "O gerador de QR Code, o conversor de imagens e a remoção de fundo processam o conteúdo localmente no navegador. O conversor de moedas consulta o Banco Central (ou a BrasilAPI, como reserva) e o serviço externo Frankfurter apenas para obter a taxa das moedas selecionadas; o valor digitado é multiplicado localmente no navegador e não é incluído na consulta.";
     tools.append(heading, paragraph);
     policyCard.insertBefore(tools, policyCard.querySelector(".policy-highlight"));
   }

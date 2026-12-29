@@ -189,7 +189,8 @@
     const f = calcFerias(inp, m);
     const mensais = round2(m.pensaoTotal * 12);
     const total = round2(mensais + t.pensao + f.pensao);
-    return { mensal: m, treze: t, ferias: f, mensais, total, media: round2(total / 12) };
+    // A média parte dos centavos inteiros: 6.321,90 / 12 = 526,825 sobe para 526,83.
+    return { mensal: m, treze: t, ferias: f, mensais, total, media: Math.round(Math.round(total * 100) / 12 + 1e-7) / 100 };
   }
 
   // Divisão entre os genitores pelo binômio necessidade x possibilidade (CC art. 1.694 § 1º e art. 1.703).
