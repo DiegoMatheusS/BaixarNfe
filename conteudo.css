@@ -692,7 +692,7 @@
 
 @media print{.content-menu-toggle,.content-mobile-menu{display:none!important}}
 
-/* ProcurandoDanfe no menu: branco em retângulo verde, como o ProcurandoDashboard */
+/* Procurando DANFE no menu: branco em retângulo verde, como o ProcurandoDashboard */
 .content-page .site-header nav a.danfe-nav-link,
 .content-page .content-mobile-menu a.danfe-nav-link {
   background: #13795b;
@@ -754,3 +754,8 @@
   font-weight: 700;
   margin: 10px 0 0;
 }
+
+/* Marca numa linha só; anúncio sem resposta não deixa espaço vazio. */
+.brand>span:last-child{white-space:nowrap}
+ins.adsbygoogle[data-ad-status="unfilled"]{display:none!important}
+@media(min-width:901px) and (max-width:1040px){.content-page .site-header{padding:0 16px}.content-page .site-header nav{gap:9px}.content-page .site-header nav a{font-size:10px}.content-page .site-header nav a.danfe-nav-link,.content-page .site-header nav a.dashboard-nav-link{padding:8px}}
