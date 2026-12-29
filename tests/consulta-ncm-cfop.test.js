@@ -39,7 +39,14 @@ eq(N.secaoDe('97').num, 'XXI', 'seção do cap. 97');
 // ---------- Busca de NCM ----------
 const topo = (q, o) => { const r = N.buscarNcm(ncm, q, o); return r.rows.map((i) => ncm.items[i].code); };
 eq(N.norm('  ÓLEO de SOJA!  '), 'oleo de soja', 'normalização');
-eq(topo('ÓLEO DE SOJA').slice(0, 1), ['15071000'], 'sem acento e maiúscula');
+eq(topo('ÓLEO DE SOJA').slice(0, 2), ['15079011', '15071000'], 'sem acento e maiúscula; o óleo de garrafa vem antes do bruto');
+// Relevância: o que o usuário procura vem primeiro, e quem só casa pelo título do capítulo sai
+eq(topo('computador')[0], '84713012', 'computador: notebook no topo');
+eq(topo('café').slice(0, 2), ['09012100', '09011110'], 'café torrado e em grão no topo');
+ok(topo('café').every((c) => !/^09(0[2-9]|10)/.test(c)), 'café não traz chá, pimenta nem baunilha');
+ok(topo('café').indexOf('06029083') > 5, 'muda de café fica depois do café');
+eq(topo('cerveja')[0], '22030000', 'cerveja'); eq(topo('tv')[0], '85287200', 'tv'); eq(topo('pneus')[0], '40111000', 'pneus, no plural');
+Object.keys(N.COMUNS_NCM).forEach((k) => { const t = topo(k); N.COMUNS_NCM[k].forEach((c, i) => eq(t[i], c, `comum ${k}: ${c} existe, casa com a busca e está na ordem`)); });
 eq(topo('oleo soja'), topo('óleo de soja'), 'palavra de ligação ignorada');
 eq(topo('smartphone')[0], '85171300', 'smartphone');
 eq(topo('celular')[0], '85171300', 'celular leva ao smartphone');
@@ -73,6 +80,9 @@ ok(N.conferirNcm(ncm, '09012100').status === 'valido', 'café com zero à esquer
 const cod = (q, o) => N.buscarCfop(cfop, q, o).rows.map((i) => cfop.items[i].code);
 eq(cod('5102'), ['5102'], 'cfop exato');
 eq(cod('5.102'), ['5102'], 'cfop com ponto');
+eq(cod('venda de mercadoria adquirida').slice(0, 2), ['5102', '6102'], 'venda antes da devolução');
+eq(cod('devolução de venda').slice(0, 2), ['1202', '2202'], 'devolução quando a busca é devolução');
+N.COMUNS_CFOP.forEach((c) => ok(cfop.byCode.has(c), 'CFOP comum ' + c));
 ok(cod('51').length > 20 && cod('51').every((c) => c.indexOf('51') === 0), 'prefixo 51');
 ok(cod('devolução de venda').indexOf('1202') !== -1, 'devolução de venda');
 ok(cod('conserto').indexOf('5915') !== -1 && cod('conserto').indexOf('1916') !== -1, 'conserto');

@@ -82,6 +82,9 @@
 .currency-result small{color:var(--tl-green-dark);display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
 .currency-result strong{color:var(--tl-ink);display:block;font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.02em;margin-top:6px;overflow-wrap:anywhere}
 .currency-meta{color:var(--tl-soft);font-size:14px;line-height:1.6;margin:8px 0 0}
+.currency-source{background:#fff;border:1px solid #b9d8c8;border-radius:10px;color:var(--tl-ink);font-size:14px;line-height:1.5;margin:12px 0 0;padding:9px 13px}
+.currency-source[hidden]{display:none}
+.currency-source.is-other{background:#fff4d6;border-color:#e5c96b;color:#6b5200}
 
 /* QR Code */
 .qr-layout{align-items:start;display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,440px)}

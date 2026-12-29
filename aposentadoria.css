@@ -170,3 +170,4 @@ html.apo-lock,html.apo-lock body{overflow:hidden}
 .apo-field input:disabled{background:#eef2f0;color:#7a8a84;cursor:not-allowed}
 .apo-next{display:grid;gap:12px;margin:0 0 18px;padding-left:22px}
 .apo-next li{font-size:16px;line-height:1.55}
+.apo-warn-box{background:#fff8e6;border:1px solid #f1deaa;border-radius:12px;color:#6b4f00;font-size:15px;line-height:1.55;margin:0 0 18px;padding:12px 14px}

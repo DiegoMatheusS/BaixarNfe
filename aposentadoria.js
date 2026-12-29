@@ -209,6 +209,12 @@
     const clamp = (v) => Math.min(val.teto, Math.max(val.salarioMinimo, v));
     const coefDe = (anosTotal, base) => Math.min(1, 0.6 + 0.02 * Math.max(0, anosTotal - base));
 
+    // Mostra a conta do coeficiente e avisa quando o limite de 100% entrou.
+    const rotuloCoefDe = (a, base) => {
+      const extra = Math.max(0, a - base); const bruto = 60 + 2 * extra;
+      return `60% + 2% × ${extra} ${extra === 1 ? 'ano' : 'anos'} acima de ${base} (${a} anos no total) = ${bruto}%${bruto > 100 ? ', limitado a 100% da média' : ' da média'}`;
+    };
+
     const regras = [];
     const add = (r) => regras.push(r);
     const baseCoef = sexo === 'F' ? 15 : 20; // art. 26, §5º: mulher no RGPS acrescenta 2% a partir do 15º ano
@@ -226,7 +232,7 @@
           r.data = achou; r.jaCumpre = achou === hoje;
           const T = tempoEm(achou);
           const c = def.coef(T, achou);
-          r.coef = c.coef; r.rotuloCoef = c.rotulo;
+          r.coef = c.coef; r.rotuloCoef = c.rotulo; r.acimaDe100 = !!c.acimaDe100;
           r.tempoNaData = T.eq; r.idadeNaData = idadeAnos(achou);
           if (c.salarioMinimo) r.valor = val.salarioMinimo;
           else if (S > 0 || M0 > 0) {
@@ -248,11 +254,11 @@
       regraTempoIdade({ id: 'pontos', nome: 'Regra de transição por pontos', art: 'EC 103/2019, art. 15', aplica: filiadoAntes, motivo: aposAntes('A regra de pontos'),
         requisitos: [`${baseT} anos de contribuição`, 'Pontos: idade + tempo de contribuição (86 mulher/96 homem em 2019, +1 por ano; teto 100 e 105)'],
         ok: (D, T) => T.eq >= reqTempo && pontos(idadeAnos(D), tempoYMD(T.eq)) >= pontosExigidos(anoDe(D), sexo, false),
-        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       regraTempoIdade({ id: 'idade-progressiva', nome: 'Regra de transição por idade mínima progressiva', art: 'EC 103/2019, art. 16', aplica: filiadoAntes, motivo: aposAntes('A regra da idade mínima progressiva'),
         requisitos: [`${baseT} anos de contribuição`, 'Idade mínima: 56 (mulher) e 61 (homem) em 2019, +6 meses por ano até 62 e 65'],
         ok: (D, T) => T.eq >= reqTempo && D >= reqDia(idadeProgressivaMeses(anoDe(D), sexo, false)),
-        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       const aptoP50 = filiadoAntes && tReforma > (sexo === 'F' ? 28 : 33) * ANO;
       regraTempoIdade({ id: 'pedagio50', nome: 'Regra de transição do pedágio de 50%', art: 'EC 103/2019, art. 17', aplica: aptoP50,
         motivo: aptoP50 ? '' : (filiadoAntes ? `O pedágio de 50% vale só para quem tinha mais de ${sexo === 'F' ? 28 : 33} anos de contribuição em 13/11/2019. Você tinha ${tempoTexto(tReforma)}.` : aposAntes('O pedágio de 50%')),
@@ -268,13 +274,13 @@
         regraTempoIdade({ id: 'idade-transicao', nome: 'Aposentadoria por idade (regra de transição)', art: 'EC 103/2019, art. 18', aplica: true,
           requisitos: ['15 anos de contribuição (carência de 180 contribuições)', 'Idade: mulher 60 em 2019, +6 meses por ano até 62; homem 65'],
           ok: (D, T) => T.eq >= 15 * ANO && D >= reqDia(idadeTransicaoMeses(anoDe(D), sexo)),
-          coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+          coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       } else {
         const minT = sexo === 'F' ? 15 : 20;
         regraTempoIdade({ id: 'idade-permanente', nome: 'Aposentadoria por idade (regra permanente)', art: 'EC 103/2019, art. 19; CF, art. 201, §7º', aplica: true,
           requisitos: [`${minT} anos de contribuição (carência de 180 contribuições)`, 'Idade: 62 (mulher) ou 65 (homem)'],
           ok: (D, T) => T.eq >= minT * ANO && D >= reqDia((sexo === 'F' ? 62 : 65) * 12),
-          coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+          coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       }
       // especial
       const cat = cons.especialPrincipal;
@@ -284,7 +290,7 @@
           aplica: true,
           requisitos: filiadoAntes ? [`${anosExp} anos de atividade especial (${TIPOS[cat].split(':')[0].toLowerCase()})`, `${ESPECIAL_PONTOS[cat]} pontos (idade + tempo de contribuição)`] : [`${anosExp} anos de atividade especial`, `Idade mínima de ${ESPECIAL_IDADE[cat]} anos`],
           ok: (D, T) => T.especial(cat) >= anosExp * ANO && (filiadoAntes ? pontos(idadeAnos(D), tempoYMD(T.eq)) >= ESPECIAL_PONTOS[cat] : D >= reqDia(ESPECIAL_IDADE[cat] * 12)),
-          coef: (T) => { const a = Math.floor(T.eq / ANO); const b = (cat === 'especial15' || sexo === 'F') ? 15 : 20; return { coef: coefDe(a, b), rotulo: `60% + 2% por ano acima de ${b} anos (${a} anos)` }; },
+          coef: (T) => { const a = Math.floor(T.eq / ANO); const b = (cat === 'especial15' || sexo === 'F') ? 15 : 20; return { coef: coefDe(a, b), rotulo: rotuloCoefDe(a, b), acimaDe100: a - b > 20 }; },
           conferir: ['Só vale com comprovação de exposição a agentes nocivos (PPP/LTCAT). A idade mínima da regra permanente teve a constitucionalidade questionada no STF (ADI 6309): confira a situação atual.', 'Para os pontos, foi usado o tempo total de contribuição com conversão: confira no INSS.'] });
       }
     }
@@ -295,12 +301,12 @@
       regraTempoIdade({ id: 'prof-pontos', nome: 'Professor: regra de transição por pontos', art: 'EC 103/2019, art. 15, §3º', aplica: aptoProf, motivo: aposAntes('A regra de pontos do professor'),
         requisitos: [`${minT} anos exclusivamente em funções de magistério`, 'Pontos: 81 (mulher) / 91 (homem) em 2019, +1 por ano; teto 92 e 100'],
         ok: (D, T) => T.magisterio >= minT * ANO && profPontos(D, T) >= pontosExigidos(anoDe(D), sexo, true),
-        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; },
+        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; },
         conferir: ['Só conta o tempo exclusivamente em educação infantil e ensino fundamental e médio. Confirme os vínculos no CNIS.'] });
       regraTempoIdade({ id: 'prof-idade', nome: 'Professor: regra de transição por idade mínima progressiva', art: 'EC 103/2019, art. 16, §2º', aplica: aptoProf, motivo: aposAntes('A regra de idade mínima do professor'),
         requisitos: [`${minT} anos exclusivamente em funções de magistério`, 'Idade: 51 (mulher) / 56 (homem) em 2019, +6 meses por ano até 57 e 60'],
         ok: (D, T) => T.magisterio >= minT * ANO && D >= reqDia(idadeProgressivaMeses(anoDe(D), sexo, true)),
-        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
       const faltaProf = Math.max(0, minT * ANO - cons.magisterioPre);
       regraTempoIdade({ id: 'prof-pedagio100', nome: 'Professor: regra de transição do pedágio de 100%', art: 'EC 103/2019, art. 20, §1º', aplica: aptoProf, motivo: aposAntes('O pedágio de 100% do professor'),
         requisitos: [`${minT} anos de magistério e pedágio de 100% do que faltava em 13/11/2019 (${faltaProf > 0 ? `faltavam ${tempoTexto(faltaProf)}` : 'nada faltava: sem pedágio'})`, 'Idade mínima de 52 (mulher) ou 55 (homem)'],
@@ -309,7 +315,7 @@
       regraTempoIdade({ id: 'prof-permanente', nome: 'Professor: regra permanente', art: 'EC 103/2019, art. 19, §1º, II', aplica: !filiadoAntes, motivo: filiadoAntes ? 'Quem já era filiado em 13/11/2019 usa as regras de transição do professor acima.' : '',
         requisitos: ['25 anos exclusivamente em funções de magistério', 'Idade: 57 (mulher) ou 60 (homem)'],
         ok: (D, T) => T.magisterio >= 25 * ANO && D >= reqDia((sexo === 'F' ? 57 : 60) * 12),
-        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: `60% + 2% por ano acima de ${baseCoef} anos (${a} anos)` }; } });
+        coef: (T) => { const a = Math.floor(T.eq / ANO); return { coef: coefDe(a, baseCoef), rotulo: rotuloCoefDe(a, baseCoef), acimaDe100: a - baseCoef > 20 }; } });
     }
     if (perfil === 'rural') {
       regraTempoIdade({ id: 'rural', nome: 'Aposentadoria por idade rural', art: 'CF, art. 201, §7º, II; Lei 8.213/1991, arts. 48, §1º, e 143', aplica: true,

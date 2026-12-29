@@ -112,4 +112,7 @@ r = A.simular({ sexo: 'M', nascimento: '1960-01-01', perfil: 'urbano', periodos:
 eq(r.direitoAdquirido, true, 'completou 35 anos antes da reforma');
 eq(A.simular({ ...base, nascimento: '2030-01-01' }).erro !== undefined, true, 'nascimento no futuro');
 eq(A.simular({ ...base, periodos: [] }).erro !== undefined, true, 'sem períodos');
+const r41 = A.simular({ ...base, sexo: 'M', nascimento: '1960-01-01', periodos: [{ tipo: 'comum', ini: '1984-06-01', fim: '' }] }).regras.find((x) => x.id === 'idade-progressiva');
+eq(/60% \+ 2% × 2[12] anos acima de 20 .* = 10[24]%, limitado a 100% da média/.test(r41.rotuloCoef), true, 'explica o limite de 100%: ' + r41.rotuloCoef);
+eq([r41.coef, r41.acimaDe100], [1, true], 'coeficiente segue limitado');
 console.log(`${n} verificações de aposentadoria passaram.`);

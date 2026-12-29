@@ -11,18 +11,25 @@
   const brl = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
   const pct = (n) => `${(n * 100).toFixed(0).replace('.', ',')}%`;
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Lê o valor digitado. "1.250" e "1.250,90" são mil duzentos e cinquenta; "0,85" e "0.85" são decimais.
   const parseMoney = (s) => {
     const t = String(s == null ? '' : s).replace(/[^\d,.-]/g, '');
     if (!t) return 0;
-    const v = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+    const v = t.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t;
     const n = parseFloat(v);
     return Number.isFinite(n) ? n : 0;
   };
+  // ---------- validação: sem negativo, sem fração onde é inteiro, vazio nunca vira zero sem aviso ----------
+  const RE_MOEDA = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+  function erroMoeda(str, rotulo, obrigatorio) {
+    const t = String(str == null ? '' : str).trim();
+    if (!t) return obrigatorio ? `${rotulo}: informe o valor (digite 0 se não houver).` : null;
+    return RE_MOEDA.test(t) ? null : `${rotulo}: use só números, com vírgula nos centavos (exemplo: 1.250,90). Valores negativos não são aceitos.`;
+  }
   const dtBR = (iso) => { const o = A.parseISO(iso); return o ? `${String(o.d).padStart(2, '0')}/${String(o.m).padStart(2, '0')}/${o.y}` : ''; };
 
-  const novoDraft = () => ({ tipo: S0().perfil === 'professor' ? 'magisterio' : (S0().perfil === 'rural' ? 'rural' : 'comum'), ini: '', fim: '', andamento: false });
-  function S0() { return S; }
-  const S = { step: 0, perfil: 'urbano', sexo: 'F', nascimento: '', periodos: [], draft: null, continua: true, salario: '', media: '', fator: '', erro: '' };
+  const novoDraft = () => ({ tipo: '', ini: '', fim: '', andamento: false });
+  const S = { step: 0, perfil: '', sexo: '', nascimento: '', periodos: [], draft: null, continua: null, salario: '', media: '', fator: '', erro: '' };
   S.draft = novoDraft();
 
   // ---------- modelo ----------
@@ -37,6 +44,11 @@
   const idadeTxt = (t) => `${t.y} anos${t.m ? ` e ${t.m} ${t.m === 1 ? 'mês' : 'meses'}` : ''}`;
   const avisosHTML = (arr) => (arr && arr.length ? `<ul class="apo-warn">${arr.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '');
 
+  // Tempo de um período sozinho e do conjunto, para conferir antes de avançar.
+  const hojeDia = () => A.dayOf(...Object.values(A.parseISO(hojeISO())));
+  const tempoDoPeriodo = (p) => A.tempoTexto(A.consolidar([p], hojeDia(), S.sexo).bruto);
+  const conf100 = '<p><span class="apo-tag">Conferir</span> O coeficiente passou de 100% e esta estimativa o limita a 100% da média. O art. 26 da EC 103/2019 não traz esse limite por escrito, então o valor do INSS pode ser maior: compare com o simulador do Meu INSS.</p>';
+
   function statusRegra(r, m) {
     if (!r.aplica) return '<span class="apo-badge is-no">Não se aplica ao seu caso</span>';
     if (r.data == null) return '<span class="apo-badge is-no">Não alcançada</span>';
@@ -50,7 +62,7 @@
   }
   function cardRegra(r, m, melhor) {
     const conf = (r.conferir || []).map((c) => `<p><span class="apo-tag">Conferir</span> ${esc(c)}</p>`).join('');
-    return `<li class="apo-card${melhor ? ' is-best' : ''}${!r.aplica || r.data == null ? ' is-off' : ''}"><h4>${esc(r.nome)}</h4><small>${esc(r.art)}</small><p>${statusRegra(r, m)}</p>${r.motivo ? `<p>${esc(r.motivo)}</p>` : ''}<ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${r.data != null ? valorRegra(r) : ''}${conf}</li>`;
+    return `<li class="apo-card${melhor ? ' is-best' : ''}${!r.aplica || r.data == null ? ' is-off' : ''}"><h4>${esc(r.nome)}</h4><small>${esc(r.art)}</small><p>${statusRegra(r, m)}</p>${r.motivo ? `<p>${esc(r.motivo)}</p>` : ''}<ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${r.data != null ? valorRegra(r) : ''}${conf}${r.data != null && r.acimaDe100 ? conf100 : ''}</li>`;
   }
 
   function tabelaTempo(m) {
@@ -81,17 +93,18 @@
   const campo = (id, rotulo, valor, extra) => `<label class="apo-field"><span>${esc(rotulo)}</span><input id="${id}" ${extra || ''} value="${esc(valor)}"></label>`;
 
   function listaSteps() {
-    return ['inicio', 'perfil', 'nasc', 'periodos', 'futuro', 'salario', 'res-tempo', 'res-regras', 'proximos', 'relatorio'];
+    return ['inicio', 'perfil', 'nasc', 'periodos', 'conferencia', 'futuro', 'salario', 'res-tempo', 'res-regras', 'proximos', 'relatorio'];
   }
   function lerDraft() {
     if (!$('#p-tipo')) return;
     S.draft = { tipo: $('#p-tipo').value, ini: $('#p-ini').value, fim: $('#p-fim').value, andamento: $('#p-and').checked };
   }
-  const draftPreenchido = () => !!(S.draft.ini || S.draft.fim);
+  const draftPreenchido = () => !!(S.draft.ini || S.draft.fim || S.draft.andamento);
   function salvarDraft() {
     lerDraft();
     if (!draftPreenchido()) return null;
     const p = { tipo: S.draft.tipo, ini: S.draft.ini, fim: S.draft.andamento ? '' : S.draft.fim };
+    if (!S.draft.andamento && !p.fim) return 'Informe a data de fim ou marque que ainda está contribuindo neste período.';
     const e = A.validarPeriodo(p, A.dayOf(...Object.values(A.parseISO(hojeISO()))), A.parseISO(S.nascimento));
     if (e) return e;
     S.periodos.push(p);
@@ -103,38 +116,45 @@
   const PASSOS = {
     inicio() {
       return { titulo: 'Vamos descobrir quando e com quanto você pode se aposentar pelo INSS.', lead: 'Em poucos minutos você vê quais regras da reforma da Previdência (EC 103/2019) valem para o seu caso, a data estimada de cada uma e uma estimativa do valor do benefício. No fim, recebe um relatório com a memória de cálculo e os próximos passos.',
-        corpo: '<ul class="apo-checks"><li>Tempo de contribuição, com tempo especial, magistério e rural</li><li>Pontos, idade mínima progressiva, pedágios de 50% e 100% e regra por idade</li><li>Valor estimado com o teto e o salário mínimo de 2026</li><li>Relatório para imprimir, salvar em PDF ou baixar em Word</li></ul><p class="apo-note">Nada do que você digita é enviado ou guardado: tudo fica só nesta janela. É uma simulação e não substitui o cálculo oficial do INSS. Tenha à mão o seu CNIS (extrato do Meu INSS), que traz seus vínculos e salários.</p>', proximo: 'Começar' };
+        corpo: '<ul class="apo-checks"><li>Tempo de contribuição, com tempo especial, magistério e rural</li><li>Pontos, idade mínima progressiva, pedágios de 50% e 100% e regra por idade</li><li>Valor estimado com o teto e o salário mínimo de 2026</li><li>Relatório para imprimir, salvar em PDF ou baixar em Word</li></ul><p class="apo-warn-box"><b>Esta é uma estimativa e não substitui o Meu INSS.</b> As regras de transição mudam todo ano e o INSS usa os dados do seu CNIS. Confira em meu.inss.gov.br antes de decidir.</p><p class="apo-note">Nada do que você digita é enviado ou guardado: tudo fica só nesta janela. Tenha à mão o seu CNIS (extrato do Meu INSS), que traz seus vínculos e salários.</p>', proximo: 'Começar' };
     },
     perfil() {
       return { titulo: 'Qual é o seu perfil de trabalho?', lead: 'Cada perfil tem regras próprias. Se você tem mais de um tipo de atividade, escolha o principal: os outros períodos você marca depois.',
         corpo: radio('perfil', 'urbano', 'Trabalhador urbano', 'CLT, autônomo, MEI, contribuinte individual ou facultativo. Você pode lançar períodos de atividade especial mais adiante.', S.perfil === 'urbano') + radio('perfil', 'professor', 'Professor da educação básica', 'Educação infantil, ensino fundamental ou médio, com tempo em sala de aula, direção, coordenação ou assessoria pedagógica.', S.perfil === 'professor') + radio('perfil', 'rural', 'Trabalhador rural', 'Atividade rural comprovada (segurado especial, empregado rural ou diarista).', S.perfil === 'rural'),
-        validar() { const r = root.querySelector('input[name=perfil]:checked'); const novo = r ? r.value : 'urbano'; if (novo !== S.perfil) { S.perfil = novo; S.draft = novoDraft(); } return null; } };
+        validar() { const r = root.querySelector('input[name=perfil]:checked'); if (!r) return 'Escolha o seu perfil para continuar.'; const novo = r.value; if (novo !== S.perfil) { S.perfil = novo; S.draft = novoDraft(); } return null; } };
     },
     nasc() {
       return { titulo: 'Qual é a sua data de nascimento e o seu sexo?', lead: 'As regras de idade e de tempo mudam entre mulheres e homens.',
         corpo: campo('f-nasc', 'Data de nascimento', S.nascimento, 'type="date" max="' + hojeISO() + '" autocomplete="bday"') + radio('sexo', 'F', 'Mulher', '', S.sexo === 'F') + radio('sexo', 'M', 'Homem', '', S.sexo === 'M'),
-        validar() { S.nascimento = $('#f-nasc').value; const r = root.querySelector('input[name=sexo]:checked'); S.sexo = r ? r.value : 'F'; const o = A.parseISO(S.nascimento); if (!o) return 'Informe uma data válida.'; if (S.nascimento >= hojeISO()) return 'A data de nascimento deve ser anterior a hoje.'; if (o.y < 1930) return 'Confira o ano de nascimento.'; return null; } };
+        validar() { S.nascimento = $('#f-nasc').value; const r = root.querySelector('input[name=sexo]:checked'); S.sexo = r ? r.value : ''; const o = A.parseISO(S.nascimento); if (!o) return 'Informe uma data válida.'; if (S.nascimento >= hojeISO()) return 'A data de nascimento deve ser anterior a hoje.'; if (o.y < 1930) return 'Confira o ano de nascimento.'; if (!r) return 'Escolha mulher ou homem: as regras são diferentes.'; return null; } };
     },
     periodos() {
       const dr = S.draft;
-      const tipos = Object.keys(A.TIPOS).filter((k) => (S.perfil === 'rural' ? true : k !== 'rural' || true)).map((k) => `<option value="${k}"${dr.tipo === k ? ' selected' : ''}>${esc(A.TIPOS[k])}</option>`).join('');
-      const lista = S.periodos.length ? `<ul class="apo-per">${S.periodos.map((p, i) => `<li><span>${periodosTexto(p)}</span><button type="button" class="apo-link" data-act="rm-per" data-i="${i}">Remover</button></li>`).join('')}</ul>` : '';
+      const tipos = `<option value=""${dr.tipo === '' ? ' selected' : ''}>Escolha…</option>` + Object.keys(A.TIPOS).filter((k) => (S.perfil === 'rural' ? true : k !== 'rural' || true)).map((k) => `<option value="${k}"${dr.tipo === k ? ' selected' : ''}>${esc(A.TIPOS[k])}</option>`).join('');
+      const lista = S.periodos.length ? `<ul class="apo-per">${S.periodos.map((p, i) => `<li><span>${periodosTexto(p)} <b>(${esc(tempoDoPeriodo(p))})</b></span><button type="button" class="apo-link" data-act="rm-per" data-i="${i}">Remover</button></li>`).join('')}</ul>` : '';
       return { titulo: S.periodos.length ? 'Quer incluir outro período?' : 'Quais períodos você contribuiu para o INSS?', lead: 'Copie do seu CNIS (Meu INSS, "Extrato de Contribuições") as datas de início e fim de cada vínculo ou período de contribuição. Períodos sobrepostos são contados uma vez só.',
         corpo: `${lista}<div class="apo-form"><label class="apo-field"><span>Tipo do período</span><select id="p-tipo">${tipos}</select></label>${campo('p-ini', 'Início', dr.ini, 'type="date"')}${campo('p-fim', 'Fim', dr.fim, 'type="date"' + (dr.andamento ? ' disabled' : ''))}<label class="apo-check"><input type="checkbox" id="p-and"${dr.andamento ? ' checked' : ''}><span>Ainda estou contribuindo neste período <small>(vale até hoje)</small></span></label></div><p class="apo-note">Dica: períodos de atividade especial (exposição a agentes nocivos) só valem com PPP/LTCAT; o tempo especial até 13/11/2019 pode ser convertido em tempo comum, depois disso não. Períodos em que você não contribuiu, mesmo com vínculo, não entram.</p>`,
-        extra: '<button type="button" class="apo-btn apo-sec" data-act="add-per">Salvar e adicionar outro</button>', proximo: 'Salvar e continuar',
+        extra: '<button type="button" class="apo-btn apo-sec" data-act="add-per">Salvar e adicionar outro</button>', proximo: 'Salvar e conferir o tempo',
         validar() { const e = salvarDraft(); if (e) return e; return S.periodos.length ? null : 'Informe pelo menos um período.'; },
         aoMudar() { lerDraft(); renderSemPular(); } };
     },
+    conferencia() {
+      const cons = A.consolidar(S.periodos, hojeDia(), S.sexo);
+      const linhas = S.periodos.map((p) => `<tr><td data-l="Período">${periodosTexto(p)}</td><td data-l="Tempo">${esc(tempoDoPeriodo(p))}</td></tr>`).join('');
+      const soma = S.periodos.reduce((t, p) => t + A.consolidar([p], hojeDia(), S.sexo).bruto, 0);
+      return { titulo: `Confira: ${A.tempoTexto(cons.bruto)} de contribuição.`, lead: 'Compare com o seu CNIS antes de continuar. Se algo estiver errado, volte e corrija o período.',
+        corpo: `<div class="apo-tablewrap"><table class="apo-res"><thead><tr><th>Período</th><th>Tempo</th></tr></thead><tbody>${linhas}</tbody></table></div><h3>Tempo apurado</h3>${tabelaTempo({ cons })}${soma > cons.bruto ? '<p class="apo-note">Há períodos no mesmo intervalo de datas. Cada dia conta uma vez só, por isso o total é menor que a soma das linhas.</p>' : ''}`, proximo: 'Está certo, continuar' };
+    },
     futuro() {
       return { titulo: 'Você pretende continuar contribuindo?', lead: 'As datas previstas assumem que você contribui todos os meses a partir de hoje, sem parar. Se parar, algumas regras podem nunca ser alcançadas e você ainda pode perder a qualidade de segurado.',
-        corpo: radio('cont', 'sim', 'Sim, vou continuar contribuindo', 'Recomendado para ver todas as regras.', S.continua) + radio('cont', 'nao', 'Não, vou parar de contribuir', 'Mostro só o que vale com o tempo que você já tem.', !S.continua),
-        validar() { const r = root.querySelector('input[name=cont]:checked'); S.continua = !r || r.value === 'sim'; return null; } };
+        corpo: radio('cont', 'sim', 'Sim, vou continuar contribuindo', 'Mostro a data prevista de cada regra.', S.continua === true) + radio('cont', 'nao', 'Não, vou parar de contribuir', 'Mostro só o que vale com o tempo que você já tem.', S.continua === false),
+        validar() { const r = root.querySelector('input[name=cont]:checked'); if (!r) return 'Escolha uma das opções para continuar.'; S.continua = r.value === 'sim'; return null; } };
     },
     salario() {
       const ehRural = S.perfil === 'rural';
       return { titulo: ehRural ? 'Quer estimar o valor do benefício?' : 'Qual é a sua média de salário de contribuição?', lead: ehRural ? 'Para o segurado especial rural o benefício é de um salário mínimo, então você pode pular este passo.' : 'Informe o salário sobre o qual você contribui hoje e, se souber, a média de todos os seus salários de contribuição desde julho de 1994, corrigidos (está no simulador do Meu INSS). Valores em reais de hoje.',
         corpo: campo('s-sal', 'Salário de contribuição atual (R$)', S.salario, 'inputmode="decimal" placeholder="0,00"') + campo('s-med', 'Média dos salários desde 07/1994 (R$), se souber', S.media, 'inputmode="decimal" placeholder="Deixe vazio para usar o salário atual"') + campo('s-fat', 'Fator previdenciário do simulador do INSS (só para o pedágio de 50%)', S.fator, 'inputmode="decimal" placeholder="Ex.: 0,85"') + '<p class="apo-note">O teto do INSS em 2026 é de R$ 8.475,55 e o salário mínimo, R$ 1.621,00 (Portaria Interministerial MPS/MF 13/2026). Se você não informar a média, uso o salário atual como média, o que pode superestimar ou subestimar o valor: o Meu INSS mostra a média oficial.</p>',
-        validar() { S.salario = $('#s-sal').value; S.media = $('#s-med').value; S.fator = $('#s-fat').value; const f = parseMoney(S.fator); if (f < 0 || f > 2) return 'O fator previdenciário informado parece inválido.'; if (!ehRural && parseMoney(S.salario) <= 0 && parseMoney(S.media) <= 0) return 'Informe o salário atual ou a média, para estimar o valor.'; return null; } };
+        validar() { S.salario = $('#s-sal').value; S.media = $('#s-med').value; S.fator = $('#s-fat').value.trim(); const e = erroMoeda(S.salario, 'Salário de contribuição atual') || erroMoeda(S.media, 'Média dos salários'); if (e) return e; if (S.fator && !/^\d([.,]\d+)?$/.test(S.fator)) return 'Fator previdenciário: use um número como 0,85.'; S.fator = S.fator.replace('.', ','); const f = parseMoney(S.fator); if (f < 0 || f > 2) return 'O fator previdenciário informado parece inválido.'; if (!ehRural && S.continua && !(parseMoney(S.salario) > 0)) return 'Informe o salário de contribuição atual: ele é usado nas contribuições futuras.'; if (!ehRural && parseMoney(S.salario) <= 0 && parseMoney(S.media) <= 0) return 'Informe o salário atual ou a média, para estimar o valor.'; return null; } };
     },
     'res-tempo'() {
       const m = modelo();
@@ -148,7 +168,7 @@
       const titulo = mc ? (mc.jaCumpre ? 'Você já cumpre os requisitos de uma regra.' : `A primeira regra será alcançada em ${A.fmtBR(mc.data)}.`) : 'Nenhuma regra é alcançada com os dados informados.';
       const lead = mc ? `${mc.nome}${m.maiorValor && m.maiorValor !== mc ? `. O maior valor estimado vem de: ${m.maiorValor.nome}, a partir de ${A.fmtBR(m.maiorValor.data)}` : ''}.` : 'Veja abaixo o que falta em cada regra.';
       const cards = m.regras.map((r) => cardRegra(r, m, mc && r === mc)).join('');
-      return { titulo, lead, corpo: `<p class="apo-note">Valores estimados em reais de hoje, com teto de ${brl(m.valores.teto)} e piso de ${brl(m.valores.salarioMinimo)}. Os valores ficam limitados a esses limites.</p><ul class="apo-cards">${cards}</ul><h3>Resumo</h3>${tabelaRegras(m, true)}${avisosHTML(m.avisos)}`, proximo: 'Continuar' };
+      return { titulo, lead, corpo: `<p class="apo-warn-box"><b>Esta é uma estimativa e não substitui o Meu INSS.</b> As regras de transição mudam todo ano e o INSS usa os dados do seu CNIS. Confira em meu.inss.gov.br antes de decidir.</p><p class="apo-note">Valores estimados em reais de hoje, com teto de ${brl(m.valores.teto)} e piso de ${brl(m.valores.salarioMinimo)}. Os valores ficam limitados a esses limites.</p><ul class="apo-cards">${cards}</ul><h3>Resumo</h3>${tabelaRegras(m, true)}${avisosHTML(m.avisos)}`, proximo: 'Continuar' };
     },
     proximos() {
       return { titulo: 'O que fazer agora para confirmar com o INSS.', lead: 'Esta simulação é um ponto de partida. Estes passos tiram as dúvidas e evitam surpresas.',
@@ -165,12 +185,12 @@
     const m = modelo();
     if (m.erro) return `<p>${esc(m.erro)}</p>`;
     const perfilNome = { urbano: 'Trabalhador urbano', professor: 'Professor da educação básica', rural: 'Trabalhador rural' }[S.perfil];
-    let h = `<header class="apo-rhead"><h1>Aposentadoria pelo INSS: simulação e memória de cálculo</h1><p>Gerado em ${dtBR(hojeISO())} em procurandodanfe.com.br. Simulação informativa: não substitui o cálculo oficial do INSS.</p></header>`;
-    h += `<section><h2>1. Dados informados</h2><ul><li>Perfil: ${esc(perfilNome)}</li><li>Sexo: ${S.sexo === 'F' ? 'mulher' : 'homem'}; nascimento: ${esc(dtBR(S.nascimento))} (${esc(idadeTxt(m.idadeHoje))} hoje)</li><li>Continua contribuindo: ${S.continua ? 'sim, todos os meses' : 'não'}</li><li>Salário de contribuição atual: ${brl(parseMoney(S.salario))}; média desde 07/1994 informada: ${parseMoney(S.media) > 0 ? brl(parseMoney(S.media)) : 'não informada (usado o salário atual)'}${parseMoney(S.fator) > 0 ? `; fator previdenciário informado: ${esc(S.fator)}` : ''}</li></ul><h3>Períodos</h3><ul>${S.periodos.map((p) => `<li>${periodosTexto(p)}</li>`).join('')}</ul></section>`;
+    let h = `<header class="apo-rhead"><h1>Aposentadoria pelo INSS: simulação e memória de cálculo</h1><p>Gerado em ${dtBR(hojeISO())} em procurandodanfe.com.br. </p><p><b>Esta é uma estimativa e não substitui o Meu INSS.</b> As regras de transição mudam todo ano e o INSS usa os dados do seu CNIS. Confira em meu.inss.gov.br antes de decidir.</p></header>`;
+    h += `<section><h2>1. Dados informados</h2><ul><li>Perfil: ${esc(perfilNome)}</li><li>Sexo: ${S.sexo === 'F' ? 'mulher' : 'homem'}; nascimento: ${esc(dtBR(S.nascimento))} (${esc(idadeTxt(m.idadeHoje))} hoje)</li><li>Continua contribuindo: ${S.continua ? 'sim, todos os meses' : 'não'}</li><li>Salário de contribuição atual: ${parseMoney(S.salario) > 0 ? brl(parseMoney(S.salario)) : 'não informado'}; média desde 07/1994 informada: ${parseMoney(S.media) > 0 ? brl(parseMoney(S.media)) : parseMoney(S.salario) > 0 ? 'não informada (usado o salário atual)' : 'não informada'}${parseMoney(S.fator) > 0 ? `; fator previdenciário informado: ${esc(S.fator)}` : ''}</li></ul><h3>Períodos</h3><ul>${S.periodos.map((p) => `<li>${periodosTexto(p)} (${esc(tempoDoPeriodo(p))})</li>`).join('')}</ul></section>`;
     h += `<section><h2>2. Tempo de contribuição apurado</h2><p>Total: <b>${esc(A.tempoTexto(m.tempo.bruto))}</b>. Em 13/11/2019 (data da EC 103): <b>${esc(A.tempoTexto(m.tempo.reforma))}</b>. ${m.filiadoAntes ? 'Filiado antes da reforma: regras de transição aplicáveis.' : 'Filiado depois da reforma: regra permanente.'}</p>${tabelaTempo(m)}${m.direitoAdquirido ? '<p><b>Direito adquirido:</b> pelos períodos informados havia tempo suficiente em 13/11/2019 para a aposentadoria pelas regras anteriores (EC 103, art. 3º). Conferir com o INSS.</p>' : ''}${avisosHTML(m.avisos)}</section>`;
     h += `<section><h2>3. Regras e datas previstas</h2>${tabelaRegras(m, true)}${m.maisCedo ? `<p><b>Primeira data possível:</b> ${m.maisCedo.jaCumpre ? 'já cumpre os requisitos' : A.fmtBR(m.maisCedo.data)} (${esc(m.maisCedo.nome)}).</p>` : ''}${m.maiorValor ? `<p><b>Maior valor estimado:</b> ${brl(m.maiorValor.valor)} (${esc(m.maiorValor.nome)}, a partir de ${m.maiorValor.jaCumpre ? 'hoje' : A.fmtBR(m.maiorValor.data)}).</p>` : ''}</section>`;
-    h += `<section><h2>4. Requisitos de cada regra</h2>${m.regras.map((r) => `<h3>${esc(r.nome)} (${esc(r.art)})</h3><p>${r.aplica ? statusRegra(r, m).replace(/<[^>]+>/g, '') : esc(r.motivo || 'Não se aplica ao seu caso.')}</p><ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${(r.conferir || []).map((c) => `<p><span class="apo-tag">Conferir</span> ${esc(c)}</p>`).join('')}`).join('')}</section>`;
-    h += `<section><h2>5. Como o valor foi estimado</h2><ul><li>Média dos salários de contribuição desde julho de 1994 (100% do período, sem descartar os menores: EC 103/2019, art. 26), em reais de hoje. As contribuições futuras foram supostas iguais ao salário atual (${brl(Math.min(parseMoney(S.salario), m.valores.teto))}).</li><li>Coeficiente: 60% da média + 2 pontos por ano de contribuição acima de 20 anos (homem) ou de 15 anos (mulher), conforme o art. 26, §§ 2º e 5º. O pedágio de 100% paga 100% da média. O de 50% multiplica a média pelo fator previdenciário.</li><li>Limites: teto de ${brl(m.valores.teto)} e piso de ${brl(m.valores.salarioMinimo)} (${esc(m.valores.fonte)}).</li><li>Não foram considerados: reajustes futuros, 13º benefício, desconto de IR, pensão ou outros benefícios.</li></ul></section>`;
+    h += `<section><h2>4. Requisitos de cada regra</h2>${m.regras.map((r) => `<h3>${esc(r.nome)} (${esc(r.art)})</h3><p>${r.aplica ? statusRegra(r, m).replace(/<[^>]+>/g, '') : esc(r.motivo || 'Não se aplica ao seu caso.')}</p><ul>${r.requisitos.map((q) => `<li>${esc(q)}</li>`).join('')}</ul>${(r.conferir || []).map((c) => `<p><span class="apo-tag">Conferir</span> ${esc(c)}</p>`).join('')}${r.data != null && r.acimaDe100 ? conf100 : ''}`).join('')}</section>`;
+    h += `<section><h2>5. Como o valor foi estimado</h2><ul><li>Média dos salários de contribuição desde julho de 1994 (100% do período, sem descartar os menores: EC 103/2019, art. 26), em reais de hoje. ${S.continua && parseMoney(S.salario) > 0 ? `As contribuições futuras foram supostas iguais ao salário atual (${brl(Math.min(parseMoney(S.salario), m.valores.teto))}).` : 'Sem contribuições futuras na conta.'}</li><li>Coeficiente: 60% da média + 2 pontos por ano de contribuição acima de 20 anos (homem) ou de 15 anos (mulher), conforme o art. 26, §§ 2º e 5º. Nesta estimativa o coeficiente fica limitado a 100% da média. O pedágio de 100% paga 100% da média. O de 50% multiplica a média pelo fator previdenciário.</li><li>Limites: teto de ${brl(m.valores.teto)} e piso de ${brl(m.valores.salarioMinimo)} (${esc(m.valores.fonte)}).</li><li>Não foram considerados: reajustes futuros, 13º benefício, desconto de IR, pensão ou outros benefícios.</li></ul></section>`;
     h += `<section><h2>6. Próximos passos</h2><ol><li>Baixe o CNIS no Meu INSS e confira todos os vínculos e salários.</li><li>Use o simulador do Meu INSS para obter a média oficial e o fator previdenciário.</li><li>Reúna PPP/LTCAT (tempo especial) ou declarações (magistério, rural).</li><li>Peça o benefício somente depois de conferir os dados; valide com um especialista se necessário.</li></ol></section>`;
     h += `<section><h2>7. O que um especialista deve validar</h2><ul><li>Contagem em anos de 365 dias e meses de 30 dias, e o cálculo da pontuação com meses e dias.</li><li>Carência de 180 contribuições (contada aqui por dias ÷ 30, aproximadamente).</li><li>Conversão de tempo especial e a prova da exposição (PPP/LTCAT); a idade mínima da regra permanente do especial (ADI 6309).</li><li>Fator previdenciário (depende da tábua do IBGE vigente) e o direito adquirido em 13/11/2019.</li><li>Tempo rural sem contribuição, que conta como tempo mas não como carência.</li><li>Teto e salário mínimo de anos futuros e o reajuste anual; as regras de pontos e idade sobem todo 1º de janeiro.</li></ul></section>`;
     h += `<section><h2>8. Fontes</h2><ul><li>Emenda Constitucional 103/2019 (arts. 3º, 15 a 21 e 26), planalto.gov.br.</li><li>Lei 9.876/1999 (fator previdenciário) e Lei 8.213/1991.</li><li>Decreto 3.048/1999, art. 70 (conversão de tempo especial).</li><li>Ministério da Previdência Social, guia de regras de transição de 2026 (gov.br).</li><li>Portaria Interministerial MPS/MF 13/2026 (teto) e salário mínimo de 2026 (R$ 1.621,00).</li></ul></section>`;
@@ -245,8 +265,8 @@
   function abrir() { root.hidden = false; document.documentElement.classList.add('apo-lock'); render(); }
   function fechar() { root.hidden = true; document.documentElement.classList.remove('apo-lock'); const b = document.getElementById('apo-start'); if (b) b.focus(); }
   function reiniciar() {
-    Object.assign(S, { step: 0, perfil: 'urbano', sexo: 'F', nascimento: '', periodos: [], continua: true, salario: '', media: '', fator: '' });
-    S.draft = novoDraft(); render();
+    Object.assign(S, { step: 0, perfil: '', sexo: '', nascimento: '', periodos: [], continua: null, salario: '', media: '', fator: '' });
+    S.draft = novoDraft(); pctAnterior = 0; render();
   }
 
   root.addEventListener('click', (ev) => {

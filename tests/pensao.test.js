@@ -113,6 +113,7 @@ assert(ip.economia > 0 && ip.com.devido >= 0 && ip.com.devido < ip.sem.devido); 
 const ip2 = P.calcIrpfPensao({ rendimentos: 50000, inss: 4000, pensaoPaga: 12000 });
 eq(ip2.com.devido, 0, 'renda baixa: sem imposto');
 console.log(`pensao.test.js: ${n} verificações ok`);
+eq(P.calcAnual({ tipo: 'sm', pct: 30, alimentandos: 2, trezeModo: 'parcela' }).media, 526.83, 'média mensal com 13ª: 6.321,90 / 12 sobe o meio centavo');
 // índice manual ao mês: (1+r)^meses de competência
 const tm = P.calcAtrasos({ parcelas: [{ competencia: '2026-01', vencimento: '2026-01-10', valor: 1000 }], dataBase: '2026-04-10', taxaManualMes: 0.5, jurosModo: 'nenhum' });
 eq(tm.corrigido, Math.round(1000 * Math.pow(1.005, 3) * 100) / 100, 'taxa manual ao mês');

@@ -11,10 +11,11 @@
   const brl = (n) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n || 0);
   const num = (n) => (Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2).replace('.', ',');
   const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Lê o valor digitado. "1.250" e "1.250,90" são mil duzentos e cinquenta; "0,85" e "0.85" são decimais.
   const parseMoney = (s) => {
     const t = String(s == null ? '' : s).replace(/[^\d,.-]/g, '');
     if (!t) return 0;
-    const v = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+    const v = t.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t;
     const n = parseFloat(v);
     return Number.isFinite(n) ? n : 0;
   };
@@ -213,7 +214,7 @@
     rend() {
       const p = E.parseISO(S.decisao);
       return { titulo: 'Quanto o espólio recebeu de rendimentos tributáveis no período?', lead: `De 1º/01/${p.y} até ${E.fmtBR(S.decisao)} (${p.m} ${p.m === 1 ? 'mês' : 'meses'}). Some salários, aposentadoria, pensão, aluguéis e outros rendimentos tributáveis brutos.`,
-        corpo: campo('r-rend', 'Rendimentos tributáveis no período (R$)', S.rend.rendimentos, 'inputmode="decimal" placeholder="0,00"') + campo('r-irrf', 'Imposto já retido na fonte nesses rendimentos (R$)', S.rend.irrf, 'inputmode="decimal" placeholder="0,00"') + '<p class="esp-note">Os meses contados vão de janeiro até o mês da decisão, inclusive. A Receita explica que o imposto usa a soma das tabelas mensais desses meses (P&R 108).</p>',
+        corpo: campo('r-rend', 'Rendimentos tributáveis no período (R$)', S.rend.rendimentos, 'inputmode="decimal" placeholder="0,00"') + campo('r-irrf', 'Imposto já retido na fonte nesses rendimentos (R$), em branco se não houve', S.rend.irrf, 'inputmode="decimal" placeholder="0,00"') + '<p class="esp-note">Os meses contados vão de janeiro até o mês da decisão, inclusive. A Receita explica que o imposto usa a soma das tabelas mensais desses meses (P&R 108).</p>',
         validar() { S.rend.rendimentos = $('#r-rend').value; S.rend.irrf = $('#r-irrf').value; const a = lerMoeda(S.rend.rendimentos, 'Rendimentos tributáveis', true); if (a.erro) return a.erro.replace('digite 0 se não houver', 'digite 0 se o espólio não teve rendimentos'); const b = lerMoeda(S.rend.irrf, 'Imposto retido na fonte', false); return b.erro || null; } };
     },
     deduc() {
