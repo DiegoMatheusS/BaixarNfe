@@ -44,6 +44,10 @@ computador. Nada é enviado para terceiros.
 Ferramenta independente, sem vínculo com a Receita Federal ou com o Portal
 Nacional da NFS-e.
 
+NOVIDADES DA 1.5.1
+- Correção para a Chrome Web Store: removida das bibliotecas internas (jsPDF/JSZip) a
+  referência a script remoto e o uso de new Function. Nenhuma mudança de funcionamento.
+
 NOVIDADES DA 1.5.0
 - Ponte para a página de manifesto de NF-e do site (procurandodanfe.com.br/manifesto):
   busca as notas emitidas contra o seu CNPJ na SEFAZ com o seu certificado.
